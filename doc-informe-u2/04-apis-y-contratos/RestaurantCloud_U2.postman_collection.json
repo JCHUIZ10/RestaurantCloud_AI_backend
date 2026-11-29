@@ -1,0 +1,182 @@
+{
+  "info": {
+    "name": "RestaurantCloud AI — Unidad II (Gateway Kong + 3 Microservicios)",
+    "_postman_id": "94a3b1dc-00e6-4db1-ad07-772cf50878c7",
+    "description": "Colección de pruebas de API para el segundo avance (Semana 11). Incluye autenticación dual (sesión Redis + JWT RS256), pronóstico/reposición IA, reportes analíticos y notificaciones.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost" },
+    { "key": "token_sesion", "value": "" },
+    { "key": "jwt_servicios", "value": "" },
+    { "key": "local_id", "value": "00000000-0000-4000-8000-000000000010" },
+    { "key": "admin_correo", "value": "admin@aurea.pe" },
+    { "key": "admin_password", "value": "" },
+    { "key": "desde", "value": "2026-11-01" },
+    { "key": "hasta", "value": "2026-11-20" }
+  ],
+  "item": [
+    {
+      "name": "1. Auth y JWT (Núcleo)",
+      "item": [
+        {
+          "name": "Login (obtiene sesión y JWT RS256)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const j = pm.response.json();",
+                  "if (j && j.datos) {",
+                  "  if (j.datos.token) pm.collectionVariables.set('token_sesion', j.datos.token);",
+                  "  if (j.datos.jwt) pm.collectionVariables.set('jwt_servicios', j.datos.jwt);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"correo\": \"{{admin_correo}}\",\n  \"password\": \"{{admin_password}}\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Renovar JWT de servicios",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const j = pm.response.json();",
+                  "if (j && j.datos && j.datos.jwt) pm.collectionVariables.set('jwt_servicios', j.datos.jwt);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token_sesion}}" }],
+            "url": "{{base_url}}/api/v1/auth/token-servicios"
+          }
+        },
+        {
+          "name": "Clave pública RS256",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/auth/clave-publica"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Pronóstico IA y Reposición (Núcleo + ms-pronostico)",
+      "item": [
+        {
+          "name": "Generar pronóstico (cobertura 3 días)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token_sesion}}" },
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-Local-Id", "value": "{{local_id}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"cobertura_dias\": 3\n}" },
+            "url": "{{base_url}}/api/v1/admin/pronosticos"
+          }
+        },
+        {
+          "name": "Último pronóstico y recomendaciones",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token_sesion}}" },
+              { "key": "X-Local-Id", "value": "{{local_id}}" }
+            ],
+            "url": "{{base_url}}/api/v1/admin/pronosticos/ultimo"
+          }
+        },
+        {
+          "name": "Vista multi-sede del propietario",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token_sesion}}" }],
+            "url": "{{base_url}}/api/v1/propietario/pronosticos"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Reportes de Ventas (Kong -> ms-analitica)",
+      "item": [
+        {
+          "name": "Resumen de ventas",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_servicios}}" }],
+            "url": "{{base_url}}/api/v1/analitica/ventas/resumen?desde={{desde}}&hasta={{hasta}}"
+          }
+        },
+        {
+          "name": "Ventas por hora",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_servicios}}" }],
+            "url": "{{base_url}}/api/v1/analitica/ventas/por-hora?desde={{desde}}&hasta={{hasta}}"
+          }
+        },
+        {
+          "name": "Ranking e ingeniería de menú",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_servicios}}" }],
+            "url": "{{base_url}}/api/v1/analitica/productos/ranking?desde={{desde}}&hasta={{hasta}}"
+          }
+        },
+        {
+          "name": "Desempeño del personal",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_servicios}}" }],
+            "url": "{{base_url}}/api/v1/analitica/personal/desempeno?desde={{desde}}&hasta={{hasta}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Notificaciones (Kong -> ms-notificaciones)",
+      "item": [
+        {
+          "name": "Listar bandeja de notificaciones",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_servicios}}" }],
+            "url": "{{base_url}}/api/v1/notificaciones?pagina=1&por_pagina=20"
+          }
+        },
+        {
+          "name": "Contador de no leídas",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_servicios}}" }],
+            "url": "{{base_url}}/api/v1/notificaciones/no-leidas/total"
+          }
+        },
+        {
+          "name": "Marcar todas como leídas",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{jwt_servicios}}" }],
+            "url": "{{base_url}}/api/v1/notificaciones/marcar-todas-leidas"
+          }
+        }
+      ]
+    }
+  ]
+}

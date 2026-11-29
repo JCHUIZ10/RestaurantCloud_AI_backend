@@ -1,0 +1,221 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ms-pronostico",
+    "description": "Pronóstico de demanda por plato de RestaurantCloud.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "salud"
+        ],
+        "summary": "Health",
+        "description": "Estado del servicio, sin autenticación.\n\nSin base no se puede guardar ninguna ejecución: 503. Sin repositorio de modelos sí se puede\npronosticar (con el último modelo verificado o con el baseline): 200 `degradado`.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/interno/pronosticos": {
+      "post": {
+        "tags": [
+          "interno"
+        ],
+        "summary": "Crear Pronostico",
+        "description": "Pronostica los platos pedidos de un local, guarda la ejecución y la devuelve.\n\n201 si es nueva; 200 si es el reintento de un `solicitud_id` ya completado (misma ejecución).\nLa firma se comprueba antes de validar el cuerpo.",
+        "operationId": "crear_pronostico_interno_pronosticos_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/interno/pronosticos/{ejecucion_id}": {
+      "get": {
+        "tags": [
+          "interno"
+        ],
+        "summary": "Obtener Pronostico",
+        "description": "Recupera una ejecución guardada. Si es de otro local o empresa, responde 404 como si no existiera.",
+        "operationId": "obtener_pronostico_interno_pronosticos__ejecucion_id__get",
+        "parameters": [
+          {
+            "name": "ejecucion_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Ejecucion Id"
+            }
+          },
+          {
+            "name": "empresa_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Empresa Id"
+            }
+          },
+          {
+            "name": "local_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Local Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/interno/modelos/vigente": {
+      "get": {
+        "tags": [
+          "interno"
+        ],
+        "summary": "Modelo Vigente",
+        "description": "Modelo que usará el próximo pronóstico del local y con qué métricas pasó la puerta de calidad.",
+        "operationId": "modelo_vigente_interno_modelos_vigente_get",
+        "parameters": [
+          {
+            "name": "empresa_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Empresa Id"
+            }
+          },
+          {
+            "name": "local_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Local Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

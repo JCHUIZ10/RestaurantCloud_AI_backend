@@ -1,0 +1,11 @@
+flowchart LR
+    A["1. Ventas históricas<br/>(ms-analitica · 365 días)"] --> B["2. Solicitud de pronóstico<br/>(Admin / Propietario · 3/5/7 días)"]
+    B --> C{"3. ¿Historial >= 28 días<br/>y modelo vigente?"}
+    C -- "Sí (Nivel 3)" --> D["Modelo HistGradientBoosting<br/>Calcula P50 y P90 por plato"]
+    C -- "No (Niveles 0–2)" --> E["Baseline estacional / sin historial<br/>Reserva mínima 35 %"]
+    D --> F["4. Cálculo de reposición en Laravel<br/>P50 × receta + reserva − stock_actual<br/>(+ insumos bajo mínimo)"]
+    E --> F
+    F --> G["5. Revisión humana obligatoria<br/>(CU-ADMIN-07)"]
+    G -- "Aceptar" --> H["Prellena Ficha de Compra<br/>(CU-ADMIN-06)"]
+    G -- "Ajustar" --> I["Edita cantidad final y<br/>prellena Ficha de Compra"]
+    G -- "Descartar" --> J["Registra auditoría sin comprar"]

@@ -1,0 +1,36 @@
+flowchart TB
+    users["Usuarios / Restaurantes<br/>(Navegador HTTPS)"]
+    ar["Artifact Registry<br/>Imágenes Docker etiquetadas"]
+    gcs[("Cloud Storage<br/>Bucket privado modelos IA")]
+
+    subgraph gcp_vm["Google Compute Engine (VM Rehost)"]
+        caddy["Caddy 2.8.4 (TLS automático Let's Encrypt)"]
+        kong["Kong 3.9.1 (API Gateway)"]
+        laravel["Núcleo Laravel + Queue + Scheduler"]
+        ana["ms-analitica"]
+        noti["ms-notificaciones"]
+        dbs[("PostgreSQL (Núcleo + Analítica)<br/>Redis · MinIO · MongoDB")]
+        caddy --> kong
+        kong --> laravel
+        kong --> ana
+        kong --> noti
+        laravel --- dbs
+        ana --- dbs
+        noti --- dbs
+    end
+
+    subgraph gcp_serverless["Cloud Run (Serverless)"]
+        cr_pro["ms-pronostico (IA)<br/>Escala a cero · IAM a GCS"]
+    end
+
+    subgraph gcp_gke["GKE (Laboratorio Kubernetes)"]
+        k8s["Deployment + Service + Pods<br/>(infra/k8s/)"]
+    end
+
+    users -- "HTTPS 443" --> caddy
+    laravel -- "HTTP interno HMAC" --> cr_pro
+    cr_pro -- "Series" --> ana
+    cr_pro -- "IAM" --> gcs
+    ar -. "Despliegue de imágenes" .-> gcp_vm
+    ar -. "Despliegue" .-> cr_pro
+    ar -. "Despliegue" .-> gcp_gke

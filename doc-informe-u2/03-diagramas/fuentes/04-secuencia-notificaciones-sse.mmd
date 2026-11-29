@@ -1,0 +1,23 @@
+sequenceDiagram
+    autonumber
+    actor Cocina as Cocina / Mozo / Caja
+    participant Laravel as Núcleo Laravel
+    participant Outbox as Cola / Worker Outbox
+    participant Noti as ms-notificaciones (8003)
+    participant Mongo as MongoDB (notificaciones)
+    participant Kong as Kong (SSE sin búfer)
+    participant Web as Campana React (5 roles)
+
+    Web->>Kong: GET /api/v1/notificaciones/stream (fetch + Bearer JWT)
+    Kong->>Noti: Abre flujo SSE (lectura 16 min, X-Accel-Buffering: no)
+    Noti-->>Web: event: conectado
+    Cocina->>Laravel: Marca producto agotado / plato listo / anula pedido
+    Laravel->>Laravel: Guarda hecho + outbox_event + outbox_entrega (1 transacción)
+    Outbox->>Noti: POST /interno/eventos (HMAC-SHA256)
+    Noti->>Noti: Verifica firma + esquema + aplica reglas de destinatario
+    Noti->>Mongo: insertOne (índice único evento_id+destinatario, TTL 30 días)
+    Mongo-->>Noti: OK (o 11000 si duplicado -> 200 ignorado)
+    Noti-->>Outbox: 202 aceptado
+    Noti-->>Kong: Emite evento SSE `aviso` a conexiones visibles
+    Kong-->>Web: Entrega inmediata al navegador (~0,6 s total)
+    Web->>Web: Actualiza contador de campana y muestra aviso flotante

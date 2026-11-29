@@ -1,0 +1,369 @@
+openapi: 3.1.0
+info:
+  title: RestaurantCloud AI — Núcleo Laravel (API v1)
+  version: 2.0.0
+  description: >
+    Especificación OpenAPI 3.1 del núcleo transaccional Laravel 13 (apps/api/routes/api.php)
+    y sus endpoints incorporados en Unidad II (JWT RS256 para microservicios, pronóstico y reposición).
+servers:
+  - url: http://localhost:8000
+    description: API Gateway (Kong) en desarrollo
+  - url: http://localhost
+    description: Caddy + Kong en entorno QA/Producción
+tags:
+  - name: Salud
+  - name: Auth
+  - name: Publico
+  - name: AdminIA
+  - name: AdminOperacion
+  - name: Propietario
+  - name: Mozo
+  - name: Cocina
+  - name: Caja
+  - name: SaaS
+paths:
+  /api/v1/health:
+    get:
+      tags: [Salud]
+      summary: Healthcheck del núcleo Laravel
+      responses:
+        '200':
+          description: Servicio en línea
+
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      summary: Iniciar sesión (devuelve token de sesión en Redis y JWT RS256 para microservicios)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [correo, password]
+              properties:
+                correo: { type: string, format: email }
+                password: { type: string, format: password }
+                local_id: { type: string, format: uuid, nullable: true }
+      responses:
+        '200':
+          description: Sesión iniciada (incluye `token`, `refresh_token`, `jwt`, `jwt_expira_en`, `usuario`)
+        '401': { description: Credenciales inválidas }
+        '422': { description: Error de validación }
+
+  /api/v1/auth/seleccionar-cuenta:
+    post:
+      tags: [Auth]
+      summary: Seleccionar cuenta/sede cuando un correo tiene múltiples perfiles
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: Sesión iniciada con JWT para microservicios }
+
+  /api/v1/auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Renovar token de sesión y emitir nuevo JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token: { type: string }
+      responses:
+        '200': { description: Tokens renovados }
+
+  /api/v1/auth/clave-publica:
+    get:
+      tags: [Auth]
+      summary: Obtener clave pública RS256 (`kid`, `alg`, `iss`, `aud`, `pem`)
+      responses:
+        '200': { description: Clave pública vigente }
+        '503': { description: Claves JWT no configuradas (`ERR_JWT_NO_CONFIGURADO`) }
+
+  /api/v1/auth/me:
+    get:
+      tags: [Auth]
+      summary: Obtener usuario autenticado y contexto de sede
+      security: [{ SessionBearer: [] }]
+      responses:
+        '200': { description: Perfil actual }
+        '401': { description: Sesión inválida o expirada }
+
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Cerrar sesión en Redis
+      security: [{ SessionBearer: [] }]
+      responses:
+        '200': { description: Sesión cerrada }
+
+  /api/v1/auth/token-servicios:
+    post:
+      tags: [Auth]
+      summary: Renovar únicamente el JWT RS256 de microservicios sin rotar la sesión
+      security: [{ SessionBearer: [] }]
+      responses:
+        '200':
+          description: Nuevo JWT emitido
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  exito: { type: boolean, example: true }
+                  datos:
+                    type: object
+                    properties:
+                      jwt: { type: string }
+                      jwt_expira_en: { type: string, format: date-time }
+        '401': { description: Sesión inválida (`TOKEN_INVALIDO_O_EXPIRADO`) }
+        '503': { description: Claves JWT no configuradas (`ERR_JWT_NO_CONFIGURADO`) }
+
+  /api/v1/admin/pronosticos:
+    post:
+      tags: [AdminIA]
+      summary: Generar pronóstico de demanda por plato y recomendación de reposición (CU-ADMIN-07)
+      security: [{ SessionBearer: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XLocalId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cobertura_dias: { type: integer, enum: [3, 5, 7], default: 3 }
+                solicitud_id: { type: string, format: uuid }
+      responses:
+        '201': { description: Pronóstico generado y recomendaciones calculadas }
+        '200': { description: Reintento idempotente con mismo `solicitud_id` }
+        '403': { description: Plan sin módulo `incluye_prediccion_ia` o rol no autorizado }
+        '502': { description: 'Serie inválida (ERR_SERIE_INVALIDA)' }
+        '503': { description: 'ms-pronostico o ms-analitica no disponible (ERR_PRONOSTICO_NO_DISPONIBLE)' }
+
+  /api/v1/admin/pronosticos/ultimo:
+    get:
+      tags: [AdminIA]
+      summary: Consultar último pronóstico y lista de reposición sugerida de la sede
+      security: [{ SessionBearer: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XLocalId'
+      responses:
+        '200': { description: Última solicitud, nivel (0–3), confianza y recomendaciones }
+
+  /api/v1/admin/pronosticos/ultimo/exportar:
+    get:
+      tags: [AdminIA]
+      summary: Exportar lista de compra sugerida agrupada por proveedor (xlsx o pdf)
+      security: [{ SessionBearer: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XLocalId'
+        - name: formato
+          in: query
+          required: true
+          schema: { type: string, enum: [xlsx, pdf] }
+      responses:
+        '200': { description: Archivo binario descargable }
+        '422': { description: Formato no soportado }
+
+  /api/v1/admin/reposiciones/{id}:
+    patch:
+      tags: [AdminIA]
+      summary: Aceptar, ajustar o descartar una recomendación individual de insumo
+      security: [{ SessionBearer: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/XLocalId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accion]
+              properties:
+                accion: { type: string, enum: [aceptar, ajustar, descartar] }
+                cantidad_final: { type: number, minimum: 0 }
+      responses:
+        '200': { description: Decisión registrada }
+        '409': { description: La recomendación ya fue decidida previamente }
+        '422': { description: Falta `cantidad_final` al ajustar }
+
+  /api/v1/admin/reposiciones/decisiones:
+    post:
+      tags: [AdminIA]
+      summary: Registrar decisiones en lote de forma atómica (ej. al pasar a Compras)
+      security: [{ SessionBearer: [] }]
+      parameters:
+        - $ref: '#/components/parameters/XLocalId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decisiones]
+              properties:
+                decisiones:
+                  type: array
+                  items:
+                    type: object
+                    required: [id, accion]
+                    properties:
+                      id: { type: string, format: uuid }
+                      accion: { type: string, enum: [aceptar, ajustar, descartar] }
+                      cantidad_final: { type: number }
+      responses:
+        '200': { description: Lote aplicado }
+        '409': { description: Al menos una recomendación ya estaba decidida (transacción revertida) }
+
+  /api/v1/propietario/pronosticos:
+    get:
+      tags: [Propietario]
+      summary: Panorama de predicción y reposición de todas las sedes de la empresa (CU-PROP-08)
+      security: [{ SessionBearer: [] }]
+      responses:
+        '200': { description: Resumen consolidado y por sede }
+        '403': { description: Solo `propietario` con módulo de predicción }
+
+  /api/v1/admin/finanzas/flujo-caja:
+    get:
+      tags: [AdminOperacion]
+      summary: Flujo de caja consolidado y auditoría de turnos (CU-ADMIN-14)
+      security: [{ SessionBearer: [] }]
+      responses: { '200': { description: Resumen financiero } }
+
+  /api/v1/admin/compras:
+    get:
+      tags: [AdminOperacion]
+      summary: Listar fichas de compra (CU-ADMIN-06)
+      security: [{ SessionBearer: [] }]
+      responses: { '200': { description: Listado } }
+    post:
+      tags: [AdminOperacion]
+      summary: Registrar ficha de compra (puede recibir datos prellenados desde reposición IA)
+      security: [{ SessionBearer: [] }]
+      responses: { '201': { description: Compra registrada } }
+
+  /api/v1/admin/productos/{id}/disponibilidad:
+    patch:
+      tags: [AdminOperacion]
+      summary: Cambiar disponibilidad de producto
+      security: [{ SessionBearer: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses: { '200': { description: Actualizado } }
+
+  /api/v1/mozo/plano:
+    get:
+      tags: [Mozo]
+      summary: Estado de mesas del salón en tiempo real (CU-MOZO-01)
+      security: [{ SessionBearer: [] }]
+      responses: { '200': { description: Pisos y mesas } }
+
+  /api/v1/mozo/mesas/{id}/pedidos:
+    post:
+      tags: [Mozo]
+      summary: Enviar comanda a cocina (CU-MOZO-02)
+      security: [{ SessionBearer: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses: { '201': { description: Pedido enviado } }
+
+  /api/v1/cocina/comandas:
+    get:
+      tags: [Cocina]
+      summary: Cola de comandas activas en KDS (CU-COCINA-01)
+      security: [{ SessionBearer: [] }]
+      responses: { '200': { description: Comandas } }
+
+  /api/v1/cocina/productos/{id}/marcar-agotado:
+    post:
+      tags: [Cocina]
+      summary: Marcar producto agotado en cocina (publica evento `producto.agotado` vía outbox)
+      security: [{ SessionBearer: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses: { '200': { description: Producto marcado agotado } }
+
+  /api/v1/caja/cobrar:
+    post:
+      tags: [Caja]
+      summary: Cobrar comanda y emitir comprobante electrónico (publica `venta.registrada` vía outbox)
+      security: [{ SessionBearer: [] }]
+      responses: { '201': { description: Comprobante emitido } }
+
+  /api/v1/caja/comprobantes/{id}/nota-credito:
+    post:
+      tags: [Caja]
+      summary: Emitir nota de crédito (publica `comprobante.anulado` vía outbox)
+      security: [{ SessionBearer: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses: { '201': { description: Nota de crédito emitida } }
+
+  /api/v1/public/locales/{slug}/carta:
+    get:
+      tags: [Publico]
+      summary: Carta digital pública por QR (CU-CLIENTE-01)
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+      responses: { '200': { description: Carta pública } }
+
+  /api/v1/public/comprobantes/{token}:
+    get:
+      tags: [Publico]
+      summary: Consulta pública de comprobante por token QR (CU-CLIENTE-02)
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema: { type: string }
+      responses: { '200': { description: Comprobante } }
+
+  /api/v1/saas/tenants:
+    get:
+      tags: [SaaS]
+      summary: Supervisión de empresas tenants (CU-SAAS-01)
+      security: [{ SessionBearer: [] }]
+      responses: { '200': { description: Listado de tenants } }
+
+components:
+  securitySchemes:
+    SessionBearer:
+      type: http
+      scheme: bearer
+      description: Token opaco de sesión gestionado en Redis (`auth.redis`).
+  parameters:
+    XLocalId:
+      name: X-Local-Id
+      in: header
+      required: false
+      schema: { type: string, format: uuid }
+      description: Sede seleccionada (obligatoria para propietario en rutas de sede).

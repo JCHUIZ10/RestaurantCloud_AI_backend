@@ -1,0 +1,26 @@
+sequenceDiagram
+    autonumber
+    actor Usuario as Admin / Propietario
+    participant Web as React SPA (clienteMicroservicios)
+    participant Kong as API Gateway (Kong 3.9.1)
+    participant Laravel as Núcleo Laravel
+    participant Analitica as ms-analitica (8001)
+    participant DB as PostgreSQL Analítica
+
+    Usuario->>Web: Inicia sesión
+    Web->>Kong: POST /api/v1/auth/login
+    Kong->>Laravel: Reenvía login
+    Laravel-->>Web: token_sesion (Redis) + jwt (RS256, 10 min)
+    Usuario->>Web: Abre «Reportes de ventas» (CU-ADMIN-13)
+    alt JWT próximo a vencer (< 60 s)
+        Web->>Kong: POST /api/v1/auth/token-servicios (Bearer sesión)
+        Kong->>Laravel: Emite nuevo JWT sin rotar sesión
+        Laravel-->>Web: Nuevo JWT RS256
+    end
+    Web->>Kong: GET /api/v1/analitica/ventas/resumen?desde=...&hasta=... (Bearer JWT)
+    Kong->>Kong: Valida firma RS256, exp (<= 15 min) y rate-limit (120/min)
+    Kong->>Analitica: Reenvía petición con JWT + X-Request-Id
+    Analitica->>Analitica: Verifica firma RS256, iss, aud, rol, módulo y X-Local-Id
+    Analitica->>DB: Consulta SQL filtrada por empresa_id y local_id (< 0,1 s)
+    DB-->>Analitica: Agregados de ventas y comparación periodo anterior
+    Analitica-->>Web: 200 ApiResponse JSON

@@ -1,0 +1,41 @@
+flowchart TB
+    nav["Navegador Web<br/>React 18 + TypeScript"]
+    caddy["Proxy Inverso / TLS<br/>Caddy 2.8.4 (puertos 80/443)"]
+    kong["API Gateway<br/>Kong 3.9.1 (DB-less, JWT RS256, CORS, Rate Limit)"]
+    gcs[("Cloud Storage<br/>gs://rc-modelos-demo-aurea")]
+
+    subgraph nucleo["Aplicación Principal (Núcleo Transaccional)"]
+        api["Laravel 13 · PHP 8.3 (Octane/FrankenPHP)<br/>Salón, Cocina, Caja, Inventario, Reservas, Auth, Outbox"]
+        pg[("PostgreSQL 16<br/>Núcleo (48 tablas)")]
+        redis[("Redis 7<br/>Sesiones y Colas")]
+        minio[("MinIO<br/>Archivos y PDFs")]
+    end
+
+    subgraph ms["Microservicios Independientes"]
+        ana["ms-analitica (8001)<br/>Python 3.12 · FastAPI"]
+        pgana[("PostgreSQL 16<br/>Analítica")]
+        pro["ms-pronostico (8002)<br/>Python 3.12 · FastAPI · rc_pronostico"]
+        pgpro[("PostgreSQL 16<br/>Pronóstico")]
+        noti["ms-notificaciones (8003)<br/>Node 22 · TypeScript · Fastify"]
+        mongo[("MongoDB<br/>Notificaciones")]
+    end
+
+    nav --> caddy
+    caddy --> kong
+    kong --> api
+    kong --> ana
+    kong --> noti
+    noti -. "SSE en tiempo real (fetch)" .-> caddy
+
+    api --- pg
+    api --- redis
+    api --- minio
+    ana --- pgana
+    pro --- pgpro
+    noti --- mongo
+
+    api -- "HTTP interno HMAC (síncrono)" --> pro
+    pro -- "HTTP interno HMAC (síncrono)" --> ana
+    pro -- "Descarga modelo .skops" --> gcs
+    api -. "Outbox HMAC /interno/eventos (asíncrono)" .-> ana
+    api -. "Outbox HMAC /interno/eventos (asíncrono)" .-> noti

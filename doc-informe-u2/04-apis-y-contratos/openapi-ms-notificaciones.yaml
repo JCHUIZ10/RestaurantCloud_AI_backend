@@ -1,0 +1,342 @@
+openapi: 3.1.0
+info:
+  title: ms-notificaciones
+  version: 0.1.0
+  description: >
+    Microservicio de bandeja de avisos y entrega en tiempo real (SSE) de RestaurantCloud AI.
+    Fuente de contrato: doc-2u/servicios/ms-notificaciones.md.
+servers:
+  - url: http://localhost:8000
+    description: API Gateway (Kong) en desarrollo
+  - url: http://localhost
+    description: Caddy + Kong en entorno QA/Producción
+  - url: http://localhost:8003
+    description: Acceso directo al servicio (solo red interna / desarrollo)
+tags:
+  - name: Bandeja
+    description: Consulta y gestión de avisos por usuario/rol
+  - name: TiempoReal
+    description: Flujo Server-Sent Events (SSE)
+  - name: Interno
+    description: Recepción de eventos firmados con HMAC-SHA256 (no expuesto en Kong)
+  - name: Salud
+    description: Verificación de disponibilidad del servicio y MongoDB
+paths:
+  /api/v1/notificaciones:
+    get:
+      tags: [Bandeja]
+      summary: Listar bandeja de notificaciones del usuario autenticado
+      security:
+        - BearerJwt: []
+      parameters:
+        - name: solo_no_leidas
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+          description: Si es true, devuelve únicamente los avisos no leídos por el usuario.
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: por_pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+        - name: X-Local-Id
+          in: header
+          required: false
+          schema:
+            type: string
+            format: uuid
+          description: Opcional para rol propietario; limita la bandeja a una sede.
+        - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: Listado paginado de avisos visibles
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  exito: { type: boolean, example: true }
+                  datos:
+                    type: array
+                    items: { $ref: '#/components/schemas/Aviso' }
+                  meta:
+                    type: object
+                    properties:
+                      timestamp: { type: string, format: date-time }
+                      total: { type: integer }
+                      pagina: { type: integer }
+                      por_pagina: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /api/v1/notificaciones/no-leidas/total:
+    get:
+      tags: [Bandeja]
+      summary: Contador de notificaciones no leídas y críticas
+      security:
+        - BearerJwt: []
+      parameters:
+        - name: X-Local-Id
+          in: header
+          required: false
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: Conteo de avisos no leídos
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  exito: { type: boolean, example: true }
+                  datos:
+                    type: object
+                    properties:
+                      total: { type: integer, example: 3 }
+                      criticas: { type: integer, example: 1 }
+                  meta: { $ref: '#/components/schemas/MetaTimestamp' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /api/v1/notificaciones/{id}/leida:
+    patch:
+      tags: [Bandeja]
+      summary: Marcar un aviso como leído por el usuario actual
+      security:
+        - BearerJwt: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+          description: ObjectId hexadecimal de MongoDB del aviso
+        - name: X-Local-Id
+          in: header
+          required: false
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: Aviso marcado como leído (idempotente)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  exito: { type: boolean, example: true }
+                  datos:
+                    type: object
+                    properties:
+                      id: { type: string }
+                      leida: { type: boolean, example: true }
+                  meta: { $ref: '#/components/schemas/MetaTimestamp' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /api/v1/notificaciones/marcar-todas-leidas:
+    post:
+      tags: [Bandeja]
+      summary: Marcar todos los avisos visibles como leídos
+      security:
+        - BearerJwt: []
+      parameters:
+        - name: X-Local-Id
+          in: header
+          required: false
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: Cantidad de avisos marcados
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  exito: { type: boolean, example: true }
+                  datos:
+                    type: object
+                    properties:
+                      afectadas: { type: integer, example: 3 }
+                  meta: { $ref: '#/components/schemas/MetaTimestamp' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /api/v1/notificaciones/stream:
+    get:
+      tags: [TiempoReal]
+      summary: Canal SSE para recibir avisos en tiempo real
+      description: >
+        Emite los eventos `conectado`, `aviso`, latido periódico (25 s) y `renovar` (30 s antes de `exp`).
+        En Kong cuenta con `response_buffering` desactivado y lectura de 16 minutos.
+      security:
+        - BearerJwt: []
+      parameters:
+        - name: X-Local-Id
+          in: header
+          required: false
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/RequestId'
+      responses:
+        '200':
+          description: Flujo Server-Sent Events
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /interno/eventos:
+    post:
+      tags: [Interno]
+      summary: Recibir evento de dominio firmado desde el núcleo (no expuesto por Kong)
+      security:
+        - HmacTimestamp: []
+          HmacFirma: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SobreEvento' }
+      responses:
+        '202':
+          description: Evento aceptado y avisos creados
+        '200':
+          description: Evento duplicado o tipo ignorado (sin acción)
+        '401':
+          description: Firma HMAC ausente, expirada o inválida
+        '422':
+          description: Forma del evento inválida
+
+  /health:
+    get:
+      tags: [Salud]
+      summary: Estado de salud del servicio y conexión a MongoDB
+      responses:
+        '200':
+          description: Servicio sano
+        '503':
+          description: MongoDB no disponible (`ERR_BD_NO_DISPONIBLE`)
+
+components:
+  securitySchemes:
+    BearerJwt:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT RS256 emitido por el núcleo Laravel (`iss=restaurantcloud-nucleo`, `aud=restaurantcloud-servicios`).
+    HmacTimestamp:
+      type: apiKey
+      in: header
+      name: X-Timestamp
+    HmacFirma:
+      type: apiKey
+      in: header
+      name: X-Firma
+
+  parameters:
+    RequestId:
+      name: X-Request-Id
+      in: header
+      required: false
+      schema: { type: string, maxLength: 128 }
+
+  schemas:
+    MetaTimestamp:
+      type: object
+      properties:
+        timestamp: { type: string, format: date-time }
+    Aviso:
+      type: object
+      properties:
+        id: { type: string }
+        tipo:
+          type: string
+          enum:
+            - comprobante.anulado
+            - pedido.anulado
+            - pedido.item_sustituido
+            - producto.agotado
+            - plato.listo
+            - caja.turno_previo_pendiente
+            - caja.cerrada
+        severidad: { type: string, enum: [info, alerta, critica] }
+        titulo: { type: string }
+        mensaje: { type: string }
+        datos: { type: object, additionalProperties: true }
+        local_id: { type: string, format: uuid }
+        leida: { type: boolean }
+        leida_en: { type: string, format: date-time, nullable: true }
+        creada_en: { type: string, format: date-time }
+    SobreEvento:
+      type: object
+      required: [id, tipo, version, ocurrido_en, origen, empresa_id, local_id, datos]
+      properties:
+        id: { type: string, format: uuid }
+        tipo: { type: string }
+        version: { type: integer }
+        ocurrido_en: { type: string, format: date-time }
+        origen: { type: string }
+        empresa_id: { type: string, format: uuid }
+        local_id: { type: string, format: uuid }
+        datos: { type: object, additionalProperties: true }
+    ErrorRespuesta:
+      type: object
+      properties:
+        exito: { type: boolean, example: false }
+        errores:
+          type: array
+          items:
+            type: object
+            properties:
+              codigo: { type: string }
+              mensaje: { type: string }
+              detalles: { type: object, additionalProperties: true }
+        meta: { $ref: '#/components/schemas/MetaTimestamp' }
+
+  responses:
+    Unauthorized:
+      description: Token ausente, inválido o expirado (`ERR_TOKEN_INVALIDO`, `ERR_TOKEN_EXPIRADO`)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorRespuesta' }
+    Forbidden:
+      description: Rol o sede no permitidos (`ERR_ROL_NO_PERMITIDO`, `ERR_SEDE_NO_PERMITIDA`)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorRespuesta' }
+    NotFound:
+      description: Recurso inexistente o de otra empresa/sede (`ERR_AVISO_NO_ENCONTRADO`)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorRespuesta' }
+    Unprocessable:
+      description: Parámetros inválidos (`ERR_PARAMETRO_INVALIDO`)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorRespuesta' }
+    ServiceUnavailable:
+      description: Dependencia caída (`ERR_BD_NO_DISPONIBLE`, `ERR_JWT_NO_CONFIGURADO`)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorRespuesta' }

@@ -1,0 +1,27 @@
+sequenceDiagram
+    autonumber
+    actor Admin as Administrador / Propietario
+    participant Web as React SPA
+    participant Gateway as Caddy + Kong
+    participant Laravel as Núcleo Laravel
+    participant Pronostico as ms-pronostico (IA)
+    participant Analitica as ms-analitica
+    participant GCS as Cloud Storage (Modelo)
+
+    Admin->>Web: Solicita pronóstico (cobertura 3/5/7 días)
+    Web->>Gateway: POST /api/v1/admin/pronosticos (Bearer sesión)
+    Gateway->>Laravel: Reenvía petición + X-Request-Id
+    Laravel->>Laravel: Valida rol, plan (incluye_prediccion_ia) y jornada_actual
+    Laravel->>Pronostico: POST /interno/pronosticos (HMAC-SHA256 + platos + cierres)
+    Pronostico->>Analitica: GET /interno/series/ventas-diarias?dias=365 (HMAC)
+    Analitica-->>Pronostico: Serie continua de 365 días por plato
+    Pronostico->>GCS: Verifica vigente.json / carga modelo .skops (caché 60s)
+    GCS-->>Pronostico: Artefacto verificado (SHA-256 + puerta D-17)
+    Pronostico->>Pronostico: Calcula P50 y P90 (o baseline si historial < 28 días)
+    Pronostico->>Pronostico: Guarda ejecucion y prediccion (solo agregado)
+    Pronostico-->>Laravel: 201 Predicción por plato + nivel (0..3) + métricas
+    Laravel->>Laravel: Calcula reposición = P50*receta + (P90-P50) - stock
+    Laravel-->>Web: 201 Solicitud + recomendaciones priorizadas
+    Admin->>Web: Revisa y pulsa «Registrar compra» (Aceptar/Ajustar/Descartar)
+    Web->>Laravel: POST /api/v1/admin/reposiciones/decisiones
+    Laravel-->>Web: 200 Decisiones guardadas y prellenado de FichaCompra
