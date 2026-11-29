@@ -24,7 +24,7 @@ El trabajo va en etapas que dejan algo demostrable cada una. Las cerradas resume
 | Extra: identificadores ordenados | Cerrada | Suite completa: 639 pruebas |
 | 4. Datos sintéticos | Cerrada | 24 meses de ÁUREA en 3 min 45 s; 111 pruebas de ms-analítica; humo: 28 comprobaciones |
 | 5A. Modelo de pronóstico (`model-ia`) | Cerrada | 8 cuadernos de principio a fin sin fallar ningún `assert`; 65 pruebas de `rc_pronostico`; MAE 4,85 contra 6,24 del ingenuo en la prueba de Stuttgart |
-| 5B. ms-pronóstico | Cerrada salvo la revisión en navegador | Ficha con D-21 aplicada; servicio en el puerto 8002 que pronostica con el modelo real de la 5A (140 de 140 filas con `modelo` en ÁUREA) y reposición sugerida desde el núcleo; 201 pruebas del servicio y 24 de la reposición en el núcleo; humo: 108 comprobaciones |
+| 5B. ms-pronóstico | Cerrada | Ficha con D-21 aplicada; servicio en el puerto 8002 que pronostica con el modelo real de la 5A (140 de 140 filas con `modelo` en ÁUREA) y reposición sugerida desde el núcleo; 201 pruebas del servicio y 24 de la reposición en el núcleo; humo: 108 comprobaciones; pantallas 5B.5 verificadas en navegador a 1280, 768 y 360 px (0 errores de consola y 0 desbordes) |
 | 6. JWT y gateway | Cerrada | JWT RS256 en todos los inicios de sesión, validado por Kong y por ms-analítica; 4 reportes de CU-ADMIN-13 en menos de 0,1 s; Kong 3.9.1 como entrada única; pantalla «Reportes de ventas» en React con 149 pruebas de vitest; `scripts/smoke-gateway.sh`: 138 comprobaciones (121 con `--rapido`) |
 | 7. ms-notificaciones | Cerrada | Tercer microservicio: servicio Node/Fastify con MongoDB en el puerto 8003 que convierte siete eventos del núcleo en avisos sin duplicarlos; bandeja con «leído» por persona y canal SSE por Kong; campana de React en los cinco roles; la tabla `notificacion` retirada del núcleo; 226 pruebas de vitest contra MongoDB real, 234 del frontend y `scripts/smoke-notificaciones.sh` con 129 comprobaciones |
 | 8. Nube | En curso (no cerrada) | Primera parte completada (empaquetado prod, QA local unificado con `qa.ps1`/`qa.sh`, modelo demo en GCS y manual de Artifact Registry con 413/413 comprobaciones en verde); **pendiente ejecución en GCP** (Artifact Registry, VM, Cloud Run y laboratorio GKE) |
@@ -567,9 +567,15 @@ Servicio Node 22, TypeScript, Fastify y MongoDB que convierte eventos del núcle
 
 | Etapa | Contenido | Requisito de la guía que cubre |
 |---|---|---|
+<<<<<<< Updated upstream
 | 8. Nube | **En curso (abierta):** primera parte completada (empaquetado, QA local y manuales); **pendiente en GCP:** Artifact Registry, VM, Cloud Run (`ms-pronóstico`) y laboratorio de GKE | Registro, PaaS, Kubernetes |
 | 9. Seguridad | Rol `rc_app`, prueba de RLS en la base e inventario de consultas sin contexto | Seguridad y configuración |
 | 10. Informe | OpenAPI de cada servicio, diagramas exportados, protocolo experimental, plan de migración, plan hacia la semana 16 | Informe y documentación |
+=======
+| 8. Nube | Empaquetado, QA en un comando y manuales cerrados (26/11); pendiente ejecutar en GCP: Artifact Registry, VM, Cloud Run (`ms-pronóstico`) y laboratorio de GKE | Registro, PaaS, Kubernetes |
+| 9. Seguridad *(diferida)* | Rol `rc_app`, prueba de RLS en la base e inventario de consultas sin contexto (**diferida para después de la Unidad II / hacia Semana 16**) | Seguridad y configuración |
+| 10. Informe | En curso (29/11): dividida en sub-etapas `10.0A`–`10.5` en `doc-informe-u2/`. **Cerradas `10.0A`** (DOCX guía), **`10.0B`** (carpeta `doc-informe-u2/` + mapas), **`10.1`** (OpenAPI de los 4 servicios, Postman, bitácora, matriz de trazabilidad y 5 ADRs), **`10.2`** (6 diagramas Mermaid exportados a PNG/SVG + 13 capturas UI verificadas a 1280/768/360 px en `capturas-ui/`), **`10.3`** y **`10.4`** (Plan de Migración, Protocolo IA, resumen de pruebas/Tabla 94, Plan S16 y guías de los 11 capítulos en `09-borradores-capitulos/`). Pendiente únicamente **`10.5`**: ensamblaje final en `.docx` e inserción de capturas GCP tras Etapa 8.2 | Informe y documentación |
+>>>>>>> Stashed changes
 
 Orden recomendado si el tiempo aprieta: 4 → 5 → 8 antes que 6 y 7, porque IA y despliegue pesan más en la nota. ms-notificaciones es obligatorio para la guía, así que no puede omitirse, solo reducirse a bandeja sin tiempo real.
 
