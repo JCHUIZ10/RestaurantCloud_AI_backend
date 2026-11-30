@@ -1,6 +1,8 @@
 # Pruebas manuales: pantallas de predicción
 
-Lista para recorrer a mano las pantallas nuevas de la etapa 5B.5. Cada prueba tiene un **paso**, lo que **debes ver** y una casilla para marcar. Las pantallas se probaron por código (59 pruebas automáticas) pero **nunca se vieron en un navegador**, así que esta lista cubre justo lo que esas pruebas no ven: aspecto, tamaños de pantalla y comportamiento real.
+Lista para recorrer a mano las pantallas nuevas de la etapa 5B.5. Cada prueba tiene un **paso**, lo que **debes ver** y una casilla para marcar. Esta lista complementa las pruebas automáticas con la revisión en navegador: aspecto, tamaños de pantalla y comportamiento real.
+
+**Resultados registrados el 29/11/2026:** [informe de la ejecución](resultados-prediccion-2026-11-29.md), con **58 casos aprobados, 4 fallidos y 2 parciales**. El informe también documenta la preparación siguiendo [la guía para testers](../docs/guia/guia-testers.md) y la instalación de dependencias en `apps/web`. Este enlace incorpora los resultados ya obtenidos; no corresponde a una nueva ejecución.
 
 | Pantalla | Quién | Ruta |
 |---|---|---|

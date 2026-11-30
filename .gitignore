@@ -23,6 +23,7 @@ go.work.sum
 
 # env file
 .env
+restaurantcloud/.env.qa
 producto-documento/*
 
 # Evidencias generadas por scripts/smoke-analitica.sh: salida de cada corrida, se regenera cuando haga falta.
