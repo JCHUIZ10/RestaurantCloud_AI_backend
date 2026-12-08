@@ -124,24 +124,7 @@ class ComprobantePublicoController
         }
 
         try {
-            $disk = Storage::disk('s3');
-
-            if (! $disk instanceof AwsS3V3Adapter) {
-                throw new \RuntimeException('El disco de comprobantes no utiliza el adaptador S3 esperado.');
-            }
-
-            // El adaptador Flysystem puede devolver false en readStream() aun
-            // cuando el objeto exista. El cliente S3 nativo entrega el stream
-            // autenticado y ya fue validado contra MinIO.
-            $resultado = $disk->getClient()->getObject([
-                'Bucket' => config('filesystems.disks.s3.bucket'),
-                'Key' => $archivo->object_key,
-            ]);
-            $stream = $resultado['Body'];
-
-            if (! $stream instanceof StreamInterface) {
-                throw new \RuntimeException('MinIO no devolvio un stream legible para el documento.');
-            }
+            $emitir = $this->abrirPdf($archivo);
         } catch (\Throwable $exception) {
             Log::warning('No fue posible abrir el PDF privado del comprobante.', [
                 'archivo_id' => $archivo->id,
@@ -156,13 +139,58 @@ class ComprobantePublicoController
             );
         }
 
-        return response()->streamDownload(function () use ($stream): void {
-            while (! $stream->eof()) {
-                echo $stream->read(1024 * 1024);
+        // "inline" permite verlo en el navegador del movil; el comprobante es privado: no se guarda en cache.
+        return response()->streamDownload($emitir, $archivo->nombre_original, [
+            'Content-Type' => 'application/pdf',
+            'Content-Length' => (string) $archivo->tamanio_bytes,
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ], 'inline');
+    }
+
+    /**
+     * Abre el objeto privado y devuelve la funcion que lo emite por bloques. Falla antes de
+     * enviar cabeceras si el almacenamiento no responde, para poder contestar con un 503 limpio.
+     *
+     * @return callable(): void
+     */
+    private function abrirPdf(Archivo $archivo): callable
+    {
+        $disk = Storage::disk('s3');
+
+        // El adaptador Flysystem puede devolver false en readStream() aun cuando el objeto exista.
+        // El cliente S3 nativo entrega el stream autenticado y ya fue validado contra MinIO.
+        if ($disk instanceof AwsS3V3Adapter) {
+            $resultado = $disk->getClient()->getObject([
+                'Bucket' => config('filesystems.disks.s3.bucket'),
+                'Key' => $archivo->object_key,
+            ]);
+            $stream = $resultado['Body'];
+
+            if (! $stream instanceof StreamInterface) {
+                throw new \RuntimeException('MinIO no devolvio un stream legible para el documento.');
             }
 
-            $stream->close();
-        }, $archivo->nombre_original, ['Content-Type' => $archivo->mime_type]);
+            return function () use ($stream): void {
+                while (! $stream->eof()) {
+                    echo $stream->read(1024 * 1024);
+                }
+
+                $stream->close();
+            };
+        }
+
+        // Otros discos (entornos de prueba): lectura por el adaptador generico.
+        $recurso = $disk->readStream($archivo->object_key);
+
+        if (! is_resource($recurso)) {
+            throw new \RuntimeException('El almacenamiento no devolvio un stream legible para el documento.');
+        }
+
+        return function () use ($recurso): void {
+            fpassthru($recurso);
+            fclose($recurso);
+        };
     }
 
     private function buscarPorToken(string $token): ?object
