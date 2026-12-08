@@ -24,9 +24,9 @@ docker compose exec -T db psql -U saas_admin -d restaurantcloud_db -c "SELECT co
 
 Antes de agregar la carga de QR se debe definir el formato aceptado, tamaño máximo, responsable que puede reemplazarlo y si el QR se muestra solo en Caja o también en la precuenta. La implementación deberá cargar el archivo a MinIO mediante una URL temporal o un endpoint autenticado, guardar solamente la clave del objeto en `metodo_pago_local.datos_adicionales.qr_url` y entregar una URL temporal de lectura al frontend. No deben guardarse archivos binarios ni URLs públicas permanentes en la base de datos.
 
-## Pendiente 7C: eventos SSE
+## Pendiente 7C: eventos SSE (diferido)
 
-Cuando el canal SSE común esté implementado, publicar un evento versionado, por ejemplo `metodos_pago.actualizados`, después de confirmar la transacción de actualización. Caja, Mozo y la pantalla de administración deberán invalidar o recargar su catálogo al recibirlo. Mientras tanto, cada nueva consulta y cada nuevo cobro leen la configuración persistida; no se afirma sincronización en tiempo real en la interfaz real.
+Diferido: ver [potenciales-cambios/README.md](potenciales-cambios/README.md). Si se retoma el canal SSE común, publicar un evento versionado, por ejemplo `metodos_pago.actualizados`, después de confirmar la transacción de actualización. Caja, Mozo y la pantalla de administración deberán invalidar o recargar su catálogo al recibirlo. Mientras tanto, cada nueva consulta y cada nuevo cobro leen la configuración persistida; no se afirma sincronización en tiempo real en la interfaz real.
 
 ## Pendiente 7D: flujo administrativo de Caja
 

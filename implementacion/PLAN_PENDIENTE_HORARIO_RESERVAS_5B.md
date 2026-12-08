@@ -18,7 +18,8 @@ lo simula, pero el flujo de reservas aun no esta conectado por completo a la API
 1. Modulo de reservas real con estados, mesas asociadas y clientes.
 2. Notificacion asistida por WhatsApp y registro de metodo de contacto.
 3. Log de auditoria disponible para el local.
-4. Canal SSE de eventos operativos para mozos y plano de mesas.
+4. (Opcional, diferido) Canal SSE de eventos operativos para mozos y plano de mesas. Ver
+   [potenciales-cambios/README.md](potenciales-cambios/README.md); el plano ya se refresca por polling.
 
 ## Trabajo pendiente
 
@@ -27,7 +28,8 @@ lo simula, pero el flujo de reservas aun no esta conectado por completo a la API
 - Exigir confirmacion de notificacion de cada cliente afectado.
 - Crear la excepcion y cancelar reservas en una unica transaccion.
 - Guardar `excepcion_id`, motivo, metodo, usuario y fecha de notificacion.
-- Publicar el evento SSE para actualizar disponibilidad de mesas.
+- (Diferido) Publicar el evento SSE para actualizar disponibilidad de mesas; ver
+  [potenciales-cambios/README.md](potenciales-cambios/README.md).
 
 Mientras 5B no exista, 5A bloquea de forma conservadora crear una excepcion en fechas que
 tengan reservas `confirmada` o `bloqueada`; nunca las cancela de forma automatica.

@@ -44,8 +44,10 @@ plano (Redis + worker de Laravel/Horizon o `queue:work` supervisado):
    relación con el comprobante. Nunca exponer la clave de objeto al navegador.
 5. Crear la ruta pública protegida por token QR, con límite de tasa, que
    entregue un enlace temporal o haga streaming del PDF tras autorizarlo.
-6. Notificar al frontend por SSE cuando el documento pase de `generando` a
-   `listo` o `error`; solo entonces habilitar QR, descarga, WhatsApp y correo.
+6. Avisar al frontend cuando el documento pase de `generando` a `listo` o `error`; solo
+   entonces habilitar QR, descarga, WhatsApp y correo. Se propone una consulta corta del estado
+   del documento (con tope de tiempo) en vez de SSE; el SSE queda diferido en
+   [potenciales-cambios/README.md](potenciales-cambios/README.md).
 7. Añadir reintentos idempotentes y una pantalla/acción administrativa de
    reproceso para fallos de generación.
 
