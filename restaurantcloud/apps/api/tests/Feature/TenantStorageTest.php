@@ -22,7 +22,7 @@ class TenantStorageTest extends TestCase
     }
 
     /**
-     * Test 1: Las claves canónicas generadas cumplen con la especificación de ESTRATEGIA_ARCHIVOS_MINIO.md
+     * Test 1: Las claves canónicas generadas cumplen con la especificación de GESTION_MINIO.md
      */
     public function test_generadores_de_keys_cumplen_especificacion_estrategia_archivos_minio(): void
     {
