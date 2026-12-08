@@ -3,23 +3,28 @@ import { motion } from 'framer-motion';
 import { Download, MessageCircle, Copy, CheckCircle2, QrCode } from 'lucide-react';
 import { formatPEN } from '@/shared/utils';
 import type { ComprobantePublicoDTO } from '@/types/comprobante';
+import { AvisoEstadoPdf } from './AvisoEstadoPdf';
 
 interface ComprobanteTicketMobileProps {
   comprobante: ComprobantePublicoDTO;
   onCopiarEnlace: () => void;
   enlaceCopiado: boolean;
+  /** El PDF sigue en preparación pasado el tiempo de espera de la página. */
+  pdfDemorado?: boolean;
 }
 
 export const ComprobanteTicketMobile: React.FC<ComprobanteTicketMobileProps> = ({
   comprobante,
   onCopiarEnlace,
   enlaceCopiado,
+  pdfDemorado = false,
 }) => {
   const isAnulado = comprobante.estado === 'anulado';
   // Una NC se guarda con montos negativos; el ticket muestra el monto acreditado en positivo
   const esNotaCredito = comprobante.tipo === 'nota_credito';
   const monto = (valor: number) => formatPEN(esNotaCredito ? Math.abs(valor) : valor);
   const pdfDisponible = comprobante.documento_digital?.pdf_disponible ?? true;
+  const pdfError = comprobante.documento_digital?.estado === 'error';
   const urlPdf = comprobante.documento_digital?.url_descarga_pdf;
   const whatsappUrl = `https://wa.me/51${comprobante.emisor.telefono}?text=Hola%20${encodeURIComponent(
     comprobante.emisor.razon_social
@@ -207,8 +212,9 @@ export const ComprobanteTicketMobile: React.FC<ComprobanteTicketMobileProps> = (
           className="w-full py-3 px-4 rounded-xl bg-aurea-navy hover:bg-aurea-navy/95 disabled:bg-slate-400 disabled:cursor-not-allowed text-white font-sans text-xs font-bold flex items-center justify-center gap-2 shadow-md cursor-pointer"
         >
           <Download className="w-4 h-4 text-aurea-copper" />
-          <span>{pdfDisponible ? 'Descargar Comprobante PDF Oficial' : 'PDF en generación'}</span>
+          <span>{pdfDisponible ? 'Descargar Comprobante PDF Oficial' : pdfError ? 'PDF no disponible' : 'PDF en generación'}</span>
         </motion.button>
+          <AvisoEstadoPdf estado={comprobante.documento_digital?.estado} demorado={pdfDemorado} />
 
         <div className="grid grid-cols-2 gap-2">
           <a

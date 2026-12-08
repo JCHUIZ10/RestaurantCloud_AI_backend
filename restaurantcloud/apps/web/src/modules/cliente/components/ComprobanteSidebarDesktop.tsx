@@ -2,21 +2,26 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { Download, Copy, Check } from 'lucide-react';
 import type { ComprobantePublicoDTO } from '@/types/comprobante';
+import { AvisoEstadoPdf } from './AvisoEstadoPdf';
 
 interface ComprobanteSidebarDesktopProps {
   comprobante: ComprobantePublicoDTO;
   onCopiarEnlace: () => void;
   enlaceCopiado: boolean;
+  /** El PDF sigue en preparación pasado el tiempo de espera de la página. */
+  pdfDemorado?: boolean;
 }
 
 export const ComprobanteSidebarDesktop: React.FC<ComprobanteSidebarDesktopProps> = ({
   comprobante,
   onCopiarEnlace,
   enlaceCopiado,
+  pdfDemorado = false,
 }) => {
   const isAnulado = comprobante.estado === 'anulado';
   const esNotaCredito = comprobante.tipo === 'nota_credito';
   const pdfDisponible = comprobante.documento_digital?.pdf_disponible ?? true;
+  const pdfError = comprobante.documento_digital?.estado === 'error';
   const urlPdf = comprobante.documento_digital?.url_descarga_pdf;
 
   const handleDownloadPdf = () => {
@@ -86,8 +91,9 @@ export const ComprobanteSidebarDesktop: React.FC<ComprobanteSidebarDesktopProps>
             className="w-full py-3 px-4 rounded-xl bg-aurea-navy hover:bg-aurea-navy/95 disabled:bg-slate-400 disabled:cursor-not-allowed text-white font-sans text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
           >
             <Download className="w-4 h-4 text-aurea-copper" />
-            <span>{pdfDisponible ? 'Descargar PDF Oficial' : 'PDF en generación'}</span>
+            <span>{pdfDisponible ? 'Descargar PDF Oficial' : pdfError ? 'PDF no disponible' : 'PDF en generación'}</span>
           </motion.button>
+          <AvisoEstadoPdf estado={comprobante.documento_digital?.estado} demorado={pdfDemorado} />
         </div>
 
         {/* Enlace Permanente y Copiado */}

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { usePollingSeguro } from '@/shared/hooks/usePollingSeguro';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getComprobantePorToken } from '../services/mockComprobanteService';
 import { apiGet } from '@/services/api/client';
@@ -14,6 +15,10 @@ import type { ComprobantePublicoDTO } from '@/types/comprobante';
 import { SoloDemo } from '@/components/ui/SoloDemo';
 import { ROUTES } from '@/router/routes.constants';
 
+/** Cada cuánto se revisa si el PDF ya está listo y hasta cuándo se insiste antes de avisar que demora. */
+const INTERVALO_PDF_MS = 3000;
+const ESPERA_MAX_PDF_MS = 60_000;
+
 export const ComprobanteDigitalPage: React.FC = () => {
   const { token, numero } = useParams<{ token?: string; numero?: string; slug?: string }>();
   const navigate = useNavigate();
@@ -25,6 +30,7 @@ export const ComprobanteDigitalPage: React.FC = () => {
   const [cargando, setCargando] = useState<boolean>(!!tokenParam);
   const [errorMensaje, setErrorMensaje] = useState<string | null>(null);
   const [enlaceCopiado, setEnlaceCopiado] = useState<boolean>(false);
+  const [esperaAgotada, setEsperaAgotada] = useState<boolean>(false);
 
   // Consulta reactiva del comprobante únicamente si existe un token en la ruta
   useEffect(() => {
@@ -39,6 +45,7 @@ export const ComprobanteDigitalPage: React.FC = () => {
 
     setCargando(true);
     setErrorMensaje(null);
+    setEsperaAgotada(false);
 
     const consulta = IS_REAL_API
       ? apiGet<ComprobantePublicoDTO>(`/public/comprobantes/${tokenParam}`)
@@ -70,6 +77,27 @@ export const ComprobanteDigitalPage: React.FC = () => {
       isMounted = false;
     };
   }, [tokenParam]);
+
+  // El PDF se genera en segundo plano: si el cliente llega justo tras el cobro, la página se actualiza sola.
+  const pdfGenerando = IS_REAL_API && comprobante?.documento_digital?.estado === 'generando';
+
+  useEffect(() => {
+    if (!pdfGenerando) return;
+    const temporizador = setTimeout(() => setEsperaAgotada(true), ESPERA_MAX_PDF_MS);
+    return () => clearTimeout(temporizador);
+  }, [pdfGenerando]);
+
+  usePollingSeguro(
+    async () => {
+      const res = await apiGet<ComprobantePublicoDTO>(`/public/comprobantes/${tokenParam}`);
+      if (!res.exito || !res.datos) throw new Error('Comprobante no disponible');
+      return res.datos;
+    },
+    setComprobante,
+    { intervaloMs: INTERVALO_PDF_MS, activo: pdfGenerando && !esperaAgotada && Boolean(tokenParam) }
+  );
+
+  const pdfDemorado = pdfGenerando && esperaAgotada;
 
   const handleCopiarEnlace = () => {
     navigator.clipboard.writeText(window.location.href);
@@ -145,6 +173,7 @@ export const ComprobanteDigitalPage: React.FC = () => {
           comprobante={comprobante}
           onCopiarEnlace={handleCopiarEnlace}
           enlaceCopiado={enlaceCopiado}
+          pdfDemorado={pdfDemorado}
         />
       </div>
 
@@ -162,6 +191,7 @@ export const ComprobanteDigitalPage: React.FC = () => {
               comprobante={comprobante}
               onCopiarEnlace={handleCopiarEnlace}
               enlaceCopiado={enlaceCopiado}
+              pdfDemorado={pdfDemorado}
             />
           </div>
         </div>

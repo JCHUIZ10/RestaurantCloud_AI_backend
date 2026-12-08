@@ -94,7 +94,7 @@ export interface ComprobantePublicoDTO {
   documento_afectado?: DocumentoAfectadoDTO | null;
   url_carta_digital: string;
   documento_digital?: {
-    estado: 'generando' | 'disponible' | 'fallido';
+    estado: 'generando' | 'disponible' | 'error';
     pdf_disponible: boolean;
     url_descarga_pdf?: string | null;
   };
