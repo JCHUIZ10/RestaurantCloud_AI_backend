@@ -7,8 +7,7 @@
 > modal de Caja ya usa el `token_digital` real para el QR, el enlace, WhatsApp y
 > el correo. La página pública `/c/{token}` se actualiza sola mientras el PDF se
 > genera y avisa si demora o falla (`documento_digital.estado`: `generando`,
-> `disponible` o `error`). Lo que sigue diferido se lista al final de la guía
-> `implementacion/GUIA_PRUEBA_COMPROBANTES_DIGITALES.md`: XML fiscal, pantalla
+> `disponible` o `error`). Lo que sigue diferido: XML fiscal, pantalla
 > administrativa de reproceso, envío automático por correo y SSE.
 
 ## Estado al terminar CU-CAJA-03A
