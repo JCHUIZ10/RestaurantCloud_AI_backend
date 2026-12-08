@@ -4,10 +4,10 @@ Esta guía permite probar CU-CAJA-03B: emisión desde Caja, Outbox, generación
 asíncrona de PDF, MinIO privado y consulta pública por token QR.
 
 > Estado actual: la emisión, el Outbox, el worker, la creación del PDF, el
-> registro de metadatos y el guardado privado en MinIO están comprobados. La
-> descarga pública del PDF desde Laravel sigue pendiente de validación/corrección
-> antes de considerarse terminada. No se debe marcar CU-CAJA-03B como cerrado
-> mientras ese último paso no se pruebe de extremo a extremo.
+> registro de metadatos, el guardado privado en MinIO y la descarga pública del
+> PDF desde Laravel están comprobados (pruebas automáticas y una descarga real
+> contra MinIO). Falta únicamente la prueba manual en navegador y móvil descrita
+> más abajo antes de dar el caso de uso por cerrado.
 
 ## Resultado esperado
 
@@ -15,7 +15,7 @@ asíncrona de PDF, MinIO privado y consulta pública por token QR.
 Mozo solicita la cuenta → Cajero confirma el cobro → evento Outbox
 → queue genera PDF → MinIO guarda privado → archivo registra hash
 → /c/{token_qr} permite consultar el comprobante
-→ pendiente: descargar el PDF privado mediante Laravel
+→ la página pública descarga el PDF privado mediante Laravel (streaming)
 ```
 
 ## Requisitos comunes
@@ -116,10 +116,14 @@ npm.cmd run dev
    docker compose exec -T db psql -U saas_admin -d restaurantcloud_db -c "SELECT serie, correlativo, token_qr, created_at FROM comprobante ORDER BY created_at DESC LIMIT 1;"
    ```
 
-5. Abre `http://localhost:5173/c/{token_qr}`. La información fiscal debe
-   mostrarse desde la API. La descarga es el paso aún pendiente: cuando se
-   corrija, el botón descargará el archivo desde Laravel y MinIO no expondrá
-   su clave de objeto al navegador.
+5. Abre `http://localhost:5173/c/{token_qr}` justo después del cobro. La
+   información fiscal se muestra desde la API y el botón dice "PDF en
+   generación". En unos segundos la página se actualiza sola (consulta cada 3 s,
+   hasta 60 s) y el botón pasa a "Descargar PDF Oficial". El PDF se abre en el
+   navegador y MinIO no expone su clave de objeto.
+6. Si la generación falla de forma definitiva (6 intentos), la página muestra
+   "PDF no disponible" con el aviso de que el comprobante web sigue siendo
+   válido. Si solo tarda más de 60 s, avisa que demora y deja de consultar.
 
 ### Diferencia entre la vista web y el PDF
 
@@ -161,18 +165,31 @@ docker compose exec api php artisan outbox:despachar-comprobantes
 La generación es idempotente: al reintentar no debe duplicar un PDF ya
 disponible.
 
+Un evento que agota sus intentos (`MAX_INTENTOS = 6`, dos rondas de la cola)
+queda en `fallido` y el scheduler ya no lo reenvía. Para listarlos:
+
+```powershell
+docker compose exec -T db psql -U saas_admin -d restaurantcloud_db -c "SELECT agregado_id, intentos, ultimo_error, updated_at FROM outbox_event WHERE tipo_evento = 'comprobante.digital.solicitado' AND estado = 'fallido' AND intentos >= 6 ORDER BY updated_at DESC;"
+```
+
+Tras corregir la causa, para reintentarlo basta con ponerlo en `pendiente` y
+reiniciar sus intentos (`UPDATE outbox_event SET estado = 'pendiente', intentos = 0
+WHERE id = '...';`); el scheduler lo tomará en el siguiente minuto.
+
+En producción, `APP_URL` debe ser la URL pública de la API: el enlace de
+descarga del PDF se construye a partir de ella.
+
 ## Pendiente de CU-CAJA-03B
 
-- Corregir y comprobar de extremo a extremo el streaming/descarga pública del
-  PDF. La prueba directa del cliente S3 puede leer el objeto, pero la ruta
-  pública debe validarse con el navegador antes de cerrar el caso de uso.
-- Integrar el resultado real en el modal de Caja: actualmente recibe
-  `token_digital`, pero en modo API real todavía muestra el estado pendiente y
-  se cierra tras confirmar el pago. Debe usar ese token para mostrar el QR y
-  el enlace público cuando el documento esté disponible.
+- Prueba manual en navegador de escritorio y móvil: escanear el QR tras un
+  cobro, ver la actualización automática y abrir el PDF; comparar sus datos
+  fiscales con la vista web.
+- Comprobar la recuperación: detener `queue`, cobrar, reiniciar `queue` y
+  confirmar que el scheduler genera el PDF.
 
 ## Pendiente posterior
 
-Esta entrega genera PDF interno y MinIO privado. XML fiscal/SUNAT,
-WhatsApp/correo, reproceso visual y SSE real permanecen para una siguiente
-fase.
+Esta entrega genera PDF interno y MinIO privado. Permanecen para una siguiente
+fase: XML fiscal/SUNAT, pantalla administrativa de reproceso, envío automático
+por correo y SSE del estado del documento (ver
+`implementacion/potenciales-cambios/README.md`).

@@ -1,13 +1,15 @@
 # Pendiente CU-CAJA-03B: comprobantes digitales en MinIO
 
-> Actualización: la infraestructura base de CU-CAJA-03B ya está implementada:
-> Outbox, servicios Docker `queue` y `scheduler`, job idempotente, PDF privado
-> en MinIO, metadatos `archivo` y consulta pública por token QR. La descarga
-> pública/streaming del PDF continúa pendiente de corrección y validación
-> integral. El modal de Caja aún debe integrar el `token_digital` real para
-> mostrar QR/enlace después del cobro. Por ello CU-CAJA-03B aún no se considera
-> cerrado. La guía para entornos existentes o nuevos está en
-> `implementacion/GUIA_PRUEBA_COMPROBANTES_DIGITALES.md`.
+> Actualización: CU-CAJA-03B está implementado en lo esencial: Outbox, servicios
+> Docker `queue` y `scheduler`, job idempotente con tope de intentos, PDF privado
+> en MinIO, metadatos `archivo`, consulta pública por token QR y descarga del PDF
+> por streaming desde Laravel (con pruebas y verificada contra MinIO real). El
+> modal de Caja ya usa el `token_digital` real para el QR, el enlace, WhatsApp y
+> el correo. La página pública `/c/{token}` se actualiza sola mientras el PDF se
+> genera y avisa si demora o falla (`documento_digital.estado`: `generando`,
+> `disponible` o `error`). Lo que sigue diferido se lista al final de la guía
+> `implementacion/GUIA_PRUEBA_COMPROBANTES_DIGITALES.md`: XML fiscal, pantalla
+> administrativa de reproceso, envío automático por correo y SSE.
 
 ## Estado al terminar CU-CAJA-03A
 
