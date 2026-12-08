@@ -35,7 +35,6 @@ Un único bucket (`restaurantcloud`, variable `MINIO_DEFAULT_BUCKET`) separa el 
 | `CU-CLIENTE-02` | Descarga pública del PDF por token QR | Implementado. |
 | `CU-PROP-01` / `CU-PROP-02` | Recibo PDF de suscripción | Implementado. |
 | `CU-ADMIN-07`, `CU-ADMIN-13`, `CU-ADMIN-14`, `CU-PROP-07` | Reportes y exportaciones | *Streaming*, sin persistir. |
-| `CU-ADMIN-11` | Foto o comprobante escaneado de incidente | No implementado. |
 | `CU-ADMIN-14` | Comprobante de gasto adjunto | No implementado. |
 | `CU-SAAS-02` | ZIP de portabilidad | No implementado. |
 
