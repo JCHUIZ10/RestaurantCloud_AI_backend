@@ -52,7 +52,7 @@ Retomar el SSE si ocurre alguno:
 
 Estos planes siguen en `implementacion/`; solo su punto SSE queda diferido aquí:
 
-- `metodos_pago.actualizados` (7C) en [PLAN_PENDIENTE_METODOS_PAGO_7B.md](../PLAN_PENDIENTE_METODOS_PAGO_7B.md).
+- `metodos_pago.actualizados` (7C, métodos de pago): el plan ya se implementó y se eliminó; solo queda diferido el aviso SSE. Caja y Mozo leen lo persistido en cada consulta y cobro.
 - Disponibilidad de mesas (5B, excepciones horarias con reservas): el plan ya se implementó y se eliminó; solo queda diferido el aviso SSE, que hoy se cubre con el polling del plano.
 - Estado del PDF `generando` → `listo` / `error` (03B). Hoy la página pública lo resuelve con una consulta corta cada 3 s (máximo 60 s); ver [GUIA_PRUEBA_COMPROBANTES_DIGITALES.md](../GUIA_PRUEBA_COMPROBANTES_DIGITALES.md).
 
