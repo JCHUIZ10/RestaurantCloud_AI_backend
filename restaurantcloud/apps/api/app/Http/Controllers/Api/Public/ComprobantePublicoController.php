@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Public;
 
+use App\Domains\Caja\Jobs\GenerarComprobanteDigitalJob;
 use App\Domains\Caja\Services\ComprobanteDigitalService;
 use App\Models\Archivo;
 use App\Support\ApiResponse;
@@ -59,7 +60,7 @@ class ComprobantePublicoController
             'estado' => $comprobante->estado,
             'hash_seguridad' => $archivo?->sha256 ?? hash('sha256', $comprobante->id.$comprobante->token_qr),
             'documento_digital' => [
-                'estado' => $archivo ? 'disponible' : 'generando',
+                'estado' => $archivo ? 'disponible' : ($this->generacionAgotada($comprobante->id) ? 'error' : 'generando'),
                 'pdf_disponible' => $archivo !== null,
                 'url_descarga_pdf' => $archivo ? route('public.comprobantes.pdf', ['token' => $comprobante->token_qr]) : null,
             ],
@@ -200,6 +201,19 @@ class ComprobantePublicoController
         }
 
         return $this->service->obtenerComprobantePorToken($token);
+    }
+
+    /**
+     * Verdadero cuando la generacion del PDF fallo y el sistema ya no la reintentara sola.
+     */
+    private function generacionAgotada(string $comprobanteId): bool
+    {
+        return DB::table('outbox_event')
+            ->where('tipo_evento', 'comprobante.digital.solicitado')
+            ->where('agregado_id', $comprobanteId)
+            ->where('estado', 'fallido')
+            ->where('intentos', '>=', GenerarComprobanteDigitalJob::MAX_INTENTOS)
+            ->exists();
     }
 
     private function archivoPdf(string $comprobanteId): ?Archivo

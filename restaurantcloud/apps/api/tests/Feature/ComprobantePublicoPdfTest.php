@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domains\Caja\Jobs\GenerarComprobanteDigitalJob;
 use App\Domains\Caja\Services\ComprobanteDigitalService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
@@ -69,6 +70,29 @@ class ComprobantePublicoPdfTest extends TestCase
         $this->getJson('/api/v1/public/comprobantes/'.$cobro['token_digital'].'/pdf')
             ->assertStatus(409)
             ->assertJsonPath('errores.0.codigo', 'DOCUMENTO_AUN_NO_DISPONIBLE');
+    }
+
+    public function test_si_la_generacion_agoto_sus_intentos_la_consulta_informa_el_error(): void
+    {
+        $cobro = $this->cobrar();
+
+        // Con intentos disponibles el sistema sigue reintentando: para el cliente sigue "generando".
+        DB::table('outbox_event')->where('agregado_id', $cobro['comprobante_id'])->update([
+            'estado' => 'fallido',
+            'intentos' => GenerarComprobanteDigitalJob::MAX_INTENTOS - 1,
+        ]);
+        $this->getJson('/api/v1/public/comprobantes/'.$cobro['token_digital'])
+            ->assertOk()
+            ->assertJsonPath('datos.documento_digital.estado', 'generando');
+
+        DB::table('outbox_event')->where('agregado_id', $cobro['comprobante_id'])->update([
+            'intentos' => GenerarComprobanteDigitalJob::MAX_INTENTOS,
+        ]);
+        $this->getJson('/api/v1/public/comprobantes/'.$cobro['token_digital'])
+            ->assertOk()
+            ->assertJsonPath('datos.documento_digital.estado', 'error')
+            ->assertJsonPath('datos.documento_digital.pdf_disponible', false)
+            ->assertJsonPath('datos.documento_digital.url_descarga_pdf', null);
     }
 
     public function test_con_el_pdf_generado_la_descarga_entrega_el_archivo_sin_exponer_la_clave(): void

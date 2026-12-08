@@ -15,6 +15,12 @@ class GenerarComprobanteDigitalJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    /**
+     * Intentos totales del evento antes de darlo por agotado: dos rondas de la cola
+     * (`$tries`) separadas por el reintento del scheduler. Luego queda `fallido` para revision manual.
+     */
+    public const MAX_INTENTOS = 6;
+
     public int $tries = 3;
 
     public int $timeout = 120;

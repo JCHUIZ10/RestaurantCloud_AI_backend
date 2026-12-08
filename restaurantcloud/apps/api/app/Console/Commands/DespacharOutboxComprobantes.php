@@ -17,20 +17,32 @@ class DespacharOutboxComprobantes extends Command
         $limite = max(1, min((int) $this->option('limite'), 100));
 
         // Un evento en "procesando" que excedio el timeout puede provenir de
-        // un worker detenido. Lo devolvemos a pendiente para que sea recuperable.
-        DB::table('outbox_event')
+        // un worker detenido. Lo devolvemos a pendiente para que sea recuperable,
+        // salvo que ya haya agotado sus intentos: entonces queda fallido.
+        $colgados = DB::table('outbox_event')
             ->where('tipo_evento', 'comprobante.digital.solicitado')
             ->where('estado', 'procesando')
-            ->where('updated_at', '<=', now()->subMinutes(10))
+            ->where('updated_at', '<=', now()->subMinutes(10));
+
+        (clone $colgados)
+            ->where('intentos', '>=', GenerarComprobanteDigitalJob::MAX_INTENTOS)
             ->update([
-                'estado' => 'pendiente',
-                'disponible_desde' => now(),
+                'estado' => 'fallido',
+                'ultimo_error' => 'El proceso se interrumpio y se agotaron los intentos.',
                 'updated_at' => now(),
             ]);
+
+        $colgados->update([
+            'estado' => 'pendiente',
+            'disponible_desde' => now(),
+            'updated_at' => now(),
+        ]);
 
         $events = DB::table('outbox_event')
             ->where('tipo_evento', 'comprobante.digital.solicitado')
             ->whereIn('estado', ['pendiente', 'fallido'])
+            // Un evento fallido con los intentos agotados ya no se reenvia: queda para revision manual.
+            ->where(fn ($q) => $q->where('estado', 'pendiente')->orWhere('intentos', '<', GenerarComprobanteDigitalJob::MAX_INTENTOS))
             ->where('disponible_desde', '<=', now())
             ->orderBy('created_at')
             ->limit($limite)
