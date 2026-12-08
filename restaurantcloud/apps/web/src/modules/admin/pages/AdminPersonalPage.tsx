@@ -114,7 +114,7 @@ export const AdminPersonalPage: React.FC = () => {
     mozoSustitutoId?: string,
     motivo?: string
   ): Promise<boolean> => {
-    const res = await mockAdminService.desactivarEmpleado(id, {
+    const res = await adminService.desactivarEmpleado(id, {
       mozo_sustituto_id: mozoSustitutoId,
       motivo: motivo || 'Desactivación administrativa',
     });
@@ -201,10 +201,6 @@ export const AdminPersonalPage: React.FC = () => {
               setModalResetAbierto(true);
             }}
             onSolicitarDesactivar={(emp) => {
-              if (IS_REAL_API) {
-                mostrarToast('error', 'La desactivación de personal todavía no está disponible.');
-                return;
-              }
               setEmpleadoADesactivar(emp);
               setModalDesactivarAbierto(true);
             }}

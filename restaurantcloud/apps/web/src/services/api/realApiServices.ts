@@ -100,6 +100,9 @@ import type {
   ListarPersonalResponseDTO,
   RegistrarEmpleadoRequestDTO,
   ResetPasswordResponseDTO,
+  PrecheckDesactivacionDTO,
+  DesactivarEmpleadoRequestDTO,
+  DesactivarEmpleadoResponseDTO,
   AplicarPlantillaRequest,
   ConfigSemanaHorariaRequest,
   ExcepcionHorarioDTO,
@@ -978,6 +981,11 @@ export const realAdminService = {
   actualizarEmpleado: (id: string, payload: ActualizarEmpleadoRequestDTO): Promise<ApiEnvelope<EmpleadoDetalleDTO>> => apiPatch(`/admin/personal/${id}`, payload),
   reactivarEmpleado: (id: string): Promise<ApiEnvelope<EmpleadoDetalleDTO>> => apiPost(`/admin/personal/${id}/reactivar`),
   resetPasswordEmpleado: (id: string): Promise<ApiEnvelope<ResetPasswordResponseDTO>> => apiPost(`/admin/personal/${id}/reset-password`),
+  // Una caja abierta (409) o un sustituto inválido (422) llegan como sobre con `exito: false` para mostrarlos en el modal.
+  precheckDesactivarEmpleado: (id: string): Promise<ApiEnvelope<PrecheckDesactivacionDTO>> =>
+    conErroresDeNegocio(() => apiGet(`/admin/personal/${id}/precheck-desactivacion`)),
+  desactivarEmpleado: (id: string, payload: DesactivarEmpleadoRequestDTO): Promise<ApiEnvelope<DesactivarEmpleadoResponseDTO>> =>
+    conErroresDeNegocio(() => apiPost(`/admin/personal/${id}/desactivar`, payload)),
   getHorarioSemana: (): Promise<ApiEnvelope<HorarioSemanaResponse>> => apiGet('/admin/horario'),
   // Cambiar el horario semanal o registrar un cierre puede dejar reservas sin cabida: el API exige cancelarlas
   // con la decisión de aviso de cada una. Los errores de negocio llegan como sobre con `exito: false`.

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Domains\Auth\Services\RevocacionSesiones;
 use App\Models\Usuario;
 use App\Support\ApiResponse;
 use Closure;
@@ -53,6 +54,20 @@ class RedisTokenAuth
             );
         }
 
+        if ($this->sesionRevocada($sessionData)) {
+            try {
+                Redis::del($sessionKey);
+            } catch (\Throwable $e) {
+                // La marca de revocación sigue rechazando la sesión aunque no se borre.
+            }
+
+            return ApiResponse::error(
+                'SESION_REVOCADA',
+                'Tu acceso fue desactivado. Consulta con el administrador de tu local.',
+                401
+            );
+        }
+
         // Reconstituir el modelo Usuario en memoria sin tocar la base de datos
         $user = new Usuario;
 
@@ -79,5 +94,19 @@ class RedisTokenAuth
         }
 
         return $next($request);
+    }
+
+    /**
+     * Si Redis falla aquí ya habría fallado la lectura de la sesión, así que no se bloquea por ello.
+     *
+     * @param  array<string, mixed>  $sessionData
+     */
+    private function sesionRevocada(array $sessionData): bool
+    {
+        try {
+            return app(RevocacionSesiones::class)->estaRevocada($sessionData);
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 }

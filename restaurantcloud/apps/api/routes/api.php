@@ -163,6 +163,8 @@ Route::prefix('v1')->group(function (): void {
             Route::post('/personal', [PersonalController::class, 'store']);
             Route::patch('/personal/{id}', [PersonalController::class, 'update']);
             Route::post('/personal/{id}/reactivar', [PersonalController::class, 'reactivar']);
+            Route::get('/personal/{id}/precheck-desactivacion', [PersonalController::class, 'precheckDesactivacion']);
+            Route::post('/personal/{id}/desactivar', [PersonalController::class, 'desactivar']);
             Route::post('/personal/{id}/reset-password', [PersonalController::class, 'resetPassword']);
 
             Route::get('/horario', [HorarioController::class, 'semana']);

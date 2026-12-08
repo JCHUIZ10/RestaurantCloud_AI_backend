@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useId } from 'react';
 import { AlertCircle, UserX, ShieldAlert, Layers, Clock, ArrowRightLeft } from 'lucide-react';
 import { EmpleadoResumenDTO, PrecheckDesactivacionDTO } from '@/types/admin';
-import { mockAdminService } from '../../services/mockAdminService';
+import type { ApiResponse } from '@/types/api';
+import { adminService } from '@/services/serviceAdapter';
 import { Button, Modal, Skeleton } from '@/components/ui';
 import { ROLES_PERSONAL } from './rolesPersonal';
 
@@ -39,16 +40,21 @@ export const ModalDesactivarEmpleado: React.FC<ModalDesactivarEmpleadoProps> = (
     if (abierto && empleado) {
       setCargandoPrecheck(true);
       setErrorMsg(null);
-      setMozoSustitutoId(mozosDisponibles[0]?.id || '');
+      setPrecheck(null);
       setMotivo('Fin de turno o reestructuración operativa');
 
-      mockAdminService
+      adminService
         .precheckDesactivarEmpleado(empleado.id)
-        .then((res) => {
+        .then((res: ApiResponse<PrecheckDesactivacionDTO>) => {
           if (res.exito && res.datos) {
             setPrecheck(res.datos);
+            // La API real propone los mozos de toda la sede; el mock usa los de la página.
+            setMozoSustitutoId((res.datos.mozos_sustitutos ?? mozosDisponibles)[0]?.id || '');
+          } else {
+            setErrorMsg(res.errores?.[0]?.mensaje || 'No se pudo revisar sus mesas y su caja.');
           }
         })
+        .catch(() => setErrorMsg('No se pudo revisar sus mesas y su caja. Inténtalo de nuevo.'))
         .finally(() => {
           setCargandoPrecheck(false);
         });
@@ -87,6 +93,7 @@ export const ModalDesactivarEmpleado: React.FC<ModalDesactivarEmpleadoProps> = (
   };
 
   const caja = precheck?.caja_abierta_pendiente;
+  const sustitutos = precheck?.mozos_sustitutos ?? mozosDisponibles;
   const mesas = precheck?.requiere_reasignacion ? precheck.mesas_activas_pendientes : [];
   const rol = ROLES_PERSONAL[empleado.rol];
 
@@ -112,7 +119,7 @@ export const ModalDesactivarEmpleado: React.FC<ModalDesactivarEmpleadoProps> = (
               form={idForm}
               variant="danger"
               loading={procesando}
-              disabled={cargandoPrecheck}
+              disabled={cargandoPrecheck || !precheck}
               leftIcon={mesas.length > 0 ? <ArrowRightLeft className="w-4 h-4" aria-hidden="true" /> : <UserX className="w-4 h-4" aria-hidden="true" />}
             >
               {mesas.length > 0 ? 'Pasar mesas y desactivar' : 'Desactivar'}
@@ -179,8 +186,8 @@ export const ModalDesactivarEmpleado: React.FC<ModalDesactivarEmpleadoProps> = (
                   onChange={(e) => setMozoSustitutoId(e.target.value)}
                   className={CLASE_CONTROL}
                 >
-                  {mozosDisponibles.length === 0 && <option value="">No hay otro mozo activo</option>}
-                  {mozosDisponibles.map((m) => (
+                  {sustitutos.length === 0 && <option value="">No hay otro mozo activo</option>}
+                  {sustitutos.map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.nombre} · {m.mesas_activas_count || 0} {(m.mesas_activas_count || 0) === 1 ? 'mesa' : 'mesas'}
                     </option>

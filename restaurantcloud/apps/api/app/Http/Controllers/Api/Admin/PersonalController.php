@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Admin;
 
+use App\Domains\Personal\Exceptions\DesactivacionPersonalException;
 use App\Domains\Personal\Services\PersonalService;
 use App\Http\Controllers\Controller;
 use App\Support\ApiResponse;
@@ -69,6 +70,33 @@ class PersonalController extends Controller
         });
     }
 
+    public function precheckDesactivacion(Request $request, string $id): JsonResponse
+    {
+        $precheck = $this->personal->precheckDesactivacion($id, $request->user()->local_id);
+
+        return $precheck ? ApiResponse::ok($precheck) : $this->notFound();
+    }
+
+    public function desactivar(Request $request, string $id): JsonResponse
+    {
+        $data = $request->validate([
+            'motivo' => ['required', 'string', 'min:3', 'max:255'],
+            'mozo_sustituto_id' => ['nullable', 'uuid'],
+        ]);
+
+        return $this->run(function () use ($request, $id, $data) {
+            $resultado = $this->personal->desactivar(
+                $id,
+                $request->user()->empresa_id,
+                $request->user()->local_id,
+                $request->user()->id,
+                $data,
+            );
+
+            return $resultado ? ApiResponse::ok($resultado) : $this->notFound();
+        });
+    }
+
     public function resetPassword(Request $request, string $id): JsonResponse
     {
         $resultado = $this->personal->resetPassword($id, $request->user()->local_id);
@@ -112,6 +140,8 @@ class PersonalController extends Controller
             return ApiResponse::error('ERR_CORREO_DUPLICADO', $e->getMessage(), 409);
         } catch (\OverflowException $e) {
             return ApiResponse::error('ERR_CUOTA_EXCEDIDA', $e->getMessage(), 409);
+        } catch (DesactivacionPersonalException $e) {
+            return ApiResponse::error($e->codigo, $e->getMessage(), $e->status);
         }
     }
 }

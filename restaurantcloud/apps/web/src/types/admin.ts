@@ -957,12 +957,26 @@ export interface PrecheckDesactivacionDTO {
   } | null;
   puede_desactivar_directo: boolean;
   requiere_reasignacion: boolean;
-  mensaje_advertencia?: string;
+  mensaje_advertencia?: string | null;
+  /** Mozos activos de toda la sede que pueden recibir las mesas (la API real los envía; el mock no). */
+  mozos_sustitutos?: MozoSustitutoDTO[];
+}
+
+export interface MozoSustitutoDTO {
+  id: string;
+  nombre: string;
+  mesas_activas_count: number;
 }
 
 export interface DesactivarEmpleadoRequestDTO {
   mozo_sustituto_id?: string;
   motivo: string;
+}
+
+export interface DesactivarEmpleadoResponseDTO {
+  exito: boolean;
+  mensaje: string;
+  mesas_reasignadas?: number;
 }
 
 export interface ResetPasswordResponseDTO {

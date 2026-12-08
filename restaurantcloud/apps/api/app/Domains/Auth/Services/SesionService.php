@@ -47,6 +47,7 @@ class SesionService
             'local_id' => $usuario->local_id,
             'estado' => $usuario->estado,
             'refresh_token' => $refreshToken,
+            'emitida_en' => microtime(true),
         ];
 
         try {
