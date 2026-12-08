@@ -1,0 +1,163 @@
+# Pruebas manuales: comprobantes digitales (CU-CAJA-03B) y consulta periódica segura
+
+Lista para recorrer a mano lo que cambió al cerrar CU-CAJA-03B: del cobro en Caja al PDF que descarga el cliente desde el código QR. Cada prueba tiene un **paso**, lo que **debes ver** y una casilla para marcar.
+
+Qué ya está probado y qué añade esta lista:
+
+- **Ya probado por código:**
+  - 37 pruebas del núcleo Laravel: descarga del PDF, estado `error`, tope de intentos, despacho del scheduler y cobro fiscal, con MinIO real.
+  - 245 pruebas del frontend, incluidas las 4 de la página pública y las 7 del hook `usePollingSeguro`.
+  - **Recuperación comprobada de punta a punta con Docker:** con el worker detenido y el trabajo perdido en Redis, el scheduler lo reenvía y el PDF aparece. Con un fallo permanente, el evento se detiene en 6 intentos y la página pública informa `error`.
+- **Lo que esta lista añade:** lo que solo ve una persona (si el aviso se entiende, si el botón cambia a tiempo, si el PDF se ve bien en el teléfono), el navegador real, la cámara escaneando el QR y las acciones hechas desde la aplicación.
+
+| Qué cambió | Quién lo ve | Dónde |
+|---|---|---|
+| Descarga del PDF por la página pública (`/c/{token}`) | Cliente | Navegador del teléfono tras escanear el QR |
+| La página se actualiza sola mientras el PDF se genera | Cliente | Misma página, botón de descarga |
+| Aviso cuando el PDF demora o falla | Cliente | Bajo el botón de descarga |
+| Tope de 6 intentos de generación | Administrador técnico | Tabla `outbox_event` |
+| Consulta periódica segura (pausa con la pestaña oculta, aviso sin conexión, sin respuestas viejas) | Cocina, mozo, cajero | KDS, plano de mesas y POS de Caja |
+
+## 0. Preparación
+
+**Servicios y pantalla** (desde `restaurantcloud/`):
+
+```bash
+docker compose up -d                 # api, db, redis, minio, queue y scheduler deben quedar "Up"
+docker compose ps
+cd apps/web && npm run dev           # la pantalla (normalmente http://localhost:5173)
+```
+
+En `apps/web/.env.local`: `VITE_USE_REAL_API=true` y `VITE_API_URL=http://localhost:8080/api/v1`.
+
+**Datos de demostración.** La base de desarrollo debe tener la empresa ÁUREA. Compruébalo:
+
+```bash
+docker compose exec -T db psql -U saas_admin -d restaurantcloud_db -Atc "SELECT count(*) FROM empresa;"
+```
+
+Si devuelve `0`, carga los datos de demostración (solo en una base de desarrollo):
+
+```bash
+docker compose exec api php artisan migrate --seed --force
+scripts/init_minio_tenant.bat        # en Windows; es seguro repetirlo
+```
+
+**Usuarios de la semilla**
+
+| Rol | Correo | Contraseña |
+|---|---|---|
+| Mozo | `mozo@aurea.local` | `mozo2026` |
+| Cocina | `cocina@aurea.local` | `cocina2026` |
+| Cajero | `cajero@aurea.local` | `cajero2026` |
+
+**Ayudante para ver el último comprobante.** Pégalo una vez en la terminal y úsalo cuando se pida:
+
+```bash
+ultimo() {
+  docker compose exec -T db psql -U saas_admin -d restaurantcloud_db -c \
+   "SELECT c.serie||'-'||c.correlativo AS comprobante, c.token_qr,
+           e.estado AS evento, e.intentos,
+           (SELECT count(*) FROM archivo a WHERE a.entidad_id = c.id AND a.entidad_tipo='comprobante_pdf' AND a.estado='disponible') AS pdf
+    FROM comprobante c LEFT JOIN outbox_event e ON e.agregado_id = c.id AND e.tipo_evento='comprobante.digital.solicitado'
+    ORDER BY c.created_at DESC LIMIT 1;"
+}
+```
+
+**Para cada cobro de prueba:** entra como mozo, pide la cuenta de una mesa con consumos y define comprobante y medio de pago. Luego entra como cajero, abre la mesa en «Cuenta pedida» y confirma el pago. La caja debe estar abierta.
+
+## 1. Cobro y entrega digital en Caja
+
+- [ ] **1.1 El modal muestra la entrega digital real.** Cobra una mesa. **Debes ver:** el aviso «Comprobante … emitido exitosamente», un **código QR**, el enlace público `…/c/{token}` y los botones de copiar, WhatsApp y correo habilitados. El enlace termina en el mismo token que devuelve `ultimo`.
+- [ ] **1.2 Copiar el enlace.** Pulsa copiar y pégalo en una pestaña nueva. **Debes ver:** la página del comprobante con los datos fiscales (emisor, cliente, ítems, total).
+- [ ] **1.3 Subcuentas.** Cobra una mesa dividida en subcuentas. **Debes ver:** cada subcuenta cobrada con su propio QR y enlace, distintos entre sí.
+
+## 2. Página pública: el PDF aparece solo
+
+Haz esta prueba justo después del cobro, desde el teléfono o con el navegador en modo móvil (ancho menor a 768 px).
+
+- [ ] **2.1 Escanear el QR.** Escanea el QR del modal con el teléfono (o abre el enlace de inmediato). **Debes ver:** el ticket con los datos fiscales y, según el momento, el botón **«PDF en generación»** deshabilitado.
+- [ ] **2.2 Se actualiza sola.** No recargues la página. **Debes ver:** en unos segundos el botón cambia a **«Descargar Comprobante PDF Oficial»** y se habilita. En escritorio dice **«Descargar PDF Oficial»**.
+- [ ] **2.3 Descarga.** Pulsa el botón. **Debes ver:** el PDF se abre en una pestaña nueva, con el nombre `BOLETA-B001-…pdf` o el que corresponda. Compara con la página: emisor, cliente, serie y número, ítems, cantidades, precios, IGV, total y medio de pago deben **coincidir**. Que el diseño sea distinto es normal.
+- [ ] **2.4 El PDF no deja rastro.** En las herramientas del navegador (pestaña Red), la respuesta del PDF trae `Cache-Control: private, no-store` y la URL **no contiene** rutas internas de MinIO (`privado/empresas/…`).
+- [ ] **2.5 Pestaña oculta.** Con el botón aún en «generando» (haz un cobro nuevo), cambia a otra pestaña durante 10 segundos. **Debes ver:** en Red no salen consultas mientras la pestaña está oculta; al volver, hay una consulta inmediata.
+- [ ] **2.6 Escritorio.** Abre el enlace en una ventana ancha. **Debes ver:** la hoja A4 y, a la derecha, el panel «Descargar & Archivar» con el mismo comportamiento.
+
+## 3. Recuperación cuando la cola falla
+
+Estas pruebas se hacen en una terminal con acceso a Docker. El objetivo es comprobar que **un cobro nunca se queda sin PDF por una caída**.
+
+- [ ] **3.1 Worker detenido.**
+  1. `docker compose stop queue`
+  2. Haz un cobro y ejecuta `ultimo`. **Debes ver:** `evento = pendiente`, `pdf = 0`.
+  3. Abre el enlace del comprobante. **Debes ver:** los datos fiscales y el botón «PDF en generación».
+  4. `docker compose start queue`
+  5. Espera hasta un minuto y vuelve a ejecutar `ultimo`. **Debes ver:** `evento = procesado`, `pdf = 1`, y el botón de la página pasa solo a «Descargar…».
+- [ ] **3.2 Trabajo perdido en Redis.** Repite 3.1 y, antes del paso 4, vacía la cola:
+
+  ```bash
+  docker compose exec api php artisan tinker --execute="Queue::connection('redis')->clear('documentos'); echo 'cola vacía';"
+  ```
+
+  **Debes ver:** el PDF aparece de todos modos, porque el scheduler reenvía el evento cada minuto.
+- [ ] **3.3 Sin duplicados.** Tras la prueba anterior ejecuta `docker compose exec api php artisan outbox:despachar-comprobantes`. **Debes ver:** «Eventos de comprobante enviados a Redis: 0» y, en `archivo`, un único PDF por comprobante.
+
+## 4. Fallo permanente: tope de intentos y aviso
+
+Simula un MinIO caído hasta agotar los intentos. Dura unos minutos; para acortarlo hay un atajo.
+
+- [ ] **4.1 Provocar el fallo.**
+  1. `docker compose stop minio`
+  2. Haz un cobro. El modal de Caja **sigue mostrando** el QR y el enlace: el cobro no depende del PDF.
+  3. Abre el enlace. **Debes ver:** «PDF en generación».
+- [ ] **4.2 Se reintenta y se detiene.** Ejecuta `ultimo` cada minuto. **Debes ver:** `evento = fallido` con `intentos = 3`. El scheduler lo reintenta a los 5 minutos y llega a `intentos = 6`. **Atajo** para no esperar los 5 minutos entre rondas:
+
+  ```bash
+  docker compose exec -T db psql -U saas_admin -d restaurantcloud_db -c "UPDATE outbox_event SET disponible_desde = now() - interval '1 minute' WHERE estado='fallido' AND tipo_evento='comprobante.digital.solicitado';"
+  ```
+
+  Con `intentos = 6` el scheduler **ya no lo reenvía**: `docker compose exec api php artisan outbox:despachar-comprobantes` informa 0 eventos.
+- [ ] **4.3 La página lo dice.** Recarga el enlace del comprobante. **Debes ver:** el botón **«PDF no disponible»** deshabilitado y, debajo, el aviso ámbar «El PDF no está disponible por ahora. Este comprobante web es válido…». Los datos fiscales siguen visibles.
+- [ ] **4.4 Una página abierta durante el fallo.** Repite el cobro con `minio` detenido y deja la página abierta sin recargar. **Debes ver:** primero «PDF en generación»; pasado **un minuto** aparece el aviso gris «El PDF está tardando más de lo normal…» y la página **deja de consultar** (en Red ya no salen peticiones).
+- [ ] **4.5 Reproceso manual.** Enciende `minio` (`docker compose start minio`) y reinicia el evento:
+
+  ```bash
+  docker compose exec -T db psql -U saas_admin -d restaurantcloud_db -c "UPDATE outbox_event SET estado='pendiente', intentos=0, disponible_desde=now() WHERE estado='fallido' AND tipo_evento='comprobante.digital.solicitado';"
+  ```
+
+  **Debes ver:** en un minuto el PDF se genera y, al recargar la página, el botón vuelve a «Descargar…».
+
+## 5. Casos de borde de la página pública
+
+- [ ] **5.1 Enlace inexistente.** Abre `/c/00000000-0000-4000-8000-000000000000`. **Debes ver:** el mensaje de comprobante no encontrado, sin errores de pantalla en blanco.
+- [ ] **5.2 Enlace mal formado.** Abre `/c/abc`. **Debes ver:** el mismo mensaje.
+- [ ] **5.3 Comprobante anulado.** Anula un comprobante con nota de crédito y abre su enlace. **Debes ver:** la marca «ANULADO», el aviso con la nota de crédito y el PDF disponible o en generación según el caso.
+- [ ] **5.4 Nota de crédito.** Abre el enlace de la nota de crédito. **Debes ver:** el aviso con el documento que modifica y su propio PDF.
+- [ ] **5.5 Límite de consultas.** Recarga la página más de 30 veces en un minuto. **Debes ver:** una respuesta «demasiadas solicitudes» (429) y, pasado el minuto, el acceso normal.
+
+## 6. Consulta periódica segura en KDS, mozo y Caja
+
+Estas pantallas ya no hacen consultas «a ciegas» cada pocos segundos. Cada prueba confirma una mejora concreta.
+
+- [ ] **6.1 Sin respuestas viejas (KDS y mozo).** Con KDS y mozo abiertos en dos ventanas, marca un plato como **listo** en el KDS y, sin esperar, **sírvelo** en la pantalla del mozo. **Debes ver:** el plato **no reaparece** como pendiente en ninguna de las dos al llegar el siguiente ciclo.
+- [ ] **6.2 Deshacer sin parpadeo.** En el KDS marca listo y pulsa «Deshacer». **Debes ver:** la tarjeta vuelve a «en preparación» y **se queda ahí**, sin saltar de un estado a otro.
+- [ ] **6.3 Red lenta.** En las herramientas del navegador activa «Slow 3G». **Debes ver:** en Red **no se acumulan** peticiones: la siguiente sale cuando termina la anterior.
+- [ ] **6.4 Sin conexión.** Detén la API (`docker compose stop api`). **Debes ver:** en unos 10 segundos aparece el aviso **«Sin conexión con el servidor · reintentando»** en KDS, mozo y Caja (en el KDS, el indicador pasa a «Reconectando»). Con `docker compose start api` el aviso **desaparece solo** y los datos se actualizan.
+- [ ] **6.5 Reintentar ahora.** Con el aviso visible pulsa «Reintentar ahora». **Debes ver:** una consulta inmediata, sin esperar al ciclo.
+- [ ] **6.6 Pestaña oculta.** En el mozo, cambia de pestaña durante 15 segundos. **Debes ver:** sin consultas mientras está oculta y una consulta al volver.
+- [ ] **6.7 Textos honestos.** En el KDS sin comandas, el mensaje dice «aparecerán aquí automáticamente». En el bloqueo por caja cerrada, el pie dice «Se desbloqueará automáticamente al aperturar caja». Ninguno promete «tiempo real».
+
+## 7. Cierre
+
+Marca aquí el resultado de la ronda:
+
+| Bloque | Resultado | Observaciones |
+|---|---|---|
+| 1. Cobro y entrega digital | ☐ Correcto ☐ Con fallos | |
+| 2. Página pública | ☐ Correcto ☐ Con fallos | |
+| 3. Recuperación | ☐ Correcto ☐ Con fallos | |
+| 4. Fallo permanente | ☐ Correcto ☐ Con fallos | |
+| 5. Casos de borde | ☐ Correcto ☐ Con fallos | |
+| 6. Consulta periódica | ☐ Correcto ☐ Con fallos | |
+
+Antes de pasar a producción, además: `APP_URL` debe ser la **URL pública de la API**, porque el enlace de descarga del PDF se construye a partir de ella. Comprueba que el enlace del paso 2.3 abre desde el teléfono con datos móviles, no solo desde la red local.
