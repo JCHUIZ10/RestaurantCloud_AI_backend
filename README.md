@@ -326,6 +326,26 @@ npm run build
 
 ---
 
+## 🤝 Forma de Trabajo del Equipo
+
+1. Actualiza la rama activa (`betta`) antes de comenzar.
+2. Crea una rama con nombre descriptivo, por ejemplo `feature/pedidos-crear-comanda` o `fix/auth-login-tenant`.
+3. Implementa dentro del dominio correspondiente en `restaurantcloud/apps/api/app/Domains/<Dominio>`. Los límites de cada módulo están en `app/Domains/README.md`.
+4. Mantén los controladores delgados: la regla de negocio vive en acciones o servicios transaccionales.
+5. Crea o actualiza pruebas con cada regla relevante.
+6. Antes de integrar, ejecuta las pruebas y revisa las rutas:
+   ```bash
+   docker exec -it restaurantcloudIA_api php artisan test
+   docker exec -it restaurantcloudIA_api php artisan route:list --path=api
+   ```
+7. No subas a Git archivos `.env`, `vendor/`, `node_modules/`, `storage/logs/` ni cachés.
+8. Sí incluye en el commit las migraciones y scripts SQL, las pruebas, los cambios a `composer.json`/`composer.lock` y, cuando corresponda, a `package.json` y su lockfile.
+9. Backend y frontend conservan instalaciones independientes: no agregues dependencias de React al `package.json` de `apps/api`.
+
+Antes de implementar un módulo, revisa `context/proyect_context.md` (arquitectura y reglas de negocio), `restaurantcloud/apps/api/database/sql/` (esquema, índices y RLS) y `context/cu.md` (casos de uso y flujos).
+
+---
+
 ## ❓ Solución de Problemas Frecuentes
 
 1. **PowerShell bloquea los comandos `npm` en Windows:**  
