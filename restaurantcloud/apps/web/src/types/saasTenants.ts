@@ -6,7 +6,7 @@
  * - 06_seed_initial_data.sql (planes oficiales y credenciales admin_saas)
  * - 07_seed_local_aurea_completo.sql
  * - wireframe/saas_admin/CU-SAAS-01-supervisar-tenants/wireframe.md
- * - implementacion/GUIA_DISENO_VISTAS_RESPONSIVE_DTO.md
+ * - implementacion/design-ui/02_SISTEMA_DISENO_UI.md
  *
  * Regla de Oro: Cero datos inventados. Todo campo debe coincidir con columnas
  * reales o contar con una fórmula de derivación SQL documentada.

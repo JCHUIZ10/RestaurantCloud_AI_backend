@@ -2,8 +2,8 @@ import type { RolUsuario } from '@/types/auth';
 import { ROUTES } from './routes.constants';
 
 /**
- * Fuente única de verdad del flujo de acceso por rol (reglas NV1, NV2 y NV4 de
- * implementacion/GUIA_REFACTOR_UI_RESPONSIVE_WEB.md).
+ * Fuente única de verdad del flujo de acceso por rol (reglas NV1 a NV4 de
+ * implementacion/design-ui/02_SISTEMA_DISENO_UI.md).
  */
 
 // Pantalla de inicio de cada rol: destino tras login, activación, registro y guards

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Verificador de reglas visuales de la guía de refactorización UI
- * (implementacion/GUIA_REFACTOR_UI_RESPONSIVE_WEB.md).
+ * (implementacion/design-ui/02_SISTEMA_DISENO_UI.md).
  *
  * Uso:
  *   npm run check:ui                         -> resumen de todo src/ (no falla)
