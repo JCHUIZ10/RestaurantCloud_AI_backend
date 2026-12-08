@@ -54,6 +54,16 @@ Estos planes siguen en `implementacion/`; solo su punto SSE queda diferido aquí
 
 - `metodos_pago.actualizados` (7C) en [PLAN_PENDIENTE_METODOS_PAGO_7B.md](../PLAN_PENDIENTE_METODOS_PAGO_7B.md).
 - Disponibilidad de mesas (5B) en [PLAN_PENDIENTE_HORARIO_RESERVAS_5B.md](../PLAN_PENDIENTE_HORARIO_RESERVAS_5B.md).
-- Estado del PDF `generando` → `listo` / `error` (03B) en [PLAN_PENDIENTE_COMPROBANTES_MINIO_03B.md](../PLAN_PENDIENTE_COMPROBANTES_MINIO_03B.md).
+- Estado del PDF `generando` → `listo` / `error` (03B). Hoy la página pública lo resuelve con una consulta corta cada 3 s (máximo 60 s); ver [GUIA_PRUEBA_COMPROBANTES_DIGITALES.md](../GUIA_PRUEBA_COMPROBANTES_DIGITALES.md).
 
 No se midió la carga real del polling ni la latencia percibida; si hay datos, pueden cambiar esta evaluación.
+
+## Mejoras diferidas de comprobantes digitales (03B)
+
+El caso de uso funciona sin estas piezas. Se retoman si el negocio las pide:
+
+| Mejora | Qué aportaría | Criterio para activarla |
+|---|---|---|
+| XML fiscal / SUNAT | Documento tributario electrónico además del PDF interno | Se decide emitir comprobantes electrónicos válidos ante SUNAT |
+| Pantalla administrativa de reproceso | Reintentar un PDF agotado sin SQL | Aparecen eventos `fallido` con `intentos = 6` con frecuencia. Mientras tanto se reinician con el `UPDATE` de la guía de prueba |
+| Envío automático por correo | Enviar el enlace al cliente sin que el cajero lo haga | El local lo pide y existe un servicio de correo definido |
