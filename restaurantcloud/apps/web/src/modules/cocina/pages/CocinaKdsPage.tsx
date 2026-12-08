@@ -22,6 +22,7 @@ import { ToastAlertaStock } from '../components/kds/ToastAlertaStock';
 import { ConsolidadoAllDayView } from '../components/kds/ConsolidadoAllDayView';
 import { WifiOff, AlertCircle, ConciergeBell } from 'lucide-react';
 import { CajaCerradaBloqueoView } from '@/components/feedback/CajaCerradaBloqueoView';
+import { usePollingSeguro } from '@/shared/hooks/usePollingSeguro';
 
 const DEFAULT_CONFIGURACION_KDS: ConfiguracionKDSDTO = {
   local_id: '',
@@ -51,7 +52,6 @@ export const CocinaKdsPage: React.FC = () => {
   // Estados de interfaz y UX
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [sseConectado, setSseConectado] = useState(true);
   const [modoSonido, setModoSonido] = useState(true);
   const [vistaActiva, setVistaActiva] = useState<'fifo' | 'all_day'>('fifo');
   const [categoriaSeleccionada, setCategoriaSeleccionada] = useState<string>('Todas');
@@ -144,24 +144,25 @@ export const CocinaKdsPage: React.FC = () => {
 
   useEffect(() => {
     cargarDatos();
-
-    // Short polling cada 3 segundos para reflejar nuevas comandas desde salón
-    const pollingKds = setInterval(() => {
-      cocinaService.obtenerComandas().then((res: any) => {
-        if (res?.exito && res.datos) {
-          setComandas(res.datos);
-        }
-      }).catch(() => {});
-
-      cocinaService.obtenerConfiguracion().then((res: any) => {
-        if (res?.exito && res.datos) {
-          setConfiguracion(res.datos);
-        }
-      }).catch(() => {});
-    }, 3000);
-
-    return () => clearInterval(pollingKds);
   }, [cargarDatos]);
+
+  // Polling cada 3 s de comandas y configuración: sin solapar consultas, pausado con la pestaña oculta
+  // y descartando respuestas anteriores a una acción del KDS (ver `invalidar`).
+  const { sinConexion, refrescar, invalidar } = usePollingSeguro(
+    async () => {
+      const [resComandas, resConfig] = await Promise.all([
+        cocinaService.obtenerComandas(),
+        cocinaService.obtenerConfiguracion(),
+      ]);
+      if (!resComandas?.exito || !resComandas.datos) throw new Error('Comandas no disponibles');
+      return { comandas: resComandas.datos, configuracion: resConfig?.exito ? resConfig.datos : null };
+    },
+    ({ comandas: nuevasComandas, configuracion: nuevaConfiguracion }) => {
+      setComandas(nuevasComandas);
+      if (nuevaConfiguracion) setConfiguracion(nuevaConfiguracion);
+    },
+    { intervaloMs: 3000 }
+  );
 
   // Interval de 1 segundo: reloj digital y avance de semáforo
   useEffect(() => {
@@ -213,11 +214,12 @@ export const CocinaKdsPage: React.FC = () => {
   const resincronizarTrasConflicto = useCallback(
     async (mensaje: string) => {
       mostrarAvisoKds(mensaje);
+      invalidar();
       const resCom = await cocinaService.obtenerComandas();
       if (resCom.exito) setComandas(resCom.datos);
       actualizarConsolidado();
     },
-    [mostrarAvisoKds, actualizarConsolidado]
+    [mostrarAvisoKds, actualizarConsolidado, invalidar]
   );
 
   // Manejador: Cambiar estado de plato (En Fuego o Listo)
@@ -226,6 +228,7 @@ export const CocinaKdsPage: React.FC = () => {
     nuevoEstado: 'en_preparacion' | 'listo'
   ) => {
     const res = await cocinaService.cambiarEstadoItem(itemId, nuevoEstado);
+    invalidar();
     if (!res.exito) {
       await resincronizarTrasConflicto(
         res.errores?.[0]?.mensaje || 'No se pudo actualizar el plato; se recargó el estado actual.'
@@ -267,6 +270,7 @@ export const CocinaKdsPage: React.FC = () => {
   // Manejador: Deshacer "Listo" dentro de los 30s
   const handleDeshacerListo = async (itemId: string) => {
     const res = await cocinaService.deshacerListoItem(itemId);
+    invalidar();
     if (!res.exito) {
       const error = res.errores?.[0];
       const mensaje =
@@ -306,6 +310,7 @@ export const CocinaKdsPage: React.FC = () => {
     nuevoEstado: 'disponible' | 'agotado'
   ) => {
     const res = await cocinaService.conmutarDisponibilidadPlatoDirecto(productoId, nuevoEstado);
+    invalidar();
     if (res.exito) {
       if (res.datos.requiere_resolucion) {
         // Tiene órdenes en fuego: abrir Diálogo de Resolución (CU-COCINA-04 Vista 2)
@@ -341,6 +346,7 @@ export const CocinaKdsPage: React.FC = () => {
       itemsEnFuegoNoAlcanzadosIds,
       motivo
     );
+    invalidar();
     if (res.exito) {
       const [resCat, resCom] = await Promise.all([
         cocinaService.obtenerCatalogoDisponibilidad(),
@@ -356,6 +362,7 @@ export const CocinaKdsPage: React.FC = () => {
   // Manejador: Despachar comanda completa (CU-COCINA-02)
   const handleDespacharTodo = async (pedidoId: string) => {
     const res = await cocinaService.despacharComandaCompleta(pedidoId);
+    invalidar();
     if (res.exito) {
       setComandas((prev) => prev.filter((c) => c.pedido_id !== pedidoId));
       actualizarConsolidado();
@@ -373,6 +380,7 @@ export const CocinaKdsPage: React.FC = () => {
   // Manejador: Poner en fuego por tanda acumulada en Consolidado All-Day (CU-COCINA-02 Vista 3)
   const handlePonerEnFuegoTanda = async (productoId: string) => {
     const res = await cocinaService.ponerEnFuegoPorTanda(productoId);
+    invalidar();
     if (res.exito) {
       const resCom = await cocinaService.obtenerComandas();
       if (resCom.exito) setComandas(resCom.datos);
@@ -383,6 +391,7 @@ export const CocinaKdsPage: React.FC = () => {
   // Manejador: Marcar listos en pase por tanda acumulada (CU-COCINA-02 Vista 3)
   const handleMarcarListoTanda = async (productoId: string, cantidad: number) => {
     const res = await cocinaService.marcarListoPorTanda(productoId, cantidad);
+    invalidar();
     if (res.exito) {
       const resCom = await cocinaService.obtenerComandas();
       if (resCom.exito) setComandas(resCom.datos);
@@ -473,14 +482,17 @@ export const CocinaKdsPage: React.FC = () => {
   return (
     <div className="flex flex-col h-full space-y-3 font-sans select-none">
       {/* Banner de Estado Offline / Reconectando */}
-      {!sseConectado && (
-        <div className="p-2.5 rounded-xl bg-amber-950/80 border border-amber-600/70 text-amber-200 text-xs flex items-center justify-between font-mono animate-pulse">
+      {sinConexion && (
+        <div
+          role="status"
+          className="p-2.5 rounded-xl bg-amber-950/80 border border-amber-600/70 text-amber-200 text-xs flex items-center justify-between font-mono animate-pulse"
+        >
           <div className="flex items-center gap-2">
             <WifiOff className="w-4 h-4 text-amber-400" />
-            <span>Conexión interrumpida. Reintentando en 3s... (Modo local activo)</span>
+            <span>Sin conexión con el servidor · reintentando. Las comandas mostradas pueden no estar al día.</span>
           </div>
           <button
-            onClick={() => setSseConectado(true)}
+            onClick={refrescar}
             className="px-2 py-0.5 rounded bg-amber-600 text-slate-950 font-bold hover:bg-amber-500"
           >
             Reconectar Ahora
@@ -491,7 +503,7 @@ export const CocinaKdsPage: React.FC = () => {
       {/* Cabecera Principal KDS */}
       <KdsHeader
         horaActual={horaActual}
-        sseConectado={sseConectado}
+        sseConectado={!sinConexion}
         modoSonido={modoSonido}
         onToggleSonido={() => setModoSonido(!modoSonido)}
         vistaActiva={vistaActiva}
@@ -555,7 +567,7 @@ export const CocinaKdsPage: React.FC = () => {
             ¡Fogones al día! No hay pedidos pendientes
           </h3>
           <p className="text-sm text-slate-400 max-w-md leading-relaxed">
-            Todas las comandas de cocina han sido completadas y despachadas al pase de salón. Las nuevas órdenes enviadas por los mozos aparecerán aquí en tiempo real.
+            Todas las comandas de cocina han sido completadas y despachadas al pase de salón. Las nuevas órdenes enviadas por los mozos aparecerán aquí automáticamente.
           </p>
         </div>
       ) : (

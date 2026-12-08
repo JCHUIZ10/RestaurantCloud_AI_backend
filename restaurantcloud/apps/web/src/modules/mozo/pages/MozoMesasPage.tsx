@@ -34,6 +34,8 @@ import { ModalSustitucionCarta } from '../components/quiebre/ModalSustitucionCar
 import { ModalAnulacionQuiebre } from '../components/quiebre/ModalAnulacionQuiebre';
 import { AlertTriangle, Bell, ChevronRight, Check } from 'lucide-react';
 import { CajaCerradaBloqueoView } from '@/components/feedback/CajaCerradaBloqueoView';
+import { BannerSinConexion } from '@/components/feedback/BannerSinConexion';
+import { usePollingSeguro } from '@/shared/hooks/usePollingSeguro';
 
 export const MozoMesasPage: React.FC = () => {
   const [cargando, setCargando] = useState(true);
@@ -111,23 +113,23 @@ export const MozoMesasPage: React.FC = () => {
     temporizadorToastRef.current = setTimeout(() => setToastNotificacion(null), 3500);
   };
 
-  // Carga inicial y Short Polling en segundo plano (cada 3.5 segundos)
-  useEffect(() => {
-    cargarPlano(pisoActivoId);
+  // Polling del plano cada 3,5 s: sin solapar consultas, pausado con la pestaña oculta y descartando
+  // respuestas anteriores a una acción del mozo o a una recarga propia (ver `invalidar`).
+  const { sinConexion, refrescar, invalidar } = usePollingSeguro(
+    async () => {
+      const res = await mozoService.obtenerPlanoCompleto(pisoActivoId);
+      if (!res?.exito || !res.datos) throw new Error('Plano no disponible');
+      return res.datos;
+    },
+    setPlanoData,
+    { intervaloMs: 3500 }
+  );
 
-    const polling = setInterval(() => {
-      mozoService.obtenerPlanoCompleto(pisoActivoId).then((res: any) => {
-        if (res?.exito && res.datos) {
-          setPlanoData(res.datos);
-        }
-      }).catch(() => {});
-    }, 3500);
-
-    return () => clearInterval(polling);
-  }, [pisoActivoId]);
-
+  // Recarga completa del plano. Descarta lo que el polling tenga en curso: es anterior a esta carga
+  // (o de otro piso, si se acaba de cambiar).
   const cargarPlano = async (pisoId: string, silencioso = false) => {
     if (!silencioso) setCargando(true);
+    invalidar();
     try {
       const res = await mozoService.obtenerPlanoCompleto(pisoId);
       if (res.exito && res.datos) {
@@ -144,6 +146,12 @@ export const MozoMesasPage: React.FC = () => {
       if (!silencioso) setCargando(false);
     }
   };
+
+  // Carga inicial y al cambiar de piso
+  useEffect(() => {
+    cargarPlano(pisoActivoId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- cargarPlano se recrea en cada render; solo debe correr al cambiar de piso
+  }, [pisoActivoId]);
 
   // Filtrado reactivo de mesas
   const mesasFiltradas = useMemo(() => {
@@ -317,6 +325,7 @@ export const MozoMesasPage: React.FC = () => {
     }
 
     // Actualizamos lista de despacho en vivo
+    invalidar();
     setPlanoData((prev) => {
       if (!prev) return prev;
       return {
@@ -355,6 +364,7 @@ export const MozoMesasPage: React.FC = () => {
 
   // Se ejecuta ÚNICAMENTE cuando el mozo pulsa "Confirmar y Notificar a Caja" dentro del modal
   const handleCuentaNotificadaDesdeModal = (mesaId: string, totalNeto: number) => {
+    invalidar();
     setPlanoData((prev) => {
       if (!prev) return prev;
       return {
@@ -786,6 +796,8 @@ export const MozoMesasPage: React.FC = () => {
         moduloReservas={planoData?.modulo_reservas === true}
         mozoNombre={planoData?.mozo_actual.nombre || 'Carlos Mendoza'}
       />
+
+      {sinConexion && <BannerSinConexion onReintentar={refrescar} />}
 
       {/* Toast reactivo flotante de confirmación */}
       {toastNotificacion && (

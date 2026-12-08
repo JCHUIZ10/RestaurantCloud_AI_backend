@@ -24,6 +24,8 @@ import { ModalPrecuentaCompleta } from '@/modules/mozo/components/precuenta/Moda
 import { ModalDividirCuenta } from '@/modules/mozo/components/split/ModalDividirCuenta';
 import type { DividirCuentaResponseDTO } from '@/types/mozo';
 import { useCerrarSesion } from '@/shared/hooks/useCerrarSesion';
+import { usePollingSeguro } from '@/shared/hooks/usePollingSeguro';
+import { BannerSinConexion } from '@/components/feedback/BannerSinConexion';
 
 export const CajeroPosPage: React.FC = () => {
   const navigate = useNavigate();
@@ -54,8 +56,58 @@ export const CajeroPosPage: React.FC = () => {
     }, 4500);
   };
 
-  // Carga de datos de caja
+  // Polling de mesas y métricas cada 3,5 s: sin solapar consultas, pausado con la pestaña oculta y
+  // descartando respuestas anteriores a una recarga propia (ver `cargarDatos`).
+  const pollingMesas = usePollingSeguro(
+    async () => {
+      const [resMesas, resMetricas] = await Promise.all([
+        cajaService.getMesasMonitor(),
+        cajaService.getMetricasPos(),
+      ]);
+      if (!resMesas?.exito || !resMesas.datos) throw new Error('Mesas no disponibles');
+      return { mesas: resMesas.datos, metricas: resMetricas?.exito ? resMetricas.datos : null };
+    },
+    ({ mesas: nuevasMesas, metricas: nuevasMetricas }) => {
+      setMesas(nuevasMesas);
+      if (nuevasMetricas) setMetricas(nuevasMetricas);
+    },
+    { intervaloMs: 3500 }
+  );
+
+  // Estado de sesión/turno cada 10 s; solo reemplaza la sesión si cambió algo relevante
+  const pollingSesion = usePollingSeguro(
+    async () => {
+      const resSession = await cajaService.getEstadoSesion();
+      if (!resSession?.exito || !resSession.datos) throw new Error('Sesión no disponible');
+      return resSession.datos;
+    },
+    (nuevaSesion) => {
+      setSession((prev) => {
+        if (!prev) return nuevaSesion;
+        if (
+          prev.estado_caja !== nuevaSesion.estado_caja ||
+          prev.turno_activo?.id !== nuevaSesion.turno_activo?.id ||
+          (prev.turno_activo &&
+            nuevaSesion.turno_activo &&
+            (prev.turno_activo.total_ventas !== nuevaSesion.turno_activo.total_ventas ||
+              prev.turno_activo.efectivo_actual !== nuevaSesion.turno_activo.efectivo_actual))
+        ) {
+          return nuevaSesion;
+        }
+        return prev;
+      });
+    },
+    { intervaloMs: 10000 }
+  );
+
+  const sinConexion = pollingMesas.sinConexion;
+  const { invalidar: invalidarMesas } = pollingMesas;
+  const { invalidar: invalidarSesion } = pollingSesion;
+
+  // Carga completa de caja (inicial y tras cada acción). Lo que el polling tenga en curso es anterior: se descarta.
   const cargarDatos = useCallback(async () => {
+    invalidarMesas();
+    invalidarSesion();
     try {
       const [resSession, resMesas, resMetricas] = await Promise.all([
         cajaService.getEstadoSesion(),
@@ -78,58 +130,10 @@ export const CajeroPosPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [invalidarMesas, invalidarSesion]);
 
   useEffect(() => {
     cargarDatos();
-
-    // Short Polling silencioso de mesas y métricas cada 3.5 segundos
-    const pollingMesasInterval = setInterval(async () => {
-      try {
-        const [resMesas, resMetricas] = await Promise.all([
-          cajaService.getMesasMonitor(),
-          cajaService.getMetricasPos(),
-        ]);
-        if (resMesas?.exito && resMesas.datos) {
-          setMesas(resMesas.datos);
-        }
-        if (resMetricas?.exito && resMetricas.datos) {
-          setMetricas(resMetricas.datos);
-        }
-      } catch {
-        // Silencioso: no interrumpe la UI del cajero
-      }
-    }, 3500);
-
-    // Polling de sincronización de estado de sesión/turno cada 10 segundos
-    const pollingSessionInterval = setInterval(async () => {
-      try {
-        const resSession = await cajaService.getEstadoSesion();
-        if (resSession?.exito && resSession.datos) {
-          setSession((prev) => {
-            if (!prev) return resSession.datos;
-            if (
-              prev.estado_caja !== resSession.datos.estado_caja ||
-              prev.turno_activo?.id !== resSession.datos.turno_activo?.id ||
-              (prev.turno_activo &&
-                resSession.datos.turno_activo &&
-                (prev.turno_activo.total_ventas !== resSession.datos.turno_activo.total_ventas ||
-                  prev.turno_activo.efectivo_actual !== resSession.datos.turno_activo.efectivo_actual))
-            ) {
-              return resSession.datos;
-            }
-            return prev;
-          });
-        }
-      } catch {
-        // Silencioso
-      }
-    }, 10000);
-
-    return () => {
-      clearInterval(pollingMesasInterval);
-      clearInterval(pollingSessionInterval);
-    };
   }, [cargarDatos]);
 
   // Atajo de teclado global F4: abre la página de comprobantes del turno (CU-CAJA-04)
@@ -321,6 +325,8 @@ export const CajeroPosPage: React.FC = () => {
           <span>{toast.mensaje}</span>
         </div>
       )}
+
+      {sinConexion && <BannerSinConexion onReintentar={pollingMesas.refrescar} />}
 
       {/* Contenido Base del Monitor POS (Atenuado si está bloqueado, plenamente interactivo si está desbloqueado) */}
       <div className={!isPosDesbloqueado ? 'opacity-30 pointer-events-none filter blur-[1px]' : ''}>

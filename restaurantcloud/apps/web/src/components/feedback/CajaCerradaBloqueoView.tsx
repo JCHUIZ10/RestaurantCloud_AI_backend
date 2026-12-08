@@ -146,7 +146,7 @@ export const CajaCerradaBloqueoView: React.FC<CajaCerradaBloqueoViewProps> = ({
       {/* 3. Pie Inferior: Sincronización Automática */}
       <footer className="w-full flex items-center justify-center gap-2 text-xs text-slate-500 font-mono pt-4 border-t border-slate-800/50 shrink-0">
         <span className="w-2 h-2 rounded-full bg-emerald-500" />
-        <span>Sincronización en tiempo real activa (se desbloqueará automáticamente al aperturar caja)</span>
+        <span>Se desbloqueará automáticamente al aperturar caja</span>
       </footer>
     </div>
   );
