@@ -31,7 +31,7 @@ export const BetaCredentialsWidget: React.FC<BetaCredentialsWidgetProps> = ({ on
         whileTap={{ scale: 0.95 }}
         onClick={() => setAbierto(!abierto)}
         aria-label="Ver credenciales de prueba beta"
-        className="fixed bottom-5 right-5 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-aurea-navy text-white shadow-xl border-2 border-aurea-copper/60 hover:bg-opacity-95 transition-all text-xs font-semibold select-none group"
+        className="fixed bottom-20 right-5 z-50 flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-aurea-navy text-white shadow-xl border-2 border-aurea-copper/60 hover:bg-opacity-95 transition-all text-xs font-semibold select-none group"
       >
         <span className="p-1 rounded-full bg-aurea-copper/20 text-aurea-champagne group-hover:rotate-12 transition-transform">
           <KeyRound className="w-4 h-4 text-aurea-copper" />

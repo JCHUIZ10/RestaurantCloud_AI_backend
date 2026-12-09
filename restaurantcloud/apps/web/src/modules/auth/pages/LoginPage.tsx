@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { LoginForm } from '../components/LoginForm';
+import { PanelMarcaLogin } from '../components/PanelMarcaLogin';
 import { SelectorCuentaModal } from '../components/SelectorCuentaModal';
 import { BetaCredentialsWidget } from '../components/BetaCredentialsWidget';
 import { loginWithCredentials, seleccionarCuenta } from '@/services/serviceAdapter';
@@ -96,48 +97,36 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[calc(100vh-64px)] py-10 px-4 sm:px-6 lg:px-8 flex flex-col justify-center items-center relative selection:bg-aurea-champagne selection:text-aurea-navy">
-      {/* Cabecera / Identidad de la Marca */}
-      <div className="text-center space-y-2 mb-8">
-        <div className="flex items-center justify-center gap-2.5 mb-1">
-          <img src="/favicon.ico" alt="Aurea" width={32} height={32} className="h-8 w-8 object-contain" />
-          <span className="font-sans text-2xl font-bold tracking-widest text-aurea-navy">AUREA</span>
+    <div className="flex-1 flex flex-col lg:flex-row selection:bg-aurea-champagne selection:text-aurea-navy">
+      <PanelMarcaLogin />
+
+      {/* Columna del formulario (cambia entre LoginForm y SelectorCuenta) */}
+      <section className="flex-1 flex items-center justify-center px-4 sm:px-8 py-10">
+        <div className="w-full max-w-md">
+          {!requiereSeleccion ? (
+            <LoginForm
+              correo={correo}
+              setCorreo={setCorreo}
+              password={password}
+              setPassword={setPassword}
+              onSubmit={handleSubmit}
+              cargando={cargando}
+              errorMensaje={errorMensaje}
+            />
+          ) : (
+            <SelectorCuentaModal
+              cuentas={cuentasMultiTenant}
+              expiraEnSegundos={expiraEnSegundos}
+              onSeleccionarCuenta={handleSeleccionarCuenta}
+              onVolverALogin={() => {
+                setRequiereSeleccion(false);
+                setErrorMensaje(null);
+              }}
+              cargando={cargando}
+            />
+          )}
         </div>
-        <h1 className="font-serif text-3xl sm:text-4xl font-bold text-aurea-navy tracking-tight">
-          Bienvenido de vuelta
-        </h1>
-        <p className="text-xs sm:text-sm font-sans text-aurea-navy/70 max-w-sm mx-auto">
-          Ingresa a tu restaurante o selecciona tu sede de operación
-        </p>
-      </div>
-
-      {/* Contenedor Principal (Cambia entre LoginForm y SelectorCuenta) */}
-      <div className="w-full max-w-md sm:max-w-lg transition-all duration-300">
-        {!requiereSeleccion ? (
-          <LoginForm
-            correo={correo}
-            setCorreo={setCorreo}
-            password={password}
-            setPassword={setPassword}
-            onSubmit={handleSubmit}
-            cargando={cargando}
-            errorMensaje={errorMensaje}
-          />
-        ) : (
-          <SelectorCuentaModal
-            cuentas={cuentasMultiTenant}
-            expiraEnSegundos={expiraEnSegundos}
-            onSeleccionarCuenta={handleSeleccionarCuenta}
-            onVolverALogin={() => {
-              setRequiereSeleccion(false);
-              setErrorMensaje(null);
-            }}
-            cargando={cargando}
-          />
-        )}
-      </div>
-
-
+      </section>
 
       {/* Widget Flotante de Credenciales Beta para Evaluadores */}
       <BetaCredentialsWidget onAutoFill={handleAutoFill} />

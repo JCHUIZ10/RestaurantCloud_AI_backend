@@ -36,23 +36,24 @@ export const PublicLayout: React.FC = () => {
       <Navbar />
 
       {/* Contenido Dinámico de la Ruta */}
-      <main className="flex-1 w-full">
+      <main className={`flex-1 w-full ${location.pathname === '/login' ? 'flex flex-col' : ''}`}>
         <Outlet />
       </main>
 
       {/* Footer Condicional: Minimalista en Auth/Registro y Completo en Landing */}
       {isAuthOrRegistro ? (
-        <footer className="py-6 border-t border-aurea-copper/20 text-center text-xs text-aurea-navy/60 font-sans">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <img src="/favicon.ico" alt="" width="20" height="20" className="h-5 w-5 object-contain" />
-              <span className="font-semibold tracking-wider text-aurea-navy">ÁUREA</span>
-              <span className="text-aurea-navy/30">•</span>
-              <span>Plataforma Gastronómica Cero Papel</span>
+        // El div intermedio evita que los estilos `.aurea-landing > footer` de la portada lo alcancen
+        <div>
+          <footer className="py-4 bg-tinta-950 border-t-[3px] border-cobre-400 text-tinta-200 text-xs font-sans">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-center">
+              <p>
+                <span className="font-bold tracking-widest text-champan-200 mr-2">ÁUREA</span>
+                Plataforma Gastronómica Cero Papel
+              </p>
+              <p>© {new Date().getFullYear()} ÁUREA. Todos los derechos reservados.</p>
             </div>
-            <p>© {new Date().getFullYear()} ÁUREA. Todos los derechos reservados.</p>
-          </div>
-        </footer>
+          </footer>
+        </div>
       ) : (
         <footer className="bg-aurea-navy text-aurea-ivory pt-16 pb-12 border-t-4 border-aurea-copper">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

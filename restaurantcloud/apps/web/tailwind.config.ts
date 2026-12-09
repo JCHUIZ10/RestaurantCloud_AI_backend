@@ -18,6 +18,23 @@ const config: Config = {
           champagne: '#F4D7B0',  // Complemento cálido: superficies destacadas, botones secundarios
           ivory: '#FFF9F0',      // Fondo base cálido de páginas y tarjetas
         },
+        // Escalas derivadas de la marca (guía 02 §4.2). cobre-600 es el primer tono válido para texto (AA)
+        cobre: {
+          50: '#FBF3EA',
+          100: '#F6E4D0',
+          200: '#EDCBA6',
+          300: '#E0B087',
+          400: '#D5A06F',
+          500: '#BC8450',
+          600: '#9C6736',
+          700: '#7B4F28',
+          800: '#5A3A1E',
+        },
+        champan: {
+          100: '#FAE9D2',
+          200: '#F4D7B0',
+          300: '#E9C08C',
+        },
         // Neutros derivados del navy ÁUREA; sustituyen progresivamente a slate-* (regla C2)
         tinta: {
           50: '#F5F6F8',
@@ -47,6 +64,9 @@ const config: Config = {
             800: '#0B2340',
           },
         },
+      },
+      backgroundImage: {
+        marino: 'linear-gradient(150deg, #06162B 0%, #0B2340 50%, #1B416F 100%)',
       },
       fontFamily: {
         serif: ['"DM Serif Display"', 'Georgia', 'serif'],
