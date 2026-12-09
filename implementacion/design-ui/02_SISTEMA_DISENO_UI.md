@@ -24,7 +24,7 @@ Cada regla tiene un identificador para citarla en PRs y revisiones.
 ### 2.1 Color
 
 - **C1 — Paleta de marca inmutable:** `aurea-navy`, `aurea-copper`, `aurea-champagne`, `aurea-ivory` (valores en `01`).
-- **C2 — Neutros.** En consolas y superficies públicas se usan los colores de marca (marfil de fondo, bordes `aurea-champagne/70`, texto `aurea-navy` con opacidad). La escala `tinta` (derivada de navy) es **solo para el KDS oscuro**. No se usan `slate`, `sky`, `indigo`, `purple`, `violet` ni `teal`.
+- **C2 — Neutros.** En consolas y superficies públicas se usan los colores de marca (marfil de fondo, bordes `aurea-champagne/70`, texto `aurea-navy` con opacidad). La escala `tinta` (derivada de navy) se usa en el KDS oscuro y como «marino profundo» en degradados y bloques oscuros (sección 4); no como gris de texto. No se usan `slate`, `sky`, `indigo`, `purple`, `violet` ni `teal`. Las escalas ampliadas de cobre y champán están en la sección 4.2.
 - **C3 — Colores de estado únicos y semánticos.** Ningún otro color expresa estado:
 
   | Token | Uso | Base |
@@ -34,7 +34,7 @@ Cada regla tiene un identificador para citarla en PRs y revisiones.
   | `estado-error` | agotado, anulado, error, tiempo vencido | rose |
   | `estado-info` | informativo, en preparación | navy / tinta |
 
-  Patrón: fondo tenue + texto oscuro + borde suave, **siempre con icono y texto** (nunca solo color). Se materializa con `EstadoBadge`.
+  Patrón: fondo tenue + texto oscuro + borde suave, **siempre con icono y texto** (nunca solo color). Se materializa con `EstadoBadge`. Cuánto debe destacar cada estado (normal, atención, crítico) se define en la sección 4.4.
 - **C4 — El cobre no es color de texto pequeño** sobre marfil o blanco; va en iconos, bordes y acentos.
 - **C5 — Un solo tema por superficie, sin depender del SO.** `darkMode: 'class'`; no se escriben variantes `dark:`. El tema oscuro del KDS se logra con la prop `tema="oscuro"` de los componentes base y fondos `aurea-navy` / `tinta-950`.
 
@@ -102,7 +102,7 @@ Cada regla tiene un identificador para citarla en PRs y revisiones.
 - **L5 — Lenguaje de usuario, no técnico.** Ni códigos HTTP (`409`), ni códigos de error (`ERR_…`), ni IDs internos, ni coordenadas, ni términos como «RLS», «SSE» o «Chime». Ej.: «409 Conflicto» → «Turno pendiente de cierre»; «Chime ON» → «Sonido activado».
 - **L6 — Una acción primaria por vista o modal** (navy sólido). Las secundarias van en `outline` (fondo blanco, borde cobre); las destructivas, en tono `estado-error`. `ghost` solo para iconos dentro de tarjetas o tablas. Ningún botón del color del fondo.
 - **L7 — Una acción, un lugar.** Si una acción vive en su contexto (ej. «+ Ambiente» en la barra de ambientes), no se repite en el encabezado.
-- **L8 — Sin relleno decorativo:** ni migas de pan que no reflejen navegación real, ni paneles laterales decorativos, ni indicadores repetidos entre la página y sus paneles.
+- **L8 — Sin relleno que no comunique:** ni migas de pan que no reflejen navegación real, ni paneles laterales vacíos, ni indicadores repetidos entre la página y sus paneles. Los recursos de la sección 4 (degradados, franjas de estado, iconos en cápsula) sí están permitidos cuando aportan jerarquía o significado.
 - **L9 — Animaciones con propósito.** `animate-ping`/`animate-pulse` permanentes solo en alertas que exigen acción; respetar `prefers-reduced-motion` (`motion-safe:`). No usar clases de animación no definidas en `tailwind.config.ts`.
 
 ### 2.6 Navegación y acceso
@@ -177,7 +177,111 @@ Presentacionales: reciben props y callbacks, no llaman a servicios. Usarlos en l
 
 ---
 
-## 4. Checklist por PR
+## 4. Lenguaje visual expresivo
+
+Las secciones anteriores dicen qué evitar; esta dice cómo lograr una interfaz con carácter dentro de la marca. Es la guía para cuando una pantalla se ve «correcta pero plana».
+
+### 4.1 Principios
+
+1. **Expresivo no es recargado.** Cada recurso visual debe comunicar algo (jerarquía, estado, agrupación). Si solo adorna, sobra.
+2. **Un protagonista por vista:** la acción primaria o la cifra clave. El resto se subordina.
+3. **El color significa algo.** Marca = identidad y énfasis; verde, ámbar y rojo = estado; nunca se mezclan los papeles.
+4. **Proporción 60 / 30 / 10:** ~60 % marfil y blanco, ~30 % navy (texto, cabeceras, bloques), ~10 % cobre y champán como acento. Si una pantalla se siente saturada, el cobre pasó del 10 %.
+5. **Límite por pantalla:** como máximo un bloque oscuro o con degradado destacado y tres colores saturados visibles a la vez (excluyendo estados).
+
+### 4.2 Paleta ampliada derivada de la marca
+
+Escalas generadas a partir de los colores oficiales. Los extremos conservan el color de marca (`copper-400` = `#D5A06F`). **A incorporar en `tailwind.config.ts`** como `cobre` y `champan`; hasta entonces se usan `aurea-copper` y `aurea-champagne`.
+
+| Token | HEX | Contraste sobre marfil | Uso |
+|---|---|---:|---|
+| `cobre-50` | `#FBF3EA` | 1.05 | Fondo tenue de cápsulas e iconos |
+| `cobre-100` | `#F6E4D0` | 1.19 | Fondo de cápsula de icono, hover suave |
+| `cobre-200` | `#EDCBA6` | 1.46 | Bordes y separadores |
+| `cobre-300` | `#E0B087` | 1.87 | Acentos decorativos |
+| `cobre-400` | `#D5A06F` | 2.21 | **Cobre de marca:** iconos, bordes, trazos (no texto) |
+| `cobre-500` | `#BC8450` | 3.06 | Iconos grandes, cifras ≥ 24 px |
+| `cobre-600` | `#9C6736` | 4.55 | **Primer cobre válido para texto** (AA) |
+| `cobre-700` | `#7B4F28` | 6.71 | Texto de acento, hover de enlaces |
+| `cobre-800` | `#5A3A1E` | 9.74 | Texto sobre fondos `cobre-100` |
+
+- **Champán:** `champan-100 #FAE9D2` (superficie destacada), `champan-200 #F4D7B0` (marca), `champan-300 #E9C08C` (borde y relleno de botón secundario al pulsar).
+- **Marino profundo:** `tinta-950 #06162B` y `tinta-800 #16273F`, solo como extremos de degradados oscuros.
+- Sobre fondo navy: champán (11.4:1) y cobre de marca (6.8:1) son válidos para texto; el blanco da 15.8:1.
+- Texto sobre `cobre-400`: navy (6.8:1). Texto blanco sobre cobre exige `cobre-600` o más oscuro.
+
+### 4.3 Degradados con nombre
+
+Sutiles y siempre con contraste AA para el texto que llevan encima. Máximo uno destacado por pantalla.
+
+| Nombre | Receta | Para qué |
+|---|---|---|
+| `marino` | `from-tinta-950 via-aurea-navy to-tinta-800`, texto marfil o champán | Banda de cabecera de consola, tarjeta hero, KDS |
+| `champan` | `from-champan-100 to-aurea-ivory` | Tarjeta de resumen o recomendación, estados vacíos |
+| `cobre` | `from-aurea-copper to-cobre-500`, texto navy | Una sola llamada a la acción especial (ej. plan recomendado) |
+
+### 4.4 Estados con identidad propia
+
+Cada estado se reconoce por **tres canales a la vez**: color, icono y texto. Los estados que exigen reacción suman un cuarto: forma o posición.
+
+| Estado | Color | Icono | Ejemplos |
+|---|---|---|---|
+| Correcto | `estado-ok` (verde) | `CheckCircle2` | disponible, pagado, listo, confirmado |
+| Atención | `estado-alerta` (ámbar) | `Clock` / `AlertTriangle` | en espera, por vencer, cuenta pedida |
+| Crítico | `estado-error` (rojo) | `OctagonAlert` / `Ban` | agotado, anulado, vencido, error |
+| En curso | `estado-info` (marino) | `Flame` / `Loader` según contexto | en preparación, procesando |
+| Inactivo | neutro (marino con opacidad) | `Circle` / `Archive` | archivado, desactivado |
+
+**Tres niveles de énfasis**, según lo que el usuario deba hacer:
+
+1. **Informativo** — pastilla suave (`EstadoBadge`): fondo `-100`, texto `-800`, punto de color. Para listas y tablas.
+2. **Requiere atención** — pastilla + **franja lateral** de 4 px del color en la tarjeta y el icono relleno. Para elementos que el usuario debería revisar pronto.
+3. **Crítico** — color sólido (`-700` con texto blanco; en ámbar, `amber-400` con texto `amber-900`), anillo suave del mismo color y, **solo aquí**, `animate-pulse`. Debe haber a lo sumo uno o dos a la vez; si hay más, se agrupan en un aviso.
+
+**Semáforo de tiempo** (KDS, esperas): barra o anillo que va de verde a ámbar y a rojo según el umbral, con icono `Timer` y el tiempo en cifras `tabular-nums`. El paso a rojo pasa al nivel 3.
+
+**Dónde se aplica:** mesas, tickets de cocina, turnos y arqueos, stock y disponibilidad, comprobantes y documentos. Cada módulo reutiliza esta tabla; no define colores propios.
+
+### 4.5 Jerarquía, profundidad y forma
+
+- **Elevación en cuatro niveles:** 0 fondo plano (marfil); 1 tarjeta (borde `aurea-champagne/70` + sombra suave); 2 tarjeta interactiva en hover (sombra media y leve ascenso); 3 modal o drawer (sombra amplia).
+- **Sombras con tinte navy, no grises:** por ejemplo `0 8px 24px -8px rgba(11, 35, 64, 0.18)`.
+- **Radios:** `rounded-xl` en tarjetas, `rounded-2xl` en modales y bloques hero, `rounded-full` en badges y cápsulas de icono. No mezclar radios dentro de un mismo grupo.
+- **Cifras protagonistas** en serif grande con unidad pequeña al lado (`TarjetaIndicador`).
+- **Contraste de tamaño:** el protagonista debe ser al menos 1.5 veces mayor que el texto de apoyo.
+
+### 4.6 Movimiento
+
+- Transiciones de 150–200 ms con `ease-out`; los cambios de estado transicionan el color en 200 ms.
+- Listas: entrada escalonada de 30–40 ms por elemento, máximo 6 elementos; el resto aparece junto.
+- Feedback al pulsar: `active:scale-[0.98]` en botones y tarjetas pulsables.
+- Se anima lo que cambia (un estado, un contador, una entrada nueva), no el fondo ni elementos estáticos.
+- Todo movimiento no esencial se desactiva con `motion-reduce:` (ver L9).
+
+### 4.7 Composición
+
+- **Banda de apertura** en consolas: `PageHeader` con icono en cápsula `cobre-100`, título serif y, cuando la pantalla tenga una cifra clave, un bloque `marino` con ella a la derecha.
+- **Franja de estado** a la izquierda en tarjetas de mesa, ticket, turno o pedido, además del badge.
+- **Cápsula de icono:** icono `cobre-600` o navy sobre fondo `cobre-100` en tarjetas de indicador, opciones y estados vacíos.
+- **Estados vacíos:** icono grande en círculo `champan-100`, título serif, una frase y CTA; nunca una pantalla en blanco.
+- **Separadores** con línea `cobre-200` en lugar de grises.
+- **Fondos de sección:** alternar marfil con bloques `champan` o `marino` solo para separar zonas con propósito distinto.
+- **Evitar:** fondos de estado a pantalla completa, más de tres colores saturados a la vez, degradados detrás de texto largo y cobre de marca como color de texto.
+
+### 4.8 Cómo se decide un diseño
+
+Antes de implementar una pantalla nueva o un rediseño relevante, se acuerda un **breve de pantalla** de cuatro líneas:
+
+1. Protagonista (qué debe ver primero el usuario).
+2. Estados que muestra y su nivel de énfasis (4.4).
+3. Recurso expresivo elegido (degradado, franja, cápsula) y por qué.
+4. Superficie y ancho de control (RS8).
+
+Cuando hay dudas de estilo se prepara una propuesta visual (página HTML estática) para elegir antes de pasar a React.
+
+---
+
+## 5. Checklist por PR
 
 - [ ] `npm run build` y `npm run lint` sin errores.
 - [ ] `npm run check:ui -- <rutas tocadas>` sin hallazgos.
@@ -190,3 +294,4 @@ Presentacionales: reciben props y callbacks, no llaman a servicios. Usarlos en l
 - [ ] Navegación con `ROUTES` y salida visible (NV3, NV9).
 - [ ] Foco visible y modales accesibles (A1, A2).
 - [ ] Marca respetada: colores y tipografías de `01`.
+- [ ] Estados con color, icono y texto, y nivel de énfasis acorde (4.4); un protagonista por vista y a lo sumo un bloque oscuro o degradado (4.1).
