@@ -2,6 +2,7 @@ import axios from 'axios';
 import { apiClient, apiGet, apiPost, apiPatch, apiPut, apiDelete } from './client';
 import { realPlanoService } from './planoService';
 import { extraerDigitosMovilPeru } from '@/shared/utils';
+import { limpiarSesionLocal } from '@/shared/utils/sesionLocal';
 import type { CatalogoCartaPublicoDTO } from '@/types/carta';
 import type { ApiResponse } from '@/types/api';
 
@@ -320,11 +321,7 @@ export const realAuthService = {
     try {
       await apiPost('/auth/logout');
     } finally {
-      localStorage.removeItem('auth_token');
-      localStorage.removeItem('refresh_token');
-      localStorage.removeItem('usuario_rol');
-      localStorage.removeItem('usuario_id');
-      localStorage.removeItem('usuario_nombre');
+      limpiarSesionLocal();
     }
   },
 };

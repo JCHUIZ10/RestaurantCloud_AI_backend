@@ -1,8 +1,12 @@
 import { create } from 'zustand';
 import type { AuthState, UsuarioSesionDTO } from '@/types/auth';
+import { CLAVES_SESION, limpiarSesionLocal } from '@/shared/utils/sesionLocal';
 
 interface AuthStore extends AuthState {
   setUsuario: (usuario: UsuarioSesionDTO | null, token?: string) => void;
+  /** Token renovado por `/auth/refresh`: cambia solo el token, el usuario sigue siendo el mismo. */
+  actualizarToken: (token: string) => void;
+  /** Limpia toda la sesión local (storage y estado). No llama al backend ni navega. */
   logout: () => void;
 }
 
@@ -33,9 +37,13 @@ export const useAuthStore = create<AuthStore>((set) => ({
     set({ usuario, token: token ?? null, autenticado: !!usuario });
   },
 
+  actualizarToken: (token) => {
+    localStorage.setItem(CLAVES_SESION.TOKEN, token);
+    set({ token });
+  },
+
   logout: () => {
-    localStorage.removeItem('auth_token');
-    localStorage.removeItem('auth_usuario');
+    limpiarSesionLocal();
     set({ usuario: null, token: null, autenticado: false });
   },
 }));

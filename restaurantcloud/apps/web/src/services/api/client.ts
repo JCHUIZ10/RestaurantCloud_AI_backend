@@ -1,6 +1,9 @@
-import axios, { type AxiosRequestConfig } from 'axios';
+import axios, { type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios';
 import type { ApiResponse } from '@/types/api';
 import { registrarMarcaServidor } from '@/shared/utils/fechaServidor';
+import { CLAVES_SESION } from '@/shared/utils/sesionLocal';
+import { useAuthStore } from '@/stores/authStore';
+import { ROUTES } from '@/router/routes.constants';
 
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api/v1',
@@ -57,6 +60,51 @@ function redirigirSiEmpresaSuspendida(error: { response?: { status?: number; dat
   }
 }
 
+/** Rutas cuyo 401 es la respuesta esperada (credenciales o refresh inválidos): no se renueva la sesión por ellas. */
+const RUTAS_SIN_RENOVACION = ['/auth/login', '/auth/seleccionar-cuenta', '/auth/refresh', '/auth/logout', '/auth/password/'];
+
+const esRutaSinRenovacion = (url?: string): boolean => RUTAS_SIN_RENOVACION.some((ruta) => url?.includes(ruta));
+
+/**
+ * Renovación en curso, compartida por todos los 401 que lleguen mientras dura. El backend borra la sesión anterior
+ * en cada `/auth/refresh`, así que dos renovaciones simultáneas se invalidarían entre sí.
+ */
+let renovacionEnCurso: Promise<string> | null = null;
+
+function renovarSesion(): Promise<string> {
+  renovacionEnCurso ??= pedirRenovacion().finally(() => {
+    renovacionEnCurso = null;
+  });
+  return renovacionEnCurso;
+}
+
+async function pedirRenovacion(): Promise<string> {
+  const refreshToken = localStorage.getItem(CLAVES_SESION.REFRESH_TOKEN);
+  if (!refreshToken) throw new Error('No hay refresh token para renovar la sesión.');
+
+  const { data } = await apiClient.post<ApiResponse<{ token: string; refresh_token?: string }>>('/auth/refresh', {
+    refresh_token: refreshToken,
+  });
+  const datos = data?.exito ? data.datos : null;
+  if (typeof datos?.token !== 'string' || !datos.token) throw new Error('El backend no devolvió un token renovado.');
+
+  if (datos.refresh_token) localStorage.setItem(CLAVES_SESION.REFRESH_TOKEN, datos.refresh_token);
+  useAuthStore.getState().actualizarToken(datos.token);
+  return datos.token;
+}
+
+/**
+ * La sesión ya no se puede renovar: se limpia por completo (storage y store) y se vuelve al login.
+ * Cuando varias peticiones fallan a la vez solo actúa la primera, porque las demás ya no encuentran token.
+ */
+function expirarSesion(): void {
+  if (!localStorage.getItem(CLAVES_SESION.TOKEN)) return;
+  useAuthStore.getState().logout();
+  if (!window.location.pathname.startsWith(ROUTES.LOGIN)) {
+    window.location.assign(ROUTES.LOGIN);
+  }
+}
+
 apiClient.interceptors.response.use(
   (response) => {
     // Log en desarrollo
@@ -89,39 +137,27 @@ apiClient.interceptors.response.use(
 
     redirigirSiEmpresaSuspendida(error);
 
-    const originalRequest = error.config;
-    // Si falla 401 en una ruta protegida (y no es intento de login ni refresh)
-    if (
-      error.response?.status === 401 &&
-      !originalRequest._retry &&
-      !originalRequest.url?.includes('/auth/login') &&
-      !originalRequest.url?.includes('/auth/refresh')
-    ) {
-      originalRequest._retry = true;
-      const refreshToken = localStorage.getItem('refresh_token');
-      if (refreshToken) {
-        try {
-          const res = await axios.post(`${apiClient.defaults.baseURL}/auth/refresh`, {
-            refresh_token: refreshToken,
-          });
-          if (res.data?.exito && res.data?.datos?.token) {
-            const nuevoToken = res.data.datos.token;
-            localStorage.setItem('auth_token', nuevoToken);
-            if (res.data.datos.refresh_token) {
-              localStorage.setItem('refresh_token', res.data.datos.refresh_token);
-            }
-            originalRequest.headers.Authorization = `Bearer ${nuevoToken}`;
-            return apiClient(originalRequest);
-          }
-        } catch {
-          localStorage.removeItem('auth_token');
-          localStorage.removeItem('refresh_token');
-        }
-      } else {
-        localStorage.removeItem('auth_token');
-      }
+    const original = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
+    const tokenActual = localStorage.getItem(CLAVES_SESION.TOKEN);
+    // Solo se intenta recuperar un 401 de quien tiene sesión, una vez por petición y fuera de las rutas de autenticación
+    if (error.response?.status !== 401 || !original || original._retry || !tokenActual || esRutaSinRenovacion(original.url)) {
+      return Promise.reject(error);
     }
-    return Promise.reject(error);
+    original._retry = true;
+
+    // Salió con un token que otra petición ya renovó: basta con reintentarla con el vigente
+    if (original.headers.Authorization !== `Bearer ${tokenActual}`) {
+      original.headers.Authorization = `Bearer ${tokenActual}`;
+      return apiClient(original);
+    }
+
+    try {
+      original.headers.Authorization = `Bearer ${await renovarSesion()}`;
+    } catch {
+      expirarSesion();
+      return Promise.reject(error);
+    }
+    return apiClient(original);
   }
 );
 
