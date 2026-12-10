@@ -28,6 +28,7 @@ El trabajo va en etapas que dejan algo demostrable cada una. Las cerradas resume
 | 6. JWT y gateway | Cerrada | JWT RS256 en todos los inicios de sesión, validado por Kong y por ms-analítica; 4 reportes de CU-ADMIN-13 en menos de 0,1 s; Kong 3.9.1 como entrada única; pantalla «Reportes de ventas» en React con 149 pruebas de vitest; `scripts/smoke-gateway.sh`: 138 comprobaciones (121 con `--rapido`) |
 | 7. ms-notificaciones | Cerrada | Tercer microservicio: servicio Node/Fastify con MongoDB en el puerto 8003 que convierte siete eventos del núcleo en avisos sin duplicarlos; bandeja con «leído» por persona y canal SSE por Kong; campana de React en los cinco roles; la tabla `notificacion` retirada del núcleo; 226 pruebas de vitest contra MongoDB real, 234 del frontend y `scripts/smoke-notificaciones.sh` con 129 comprobaciones |
 | 8. Nube | En curso (no cerrada) | Primera parte completada (empaquetado prod, QA local unificado con `qa.ps1`/`qa.sh`, modelo demo en GCS y manual de Artifact Registry con 413/413 comprobaciones en verde); **pendiente ejecución en GCP** (Artifact Registry, VM, Cloud Run y laboratorio GKE) |
+| 9. Seguridad | RLS cerrado; quedan verificaciones antes de producción | La API, la cola y el scheduler usan `rc_app`, sujeto a RLS; suite del núcleo: 759 pruebas; `RlsAislamientoTest`; humos de analítica (39) y notificaciones (129) en verde; gateway y pronóstico sin repetir con histórico |
 
 ---
 
@@ -563,19 +564,43 @@ Servicio Node 22, TypeScript, Fastify y MongoDB que convierte eventos del núcle
 
 ---
 
+## Etapa 9. Seguridad: RLS efectivo en el núcleo — cerrada con verificaciones pendientes (10/12)
+
+> **Problema que resuelve:** las políticas de `04_rls_security.sql` existían pero no filtraban nada. La API se conectaba como `saas_admin` (superusuario, `BYPASSRLS` y dueño de las tablas), así que el aislamiento entre empresas dependía solo de los `where` en PHP.
+
+### Qué se hizo
+- **Contexto en todo acceso sin sesión** (`f59794e`): `app/Support/ContextoBd` reúne `comoSistema`, `publico` y `sistemaParaElProceso`. Lo usan login, refresh, recuperación y activación de cuenta, registro y aprovisionamiento, comprobante público y su PDF, el job del PDF, los comandos de plataforma, el estado de suspensión y la unicidad del slug.
+- **Políticas endurecidas** (migración `2026_12_10_101336_rls_endurecer_politicas`, replicada en los scripts 01, 04 y 05): `FORCE ROW LEVEL SECURITY` en las 42 tablas, `search_path` fijo en las funciones `SECURITY DEFINER`, acceso público limitado a una sede, `comprobante_pdf` en la política de `archivo` y vistas con `security_invoker`.
+- **Rol `rc_app`** (`2ea13de`): `infra/postgres/core/01-usuarios.sh`, sin superusuario ni `BYPASSRLS`, solo lectura y escritura de filas y sin ser dueño de nada. Variables `POSTGRES_APP_USER` y `POSTGRES_APP_PASSWORD`.
+- **Pruebas** (`dbd5b92`): `RlsAislamientoTest` ejecuta consultas y rutas reales con `SET LOCAL ROLE rc_app`.
+- **Cambio de conexión** (`65018a9`): `api`, `queue` y `scheduler` usan `rc_app`; migraciones y semillas usan la conexión `pgsql_admin` (`DB_ADMIN_USERNAME` y `DB_ADMIN_PASSWORD`, que solo recibe `api`).
+
+### Decisiones que cambiaron
+- La prueba de aislamiento baja de rol dentro de la transacción en lugar de abrir una conexión aparte: aplica RLS igual y no necesita la contraseña de `rc_app` en el contenedor.
+- Una conexión `pgsql_admin` en lugar de variables de entorno al migrar: en producción la configuración está cacheada cuando `qa-preparar` siembra.
+- `phpunit` sigue con `saas_admin` para preparar datos; la garantía de RLS la da `RlsAislamientoTest`.
+
+### Antes de actualizar un entorno que ya existe
+1. Añadir `POSTGRES_APP_USER` y `POSTGRES_APP_PASSWORD` al `.env`.
+2. `docker compose up -d db` y luego `docker compose exec db sh /docker-entrypoint-initdb.d/01-usuarios.sh` (en un volumen nuevo se ejecuta solo).
+3. Reconstruir las imágenes de `api`, `queue` y `scheduler` (`entrypoint.sh` va dentro de la imagen) y recrear los contenedores.
+
+### Pendiente
+- Sin ejecutar: `qa.sh iniciar` desde un volumen vacío, `verificar-despliegue.sh`, pruebas manuales en navegador y medición del rendimiento de los reportes con RLS activo.
+- `smoke-gateway` (6 de 138) y `smoke-pronostico` (21 de 89) fallaron porque la base de ms-analítica no tenía el histórico sintético; repetirlos tras cargarlo.
+- `api` conserva las credenciales del superusuario porque es quien migra; moverlo a un contenedor de migración de un solo uso, como en analítica y pronóstico.
+- El acceso público de una sede alcanza todas sus tablas; las rutas solo consultan por token o slug. Una barrera más fina exige políticas por tabla.
+- Hallazgos anotados en la etapa 6 (`trustProxies` y `X-Forwarded-For`): no forman parte de este cambio.
+
+---
+
 ## Hoja de ruta (se detalla al llegar)
 
 | Etapa | Contenido | Requisito de la guía que cubre |
 |---|---|---|
-<<<<<<< Updated upstream
-| 8. Nube | **En curso (abierta):** primera parte completada (empaquetado, QA local y manuales); **pendiente en GCP:** Artifact Registry, VM, Cloud Run (`ms-pronóstico`) y laboratorio de GKE | Registro, PaaS, Kubernetes |
-| 9. Seguridad | Rol `rc_app`, prueba de RLS en la base e inventario de consultas sin contexto | Seguridad y configuración |
-| 10. Informe | OpenAPI de cada servicio, diagramas exportados, protocolo experimental, plan de migración, plan hacia la semana 16 | Informe y documentación |
-=======
-| 8. Nube | Empaquetado, QA en un comando y manuales cerrados (26/11); pendiente ejecutar en GCP: Artifact Registry, VM, Cloud Run (`ms-pronóstico`) y laboratorio de GKE | Registro, PaaS, Kubernetes |
-| 9. Seguridad *(diferida)* | Rol `rc_app`, prueba de RLS en la base e inventario de consultas sin contexto (**diferida para después de la Unidad II / hacia Semana 16**) | Seguridad y configuración |
+| 8. Nube | **En curso (abierta):** empaquetado, QA en un comando y manuales cerrados (26/11); pendiente ejecutar en GCP: Artifact Registry, VM, Cloud Run (`ms-pronóstico`) y laboratorio de GKE | Registro, PaaS, Kubernetes |
+| 9. Seguridad | **RLS efectivo en el núcleo, hecho (10/12):** rol `rc_app`, inventario de consultas sin contexto y pruebas de aislamiento (ver «Etapa 9»). Quedan verificaciones antes de producción y los hallazgos de proxy | Seguridad y configuración |
 | 10. Informe | En curso (29/11): dividida en sub-etapas `10.0A`–`10.5` en `doc-informe-u2/`. **Cerradas `10.0A`** (DOCX guía), **`10.0B`** (carpeta `doc-informe-u2/` + mapas), **`10.1`** (OpenAPI de los 4 servicios, Postman, bitácora, matriz de trazabilidad y 5 ADRs), **`10.2`** (6 diagramas Mermaid exportados a PNG/SVG + 13 capturas UI verificadas a 1280/768/360 px en `capturas-ui/`), **`10.3`** y **`10.4`** (Plan de Migración, Protocolo IA, resumen de pruebas/Tabla 94, Plan S16 y guías de los 11 capítulos en `09-borradores-capitulos/`). Pendiente únicamente **`10.5`**: ensamblaje final en `.docx` e inserción de capturas GCP tras Etapa 8.2 | Informe y documentación |
->>>>>>> Stashed changes
 
 Orden recomendado si el tiempo aprieta: 4 → 5 → 8 antes que 6 y 7, porque IA y despliegue pesan más en la nota. ms-notificaciones es obligatorio para la guía, así que no puede omitirse, solo reducirse a bandeja sin tiempo real.
 
@@ -593,6 +618,7 @@ Orden recomendado si el tiempo aprieta: 4 → 5 → 8 antes que 6 y 7, porque IA
 - **Montaje de contratos:** el contenedor `api` monta `doc-2u/servicios/contratos` solo para las pruebas; no va en `docker-compose.prod.yml`.
 - **Histórico sintético en la base de desarrollo.** `analitica_db` tiene 730 días de ÁUREA hasta 2026-11-17, y `ultimo_evento_en` de la serie vale la hora de esa carga, no la de una venta real: ms-pronóstico no debe interpretarlo como actividad reciente. Al activar datos reales se ejecuta `purgar` con el corte.
 - **Datos de las pruebas de humo en la base de desarrollo:** producto, mesas y pedidos `SMOKE`, comprobantes reales y una caja que el script abrió y dejó abierta; `smoke-notificaciones.sh` deja una comanda y un producto `SMOKE` (anulada y desactivado), las anulaciones (inmutables) y sus eventos del outbox. Antes de una demostración conviene recrear la base de desarrollo.
+- **Bloqueo huérfano del scheduler.** Al recrear el contenedor, el bloqueo de `withoutOverlapping` de `outbox:despachar-eventos` quedó en Redis y los eventos dejaron de salir (visto el 10/12). Se libera con `php artisan schedule:clear-cache`; conviene darle una caducidad corta o limpiarlo al arrancar.
 
 ## Riesgos
 
@@ -602,7 +628,7 @@ Orden recomendado si el tiempo aprieta: 4 → 5 → 8 antes que 6 y 7, porque IA
 
 ## Verificación
 
-- **Núcleo:** `docker exec restaurantcloudIA_api php artisan test --compact` (639 pruebas en la última corrida completa, 18/11, más 4 de `carta:exportar` ejecutadas aparte). Si se cambia el seed, antes `./scripts/test-db-reset.sh`.
+- **Núcleo:** `docker exec restaurantcloudIA_api php artisan test --compact` (759 pruebas en la última corrida completa, 10/12). Si se cambia el seed, antes `./scripts/test-db-reset.sh`. Las migraciones se ejecutan con `php artisan migrate --database=pgsql_admin`: la conexión por defecto no puede crear tablas.
 - **ms-analítica:** `uv run pytest` en `services/analitica`, con `TEST_DATABASE_URL` y `TEST_APP_DATABASE_URL` (111 pruebas, unos 2 minutos desde el host).
 - **Frontend:** `npm test` en `apps/web` (149 pruebas de vitest), `npm run build` y `npm run check:ui`.
 - **Integración:** `./scripts/smoke-analitica.sh`, `./scripts/smoke-pronostico.sh`, `./scripts/smoke-gateway.sh` y `./scripts/smoke-notificaciones.sh` (aceptan `--despliegue` contra `docker-compose.prod.yml`, y `./scripts/verificar-despliegue.sh` valida además puertos cerrados y `X-Forwarded-For`).
