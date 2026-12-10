@@ -55,8 +55,6 @@ apiClient.interceptors.request.use((config) => {
 
 // ─── Empresa suspendida ──────────────────────────────────────────────────────
 
-const RUTA_SUSCRIPCION = '/propietario/suscripcion';
-
 /**
  * Empresa suspendida por falta de pago: el propietario solo conserva "Mi suscripción",
  * donde puede actualizar la tarjeta y regularizar. Cualquier otra pantalla lo lleva allí.
@@ -65,17 +63,20 @@ function redirigirSiEmpresaSuspendida(error: AxiosError<{ errores?: Array<{ codi
   if (error.response?.status !== 403 || error.response.data?.errores?.[0]?.codigo !== 'EMPRESA_SUSPENDIDA') {
     return;
   }
-  if (rolGuardado() === 'propietario' && !window.location.pathname.startsWith(RUTA_SUSCRIPCION)) {
-    window.location.assign(RUTA_SUSCRIPCION);
+  if (rolGuardado() === 'propietario' && !window.location.pathname.startsWith(ROUTES.PROPIETARIO_SUSCRIPCION)) {
+    window.location.assign(ROUTES.PROPIETARIO_SUSCRIPCION);
   }
 }
 
 // ─── Renovación de la sesión ─────────────────────────────────────────────────
 
-/** Rutas cuyo 401 es la respuesta esperada (credenciales o refresh inválidos): no se renueva la sesión por ellas. */
-const RUTAS_SIN_RENOVACION = ['/auth/login', '/auth/seleccionar-cuenta', '/auth/refresh', '/auth/logout', '/auth/password/'];
+/**
+ * Endpoints del API (no pantallas: esas están en `ROUTES`) cuyo 401 es la respuesta esperada, por credenciales o
+ * refresh inválidos: no se renueva la sesión por ellos.
+ */
+const ENDPOINTS_SIN_RENOVACION = ['/auth/login', '/auth/seleccionar-cuenta', '/auth/refresh', '/auth/logout', '/auth/password/'];
 
-const esRutaSinRenovacion = (url?: string): boolean => RUTAS_SIN_RENOVACION.some((r) => url?.includes(r));
+const esEndpointSinRenovacion = (url?: string): boolean => ENDPOINTS_SIN_RENOVACION.some((e) => url?.includes(e));
 
 /**
  * Renovación en curso, compartida por todos los 401 que lleguen mientras dura. El backend borra la sesión anterior
@@ -141,7 +142,7 @@ apiClient.interceptors.response.use(
     const original = error.config;
     const tokenActual = tokenDeSesion();
     // Solo se intenta recuperar un 401 de quien tiene sesión, una vez por petición y fuera de las rutas de autenticación
-    if (error.response?.status !== 401 || !original || original._reintentado || !tokenActual || esRutaSinRenovacion(original.url)) {
+    if (error.response?.status !== 401 || !original || original._reintentado || !tokenActual || esEndpointSinRenovacion(original.url)) {
       return Promise.reject(error);
     }
     original._reintentado = true;
