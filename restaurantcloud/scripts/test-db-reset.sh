@@ -19,6 +19,18 @@ docker exec "$DB_CONTAINER" psql -U "$DB_USER" -d postgres -v ON_ERROR_STOP=1 -q
     -c "DROP DATABASE IF EXISTS $TEST_DB WITH (FORCE);" \
     -c "CREATE DATABASE $TEST_DB;"
 
+# Permisos del rol de la aplicación (sujeto a RLS) sobre la base recién creada, antes de migrar: así sus
+# privilegios por defecto cubren las tablas que van a crear las migraciones. Se envía por stdin para no
+# depender de que el contenedor ya monte infra/postgres/core.
+if [ -n "$(docker exec "$DB_CONTAINER" printenv POSTGRES_APP_USER 2>/dev/null || true)" ]; then
+    echo "[RestaurantCloud] Aplicando permisos del rol de la aplicación..."
+    docker exec -i -e POSTGRES_TEST_DB="$TEST_DB" "$DB_CONTAINER" sh -s \
+        < "$(dirname "$0")/../infra/postgres/core/01-usuarios.sh" > /dev/null
+else
+    echo "[RestaurantCloud] Aviso: el contenedor $DB_CONTAINER no tiene POSTGRES_APP_USER; se omiten los permisos del rol de la aplicación." >&2
+    echo "[RestaurantCloud]        Define POSTGRES_APP_USER y POSTGRES_APP_PASSWORD en .env y recrea el contenedor (docker compose up -d db)." >&2
+fi
+
 # Salvaguarda: migrate --seed purga los datos demo del local Áurea; nunca debe tocar otra BD
 conectada="$(docker exec -e DB_DATABASE="$TEST_DB" "$API_CONTAINER" php artisan tinker --execute='echo DB::connection()->getDatabaseName();')"
 if [ "$conectada" != "$TEST_DB" ]; then

@@ -86,6 +86,7 @@ $Reemplazos = @{
     "JWT_PRIVATE_KEY"                  = $JwtPrivLine.TrimEnd("`r")
     "JWT_PUBLIC_KEY"                   = $JwtPubLine.TrimEnd("`r")
     "POSTGRES_PASSWORD"                = "POSTGRES_PASSWORD=$(New-RandomHex 24)"
+    "POSTGRES_APP_PASSWORD"            = "POSTGRES_APP_PASSWORD=$(New-RandomHex 24)"
     "REDIS_PASSWORD"                   = "REDIS_PASSWORD=$(New-RandomHex 24)"
     "MINIO_ROOT_PASSWORD"              = "MINIO_ROOT_PASSWORD=$(New-RandomHex 24)"
     "ANALITICA_DB_PASSWORD"            = "ANALITICA_DB_PASSWORD=$(New-RandomHex 24)"
