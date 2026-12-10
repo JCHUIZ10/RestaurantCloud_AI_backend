@@ -72,15 +72,9 @@ export const router: ReturnType<typeof createBrowserRouter> = createBrowserRoute
       },
       {
         path: 'recuperar-password',
-        element: (
-          <PlaceholderView
-            codigoCu="CU-AUTH-02"
-            nombrePantalla="Recuperación de Contraseña con OTP"
-            rol="usuario"
-            layoutNombre="PublicLayout"
-            descripcion="Flujo seguro de restablecimiento de contraseña mediante envío de código OTP temporal a la casilla de correo del colaborador."
-            viewportSugerido="desktop"
-          />
+        element: lazyPage(
+          () => import('@/modules/auth/pages/RecuperarPasswordPage'),
+          'RecuperarPasswordPage',
         ),
       },
       {

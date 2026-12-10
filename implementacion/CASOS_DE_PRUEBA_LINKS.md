@@ -150,3 +150,4 @@
 
 (CU-AUTH-02: Recuperar Contraseña con OTP):
 - Flujo de recuperación de acceso mediante correo y validación de código OTP: http://localhost:5173/recuperar-password
+  - Usa siempre el backend real. Requiere `docker compose up` (incluye `queue`); el código llega a Mailpit: http://localhost:8025

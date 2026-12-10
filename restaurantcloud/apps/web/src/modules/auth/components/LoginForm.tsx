@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Mail, Lock, Eye, EyeOff, AlertCircle, ArrowRight, Loader2 } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, AlertCircle, Loader2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '@/router/routes.constants';
 
@@ -141,12 +141,11 @@ export const LoginForm: React.FC<LoginFormProps> = ({
           {cargando ? (
             <>
               <Loader2 className="w-4 h-4 animate-spin text-champan-200" />
-              <span>Verificando credenciales...</span>
+              <span>VERIFICANDO CREDENCIALES...</span>
             </>
           ) : (
             <>
-              <span>Iniciar sesión</span>
-              <ArrowRight className="w-4 h-4 text-champan-200" />
+              <span>INICIAR SESIÓN</span>
             </>
           )}
         </motion.button>

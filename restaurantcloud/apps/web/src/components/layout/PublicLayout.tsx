@@ -36,7 +36,7 @@ export const PublicLayout: React.FC = () => {
       <Navbar />
 
       {/* Contenido Dinámico de la Ruta */}
-      <main className={`flex-1 w-full ${location.pathname === '/login' ? 'flex flex-col' : ''}`}>
+      <main className={`flex-1 w-full ${['/login', '/recuperar-password'].includes(location.pathname) ? 'flex flex-col' : ''}`}>
         <Outlet />
       </main>
 

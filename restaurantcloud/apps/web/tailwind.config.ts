@@ -79,6 +79,13 @@ const config: Config = {
         'campana-aparece': { from: { transform: 'scale(.4)', opacity: '0' } },
         'campana-latido': { '50%': { transform: 'scale(1.3)' } },
         encoger: { to: { transform: 'scaleX(0)' } },
+        // Onboarding: registro y recuperación de contraseña
+        fadeIn: { from: { opacity: '0', transform: 'translateY(8px)' } },
+        entra: { from: { opacity: '0', transform: 'translateX(26px)' } },
+        sube: { from: { opacity: '0', transform: 'translateY(14px)' } },
+        pop: { from: { opacity: '0', transform: 'scale(.4)' } },
+        latido: { '50%': { transform: 'scale(1.14)' } },
+        shake: { '20%, 60%': { transform: 'translateX(-9px)' }, '40%, 80%': { transform: 'translateX(9px)' } },
       },
       animation: {
         'panel-entra': 'panel-entra .18s ease-out',
@@ -86,6 +93,12 @@ const config: Config = {
         'campana-aparece': 'campana-aparece .35s cubic-bezier(.2, 1.4, .4, 1)',
         'campana-latido': 'campana-latido .6s ease-out 2',
         encoger: 'encoger 1s linear forwards',
+        fadeIn: 'fadeIn .35s ease-out',
+        entra: 'entra .35s ease-out',
+        sube: 'sube .45s cubic-bezier(.22, 1, .36, 1) both',
+        pop: 'pop .4s cubic-bezier(.2, 1.6, .4, 1)',
+        latido: 'latido .5s cubic-bezier(.2, 1.4, .4, 1)',
+        shake: 'shake .4s',
       },
       screens: {
         'xs': '475px',

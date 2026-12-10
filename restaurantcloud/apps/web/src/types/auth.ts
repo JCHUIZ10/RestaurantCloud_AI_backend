@@ -106,3 +106,22 @@ export interface CompletarActivacionResponseDTO {
   };
   mensaje: string;
 }
+
+// CU-AUTH-02: recuperación de contraseña
+export interface SolicitarOtpResponseDTO {
+  mensaje: string;
+  correo_enmascarado: string;
+  expira_en_segundos: number;
+  cooldown_reenvio_segundos: number;
+}
+
+export interface VerificarOtpResponseDTO {
+  reset_token: string;
+  expira_en_segundos: number;
+}
+
+export interface RestablecerPasswordDTO {
+  reset_token: string;
+  password: string;
+  password_confirmation: string;
+}
