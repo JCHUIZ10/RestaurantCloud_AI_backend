@@ -63,9 +63,9 @@ export interface BetaCredentialPreset {
   badgeColor: string;
 }
 
+/** El token no vive aquí: su única fuente es `localStorage` (ver `shared/utils/sesionLocal`). */
 export interface AuthState {
   usuario: UsuarioSesionDTO | null;
-  token: string | null;
   autenticado: boolean;
   cargando: boolean;
 }

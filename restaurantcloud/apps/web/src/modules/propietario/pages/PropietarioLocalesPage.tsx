@@ -12,7 +12,6 @@ import { ModalCrearLocal } from '../components/locales/ModalCrearLocal';
 import { ModalEditarLocal } from '../components/locales/ModalEditarLocal';
 import { ModalDesactivarLocal } from '../components/locales/ModalDesactivarLocal';
 import { useAuthStore } from '@/stores/authStore';
-import { guardarSedeElegida } from '@/shared/utils/sesionLocal';
 import {
   Building2,
   CheckCircle2,
@@ -26,7 +25,7 @@ import { HOME_POR_ROL } from '@/router/accesoPorRol';
 
 export const PropietarioLocalesPage: React.FC = () => {
   const navigate = useNavigate();
-  const { usuario, setUsuario } = useAuthStore();
+  const entrarASede = useAuthStore((s) => s.entrarASede);
 
   const [locales, setLocales] = useState<LocalItemDTO[]>([]);
   const [cuotaPlan, setCuotaPlan] = useState<CuotaPlanLocalesDTO | null>(null);
@@ -96,21 +95,10 @@ export const PropietarioLocalesPage: React.FC = () => {
 
   // Handler para la funcionalidad crítica de UX: Acceder a Sede Autogestionada
   const handleAccederSede = (local: LocalItemDTO) => {
-    // 1. Actualizar contexto de sesión activa
-    if (usuario) {
-      setUsuario({
-        ...usuario,
-        local: {
-          id: local.id,
-          nombre: local.nombre,
-        },
-      });
-    }
+    // 1. La sesión pasa a la sede elegida (pantalla y X-Local-Id a la vez)
+    entrarASede({ id: local.id, nombre: local.nombre });
 
-    // 2. Persistir local activo en almacenamiento local para terminales
-    guardarSedeElegida(local.id);
-
-    // 3. Notificar y redirigir
+    // 2. Notificar y redirigir
     mostrarToast(
       'success',
       `Cambiando de contexto operativo a sede "${local.nombre}" (Autogestionada)...`

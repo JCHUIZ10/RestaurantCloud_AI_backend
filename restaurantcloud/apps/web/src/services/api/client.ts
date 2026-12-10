@@ -1,7 +1,7 @@
 import axios, { type AxiosError, type AxiosRequestConfig } from 'axios';
 import type { ApiResponse } from '@/types/api';
 import { registrarMarcaDeRespuesta } from '@/shared/utils/fechaServidor';
-import { CLAVES_SESION, rolGuardado, sedeElegida, tokenDeSesion } from '@/shared/utils/sesionLocal';
+import { CLAVES_SESION, guardarTokens, rolGuardado, sedeElegida, tokenDeSesion } from '@/shared/utils/sesionLocal';
 import { useAuthStore } from '@/stores/authStore';
 import { ROUTES } from '@/router/routes.constants';
 
@@ -100,8 +100,7 @@ async function pedirRenovacion(): Promise<string> {
   const datos = data?.exito ? data.datos : null;
   if (typeof datos?.token !== 'string' || !datos.token) throw new Error('El backend no devolvió un token renovado.');
 
-  if (datos.refresh_token) localStorage.setItem(CLAVES_SESION.REFRESH_TOKEN, datos.refresh_token);
-  useAuthStore.getState().actualizarToken(datos.token);
+  guardarTokens(datos.token, datos.refresh_token);
   return datos.token;
 }
 

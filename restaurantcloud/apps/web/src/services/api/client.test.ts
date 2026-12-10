@@ -30,12 +30,12 @@ function iniciarSesion(): void {
   localStorage.setItem(CLAVES_SESION.REFRESH_TOKEN, 'refresh-1');
   localStorage.setItem(CLAVES_SESION.USUARIO, JSON.stringify(usuario));
   localStorage.setItem(CLAVES_SESION.LOCAL_ACTIVO, 'sede-1');
-  useAuthStore.setState({ usuario: usuario as never, token: 'token-viejo', autenticado: true });
+  useAuthStore.setState({ usuario: usuario as never, autenticado: true });
 }
 
 beforeEach(() => {
   localStorage.clear();
-  useAuthStore.setState({ usuario: null, token: null, autenticado: false });
+  useAuthStore.setState({ usuario: null, autenticado: false });
   autorizaciones = [];
   sedesEnviadas = [];
   ultima = null;
@@ -74,7 +74,7 @@ afterEach(() => {
 
 function expectSesionCerrada(): void {
   Object.values(CLAVES_SESION).forEach((clave) => expect(localStorage.getItem(clave)).toBeNull());
-  expect(useAuthStore.getState()).toMatchObject({ usuario: null, token: null, autenticado: false });
+  expect(useAuthStore.getState()).toMatchObject({ usuario: null, autenticado: false });
 }
 
 describe('apiClient: renovación de sesión', () => {
@@ -88,7 +88,7 @@ describe('apiClient: renovación de sesión', () => {
     expect(autorizaciones.filter((a) => a === 'Bearer token-viejo')).toHaveLength(3);
     expect(autorizaciones.filter((a) => a === 'Bearer token-nuevo')).toHaveLength(3);
     expect(localStorage.getItem(CLAVES_SESION.TOKEN)).toBe('token-nuevo');
-    expect(useAuthStore.getState()).toMatchObject({ token: 'token-nuevo', autenticado: true });
+    expect(useAuthStore.getState()).toMatchObject({ usuario, autenticado: true });
   });
 
   it('una petición que salió con el token viejo y vuelve después del refresh se reintenta sin otro refresh', async () => {
