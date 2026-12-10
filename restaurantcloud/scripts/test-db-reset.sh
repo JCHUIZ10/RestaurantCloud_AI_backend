@@ -39,7 +39,9 @@ if [ "$conectada" != "$TEST_DB" ]; then
 fi
 
 echo "[RestaurantCloud] Aplicando migraciones y semilla demo..."
-docker exec -e DB_DATABASE="$TEST_DB" "$API_CONTAINER" php artisan migrate --seed --force --no-interaction > /dev/null
+# Con el administrador del esquema (pgsql_admin). Por separado: migrate --seed no pasa --database a db:seed.
+docker exec -e DB_DATABASE="$TEST_DB" "$API_CONTAINER" php artisan migrate --database=pgsql_admin --force --no-interaction > /dev/null
+docker exec -e DB_DATABASE="$TEST_DB" "$API_CONTAINER" php artisan db:seed --database=pgsql_admin --force --no-interaction > /dev/null
 
 echo "[RestaurantCloud] Asegurando bucket MinIO $TEST_BUCKET..."
 # Misma política que minio-init (mc anonymous set download .../catalogo): lectura pública del catálogo

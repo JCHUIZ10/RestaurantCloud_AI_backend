@@ -100,6 +100,26 @@ return [
             'timezone' => env('DB_TIMEZONE', config('app.timezone', 'America/Lima')),
         ],
 
+        // Misma base que pgsql, con el administrador del esquema (dueño de las tablas). Solo para
+        // migraciones y semillas: `migrate --database=pgsql_admin`, `db:seed --database=pgsql_admin`.
+        // La aplicación usa pgsql con el rol sujeto a RLS. Sin DB_ADMIN_* (pruebas, entorno sin rol
+        // separado) coincide con pgsql.
+        'pgsql_admin' => [
+            'driver' => 'pgsql',
+            'url' => env('DB_ADMIN_URL'),
+            'host' => env('DB_HOST', '127.0.0.1'),
+            'port' => env('DB_PORT', '5432'),
+            'database' => env('DB_DATABASE', 'laravel'),
+            'username' => env('DB_ADMIN_USERNAME', env('DB_USERNAME', 'root')),
+            'password' => env('DB_ADMIN_PASSWORD', env('DB_PASSWORD', '')),
+            'charset' => env('DB_CHARSET', 'utf8'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => 'public',
+            'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'timezone' => env('DB_TIMEZONE', config('app.timezone', 'America/Lima')),
+        ],
+
         'sqlsrv' => [
             'driver' => 'sqlsrv',
             'url' => env('DB_URL'),

@@ -21,8 +21,9 @@ x-laravel-env: &laravel-env
   DB_HOST: db
   DB_PORT: 5432
   DB_DATABASE: ${POSTGRES_DB:?POSTGRES_DB requerido}
-  DB_USERNAME: ${POSTGRES_USER:?POSTGRES_USER requerido}
-  DB_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD requerido}
+  # Rol de la aplicación, sujeto a RLS (infra/postgres/core/01-usuarios.sh).
+  DB_USERNAME: ${POSTGRES_APP_USER:?POSTGRES_APP_USER requerido}
+  DB_PASSWORD: ${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD requerido}
   REDIS_HOST: redis
   REDIS_PORT: 6379
   REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD requerido}
@@ -197,6 +198,9 @@ services:
     environment:
       <<: *laravel-env
       CONTAINER_ROLE: api
+      # Administrador del esquema: solo la api migra (conexión pgsql_admin); queue y scheduler no lo reciben.
+      DB_ADMIN_USERNAME: ${POSTGRES_USER:?POSTGRES_USER requerido}
+      DB_ADMIN_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD requerido}
       APP_SERVER: octane
       OCTANE_WORKERS: ${OCTANE_WORKERS:-2}
     depends_on:

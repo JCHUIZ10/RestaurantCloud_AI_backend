@@ -26,7 +26,7 @@ echo "[RestaurantCloud] Migrando BD de referencia $REF_DB desde cero..."
 docker exec "$DB_CONTAINER" psql -U "$DB_USER" -d postgres -v ON_ERROR_STOP=1 -q \
     -c "DROP DATABASE IF EXISTS $REF_DB WITH (FORCE);" \
     -c "CREATE DATABASE $REF_DB;"
-docker exec -e DB_DATABASE="$REF_DB" "$API_CONTAINER" php artisan migrate --force --no-interaction > /dev/null
+docker exec -e DB_DATABASE="$REF_DB" "$API_CONTAINER" php artisan migrate --database=pgsql_admin --force --no-interaction > /dev/null
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"; docker exec "$DB_CONTAINER" psql -U "$DB_USER" -d postgres -q -c "DROP DATABASE IF EXISTS $REF_DB WITH (FORCE);" > /dev/null' EXIT

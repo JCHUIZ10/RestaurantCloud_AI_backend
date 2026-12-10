@@ -130,8 +130,12 @@ services:
       DB_HOST: db
       DB_PORT: 5432
       DB_DATABASE: ${POSTGRES_DB}
-      DB_USERNAME: ${POSTGRES_USER}
-      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      # Rol de la aplicación, sujeto a RLS (infra/postgres/core/01-usuarios.sh).
+      DB_USERNAME: ${POSTGRES_APP_USER}
+      DB_PASSWORD: ${POSTGRES_APP_PASSWORD}
+      # Administrador del esquema: solo para migraciones y semillas (conexión pgsql_admin).
+      DB_ADMIN_USERNAME: ${POSTGRES_USER}
+      DB_ADMIN_PASSWORD: ${POSTGRES_PASSWORD}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD}
@@ -192,8 +196,9 @@ services:
       DB_HOST: db
       DB_PORT: 5432
       DB_DATABASE: ${POSTGRES_DB}
-      DB_USERNAME: ${POSTGRES_USER}
-      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      # Rol de la aplicación, sujeto a RLS (infra/postgres/core/01-usuarios.sh).
+      DB_USERNAME: ${POSTGRES_APP_USER}
+      DB_PASSWORD: ${POSTGRES_APP_PASSWORD}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD}
@@ -248,8 +253,9 @@ services:
       DB_HOST: db
       DB_PORT: 5432
       DB_DATABASE: ${POSTGRES_DB}
-      DB_USERNAME: ${POSTGRES_USER}
-      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      # Rol de la aplicación, sujeto a RLS (infra/postgres/core/01-usuarios.sh).
+      DB_USERNAME: ${POSTGRES_APP_USER}
+      DB_PASSWORD: ${POSTGRES_APP_PASSWORD}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD}

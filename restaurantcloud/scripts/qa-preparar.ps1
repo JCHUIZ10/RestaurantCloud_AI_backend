@@ -65,7 +65,7 @@ Write-Host "Servicios listos."
 $ExisteAurea = (& docker compose -f $ComposeFile --env-file $EnvFile exec -T db psql -U $PostgresUser -d $PostgresDb -tAc "SELECT COUNT(*) FROM local WHERE id = '$LocalAurea';").Trim()
 if ($ExisteAurea -eq "0") {
     Write-Host "Sembrando datos demo de ÁUREA..."
-    & docker compose -f $ComposeFile --env-file $EnvFile exec -T api php artisan db:seed --class=LocalAureaDemoSeeder --force --no-interaction
+    & docker compose -f $ComposeFile --env-file $EnvFile exec -T api php artisan db:seed --class=LocalAureaDemoSeeder --database=pgsql_admin --force --no-interaction
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 } else {
     Write-Host "Local ÁUREA ya existe; se conservan los datos actuales y se verifican las cuentas por rol..."

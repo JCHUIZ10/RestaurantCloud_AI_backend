@@ -79,7 +79,7 @@ echo "Servicios listos."
 EXISTE_AUREA="$(dc exec -T db psql -U "$POSTGRES_USER_VAL" -d "$POSTGRES_DB_VAL" -tAc "SELECT COUNT(*) FROM local WHERE id = '$LOCAL_AUREA';")"
 if [[ "$EXISTE_AUREA" -eq 0 ]]; then
   echo "Sembrando datos demo de ÁUREA..."
-  dc exec -T api php artisan db:seed --class=LocalAureaDemoSeeder --force --no-interaction
+  dc exec -T api php artisan db:seed --class=LocalAureaDemoSeeder --database=pgsql_admin --force --no-interaction
 else
   echo "Local ÁUREA ya existe; se conservan los datos actuales y se verifican las cuentas por rol..."
 fi

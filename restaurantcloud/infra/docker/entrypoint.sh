@@ -54,7 +54,8 @@ if [ "$RUNTIME" = "prod" ]; then
     # Cada contenedor tiene su /app/bootstrap/cache independiente.
     if [ "$ROLE" = "api" ]; then
         echo "Aplicando migraciones pendientes..."
-        php artisan migrate --force --no-interaction
+        # Con el administrador del esquema: la aplicación usa un rol sujeto a RLS que no crea tablas.
+        php artisan migrate --database=pgsql_admin --force --no-interaction
     fi
     echo "Cacheando configuración, rutas y eventos..."
     php artisan config:cache
@@ -67,7 +68,7 @@ case "$ROLE" in
         if [ "$RUNTIME" != "prod" ]; then
             # En desarrollo, solo la API migra: queue y scheduler arrancan en paralelo y no deben competir.
             echo "Aplicando migraciones pendientes..."
-            php artisan migrate --force --no-interaction
+            php artisan migrate --database=pgsql_admin --force --no-interaction
         fi
         SERVER="${APP_SERVER:-octane}"
         if [ "$SERVER" = "octane" ] && command -v frankenphp > /dev/null 2>&1; then
