@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Domains\Auth\Services\RevocacionSesiones;
 use App\Domains\Auth\Services\SesionService;
 use App\Domains\Auth\Services\TokenServicios;
 use App\Http\Controllers\Controller;
@@ -278,6 +279,17 @@ class AuthController extends Controller
                 'USUARIO_INACTIVO',
                 'El usuario ya no se encuentra activo.',
                 403
+            );
+        }
+
+        $emision = ['id' => $payload['usuario_id'], 'emitida_en' => $payload['emitida_en'] ?? 0];
+        if (app(RevocacionSesiones::class)->estaRevocada($emision)) {
+            Redis::del($refreshKey);
+
+            return ApiResponse::error(
+                'REFRESH_TOKEN_INVALIDO',
+                'El token de actualización ha expirado o no es válido.',
+                401
             );
         }
 

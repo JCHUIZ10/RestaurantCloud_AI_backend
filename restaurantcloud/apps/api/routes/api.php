@@ -30,6 +30,7 @@ use App\Http\Controllers\Api\Public\ActivacionCuentaController;
 use App\Http\Controllers\Api\Public\CartaPublicaController;
 use App\Http\Controllers\Api\Public\ComprobantePublicoController;
 use App\Http\Controllers\Api\Public\RegistroController;
+use App\Http\Controllers\Api\RecuperacionPasswordController;
 use App\Http\Controllers\Api\Saas\SaasTenantController;
 use Illuminate\Support\Facades\Route;
 
@@ -79,6 +80,13 @@ Route::prefix('v1')->group(function (): void {
     Route::post('/auth/seleccionar-cuenta', [AuthController::class, 'seleccionarCuenta']);
     Route::post('/auth/refresh', [AuthController::class, 'refresh']);
     Route::get('/auth/clave-publica', [AuthController::class, 'clavePublica']);
+
+    // Recuperación de contraseña por código al correo (CU-AUTH-02)
+    Route::middleware('throttle:30,1')->prefix('auth/password')->group(function (): void {
+        Route::post('/solicitar-otp', [RecuperacionPasswordController::class, 'solicitarOtp']);
+        Route::post('/verificar-otp', [RecuperacionPasswordController::class, 'verificarOtp']);
+        Route::post('/restablecer', [RecuperacionPasswordController::class, 'restablecer']);
+    });
 
     // Rutas protegidas con Caché de Sesión en Redis (Alta Velocidad)
     Route::middleware(['auth.redis', 'tenant.context'])->group(function (): void {

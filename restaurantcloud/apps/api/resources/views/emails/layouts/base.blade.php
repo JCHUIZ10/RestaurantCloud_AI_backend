@@ -77,7 +77,7 @@
                                 <a href="mailto:soporte@restaurantcloud.pe" style="color: #0B2340; font-weight: 600; text-decoration: underline;">soporte@restaurantcloud.pe</a>
                             </p>
                             <p style="margin: 0 0 6px 0; font-size: 11px; line-height: 1.5; color: #6B7A91;">
-                                Si no esperabas este correo, puedes ignorarlo de forma segura; tu cuenta no sufrirá cambios.
+                                @yield('aviso_pie', 'Si no esperabas este correo, puedes ignorarlo de forma segura; tu cuenta no sufrirá cambios.')
                             </p>
                             <p style="margin: 0; font-size: 11px; color: #9AA6B8;">
                                 &copy; {{ date('Y') }} ÁUREA &middot; Todos los derechos reservados

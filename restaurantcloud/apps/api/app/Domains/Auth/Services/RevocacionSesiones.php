@@ -13,10 +13,10 @@ use Illuminate\Support\Facades\Redis;
 class RevocacionSesiones
 {
     /**
-     * Una sesión sin uso caduca en 24 h y una revocada se borra en su siguiente uso,
-     * así que la marca no necesita vivir más que eso (más un margen).
+     * La marca debe sobrevivir al token más longevo que invalida: el de actualización,
+     * que dura 7 días (más un margen).
      */
-    private const TTL_MARCA_SEGUNDOS = 90000;
+    private const TTL_MARCA_SEGUNDOS = 608400;
 
     public function revocar(string $usuarioId): void
     {
@@ -24,7 +24,7 @@ class RevocacionSesiones
     }
 
     /**
-     * @param  array<string, mixed>  $sesion  Contenido de auth:session:{hash}.
+     * @param  array<string, mixed>  $sesion  Contenido de auth:session:{hash} o auth:refresh:{token}, con `id`.
      */
     public function estaRevocada(array $sesion): bool
     {

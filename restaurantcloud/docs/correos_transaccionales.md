@@ -54,3 +54,16 @@ Todos los flujos mantienen `invitacion_token` e `invitacion_url` en la respuesta
   ```bash
   docker exec restaurantcloudIA_api php artisan test tests/Feature/Correos/ActivacionCuentaMailTest.php
   ```
+
+---
+
+## 5. Recuperación de contraseña (CU-AUTH-02)
+
+| Mailable | Cuándo se envía | Plantillas |
+|---|---|---|
+| `CodigoRecuperacionMail` | `POST /api/v1/auth/password/solicitar-otp`, solo si hay una cuenta activa | `codigo_recuperacion.blade.php` y `_texto` |
+| `PasswordActualizadaMail` | `POST /api/v1/auth/password/restablecer` | `password_actualizada.blade.php` y `_texto` |
+
+Ambos se envían por la cola `correos` (requiere el contenedor `queue`) y van cifrados en Redis. El código vence en 10 minutos.
+
+**Producción:** definir un `MAIL_MAILER` real (`smtp`). El valor por defecto de `docker-compose.prod.yml` es `log`, que escribe el código en los logs y no lo entrega.

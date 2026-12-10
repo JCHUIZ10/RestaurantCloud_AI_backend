@@ -55,6 +55,7 @@ class SesionService
             Redis::setex("auth:refresh:{$refreshToken}", self::TTL_REFRESH_SEGUNDOS, json_encode([
                 'usuario_id' => $usuario->id,
                 'token_hash' => $tokenHash,
+                'emitida_en' => $sessionPayload['emitida_en'],
             ]));
         } catch (\Throwable $e) {
             try {
