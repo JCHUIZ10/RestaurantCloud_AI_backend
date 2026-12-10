@@ -107,7 +107,7 @@ export const ModalPrecuentaCompleta: React.FC<ModalPrecuentaCompletaProps> = ({
       })
       .catch((err: any) => {
         if (montado) {
-          const mensaje = err.response?.data?.errores?.[0]?.mensaje || err.response?.data?.mensaje || err.message || 'Error de conexión';
+          const mensaje = mensajeDeErrorApi(err, 'Error de conexión');
           setError(mensaje);
         }
       })
@@ -255,7 +255,7 @@ export const ModalPrecuentaCompleta: React.FC<ModalPrecuentaCompletaProps> = ({
         setErrorDoc(res.errores?.[0]?.mensaje || 'No se encontró el documento en el padrón.');
       }
     } catch (err: any) {
-      const msg = err.response?.data?.errores?.[0]?.mensaje || err.response?.data?.mensaje || err.message || 'Error de conexión al consultar documento.';
+      const msg = mensajeDeErrorApi(err, 'Error de conexión al consultar documento.');
       setErrorDoc(msg);
     } finally {
       setBuscandoDoc(false);

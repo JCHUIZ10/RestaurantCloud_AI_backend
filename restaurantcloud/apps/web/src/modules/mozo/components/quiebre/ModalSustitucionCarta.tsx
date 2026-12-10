@@ -15,6 +15,7 @@ import {
   PlatoSustitutoSugeridoDTO,
 } from '@/types/mozo';
 import { mozoService } from '@/services/serviceAdapter';
+import { mensajeDeErrorApi } from '@/shared/utils/errorApi';
 
 interface ModalSustitucionCartaProps {
   abierto: boolean;
@@ -76,10 +77,7 @@ export const ModalSustitucionCarta: React.FC<ModalSustitucionCartaProps> = ({
         }
       } catch (err: unknown) {
         console.error('Error al cargar catálogo de sustitución:', err);
-        const msg =
-          (err as any)?.response?.data?.errores?.[0]?.mensaje ||
-          (err as any)?.response?.data?.mensaje ||
-          (err instanceof Error ? err.message : 'Error al cargar catálogo de sustitución.');
+        const msg = mensajeDeErrorApi(err, 'Error al cargar catálogo de sustitución.');
         setErrorCargaCatalogo(msg);
       } finally {
         setCargando(false);
@@ -105,10 +103,7 @@ export const ModalSustitucionCarta: React.FC<ModalSustitucionCartaProps> = ({
       setErrorEnvio(null);
       await onConfirmarSustitucion(platoSeleccionado.producto_id, notasCocina);
     } catch (err: unknown) {
-      const msg =
-        (err as any)?.response?.data?.errores?.[0]?.mensaje ||
-        (err as any)?.response?.data?.mensaje ||
-        (err instanceof Error ? err.message : 'Error al confirmar sustitución.');
+      const msg = mensajeDeErrorApi(err, 'Error al confirmar sustitución.');
       setErrorEnvio(msg);
     } finally {
       setProcesandoEnvio(false);

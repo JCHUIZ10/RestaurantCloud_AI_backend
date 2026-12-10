@@ -32,5 +32,5 @@ export function mensajeDeErrorApi(error: unknown, porDefecto: string): string {
   const delContrato = data.errores?.[0]?.mensaje;
   const primerCampo = data.errors ? (Object.values(data.errors)[0] as string[] | undefined)?.[0] : undefined;
 
-  return delContrato || primerCampo || data.message || porDefecto;
+  return delContrato || primerCampo || data.mensaje || data.message || porDefecto;
 }

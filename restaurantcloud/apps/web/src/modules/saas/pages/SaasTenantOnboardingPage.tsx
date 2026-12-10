@@ -23,6 +23,7 @@ import type {
   OrigenPagoSaaS,
   PlanSaaSDTO,
 } from '@/types/saasTenants';
+import { mensajeDeErrorApi } from '@/shared/utils/errorApi';
 
 type CicloFacturacion = AltaManualTenantRequestDTO['ciclo_facturacion'];
 
@@ -196,11 +197,10 @@ export const SaasTenantOnboardingPage: React.FC = () => {
         );
       }
     } catch (err: any) {
-      const msg =
-        err?.response?.data?.errores?.[0]?.mensaje ||
-        err?.response?.data?.message ||
-        err?.message ||
-        'No se pudo conectar con el servidor para registrar el alta. Revisa tu conexión e inténtalo de nuevo.';
+      const msg = mensajeDeErrorApi(
+        err,
+        'No se pudo conectar con el servidor para registrar el alta. Revisa tu conexión e inténtalo de nuevo.'
+      );
       setErrorSubmit(msg);
     } finally {
       setCargando(false);

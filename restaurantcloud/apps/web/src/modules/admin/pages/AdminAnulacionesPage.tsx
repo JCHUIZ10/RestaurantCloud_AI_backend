@@ -12,6 +12,7 @@ import { AnulacionesTabla } from '../components/anulaciones/AnulacionesTabla';
 import { ModalDetalleAnulacion } from '../components/anulaciones/ModalDetalleAnulacion';
 import { ModalExportarAnulaciones } from '../components/anulaciones/ModalExportarAnulaciones';
 import { AnulacionesVacioState } from '../components/anulaciones/AnulacionesVacioState';
+import { codigoDeErrorApi } from '@/shared/utils/errorApi';
 
 const DEBOUNCE_BUSQUEDA_MS = 350;
 const CODIGO_YA_REVISADA = 'ERR_ANULACION_YA_REVISADA';
@@ -26,7 +27,7 @@ const getFechaLocalHoy = (): string => {
 
 /** Extrae el código de error de la API tanto de una respuesta fallida como de una excepción de axios. */
 const obtenerCodigoError = (fuente: any): string | undefined =>
-  fuente?.errores?.[0]?.codigo ?? fuente?.response?.data?.errores?.[0]?.codigo;
+  fuente?.errores?.[0]?.codigo ?? codigoDeErrorApi(fuente);
 
 export const AdminAnulacionesPage: React.FC = () => {
   const [cargando, setCargando] = useState(true);

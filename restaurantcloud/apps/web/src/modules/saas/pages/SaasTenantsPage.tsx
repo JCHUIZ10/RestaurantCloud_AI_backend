@@ -17,6 +17,7 @@ import type {
   MetricasSaaSResumenDTO,
   ParametrosFiltroTenants,
 } from '@/types/saasTenants';
+import { mensajeDeErrorApi } from '@/shared/utils/errorApi';
 
 /** Límite de la validación del backend (SaasTenantController@suspender: motivo max:100) */
 const MOTIVO_SUSPENSION_MAX = 100;
@@ -116,10 +117,7 @@ export const SaasTenantsPage: React.FC = () => {
     } catch (err: any) {
       if (!esVigente()) return;
       mostrarError(
-        err?.response?.data?.errores?.[0]?.mensaje ||
-          err?.response?.data?.message ||
-          err?.message ||
-          'Fallo en la comunicación con el servicio SaaS Hub.'
+        mensajeDeErrorApi(err, 'Fallo en la comunicación con el servicio SaaS Hub.')
       );
     } finally {
       if (esVigente()) setCargando(false);
@@ -182,7 +180,7 @@ export const SaasTenantsPage: React.FC = () => {
       } catch (err: any) {
         if (!esVigente()) return;
         mostrarToast(
-          err?.response?.data?.errores?.[0]?.mensaje || 'Error al conectar con la base de datos de auditoría.',
+          mensajeDeErrorApi(err, 'Error al conectar con la base de datos de auditoría.'),
           'alerta'
         );
         handleCerrarExpediente();
@@ -214,7 +212,7 @@ export const SaasTenantsPage: React.FC = () => {
       }
     } catch (err: any) {
       mostrarToast(
-        err?.response?.data?.errores?.[0]?.mensaje || 'Error al despachar el correo de recordatorio.',
+        mensajeDeErrorApi(err, 'Error al despachar el correo de recordatorio.'),
         'alerta'
       );
     } finally {
@@ -251,7 +249,7 @@ export const SaasTenantsPage: React.FC = () => {
         mostrarToast(res.errores?.[0]?.mensaje || 'No se pudo suspender la empresa.', 'alerta');
       }
     } catch (err: any) {
-      mostrarToast(err?.response?.data?.errores?.[0]?.mensaje || 'No se pudo suspender la empresa.', 'alerta');
+      mostrarToast(mensajeDeErrorApi(err, 'No se pudo suspender la empresa.'), 'alerta');
     } finally {
       setEjecutandoAccion(false);
     }
