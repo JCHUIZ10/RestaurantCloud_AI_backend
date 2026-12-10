@@ -3,8 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Domains\Suscripcion\Services\CobroSuscripcionService;
+use App\Support\ContextoBd;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\DB;
 
 class ProcesarCobrosSuscripcion extends Command
 {
@@ -16,7 +16,7 @@ class ProcesarCobrosSuscripcion extends Command
     public function handle(CobroSuscripcionService $cobros): int
     {
         // Comando de plataforma: recorre todos los tenants, por lo que actúa como admin SaaS ante RLS.
-        DB::statement("SELECT set_config('app.current_user_role', 'admin_saas', false)");
+        ContextoBd::sistemaParaElProceso();
 
         $simular = (bool) $this->option('dry-run');
 

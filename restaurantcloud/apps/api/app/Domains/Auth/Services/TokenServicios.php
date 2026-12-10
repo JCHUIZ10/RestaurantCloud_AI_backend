@@ -3,6 +3,7 @@
 namespace App\Domains\Auth\Services;
 
 use App\Domains\Suscripcion\Services\CobroSuscripcionService;
+use App\Support\ContextoBd;
 use App\Support\Identificador;
 use App\Support\JwtRs256;
 use Illuminate\Support\Carbon;
@@ -112,10 +113,11 @@ class TokenServicios
             return [];
         }
 
-        $plan = DB::table('empresa as e')
+        // Como sistema: se emite también al iniciar sesión, antes de que exista contexto RLS.
+        $plan = ContextoBd::comoSistema(fn () => DB::table('empresa as e')
             ->join('plan as p', 'p.id', '=', 'e.plan_id')
             ->where('e.id', $empresaId)
-            ->first(array_map(fn (string $columna) => "p.{$columna}", array_values(self::MODULOS)));
+            ->first(array_map(fn (string $columna) => "p.{$columna}", array_values(self::MODULOS))));
 
         if ($plan === null) {
             return [];

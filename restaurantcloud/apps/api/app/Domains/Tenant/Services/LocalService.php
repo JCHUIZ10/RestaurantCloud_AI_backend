@@ -3,6 +3,7 @@
 namespace App\Domains\Tenant\Services;
 
 use App\Domains\Suscripcion\Services\UsoRecursosEmpresa;
+use App\Support\ContextoBd;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Str;
@@ -120,6 +121,19 @@ class LocalService
     }
 
     /**
+     * Indica si alguna sede, de cualquier empresa, ya usa el slug: es la dirección pública de la carta y
+     * debe ser única en toda la plataforma. Se consulta como sistema porque RLS solo deja ver las sedes
+     * de la propia empresa y la comprobación pasaría aunque el slug fuera de otra.
+     */
+    public static function slugOcupado(string $slug, ?string $excluirLocalId = null): bool
+    {
+        return ContextoBd::comoSistema(fn (): bool => DB::table('local')
+            ->whereRaw('LOWER(slug) = ?', [$slug])
+            ->when($excluirLocalId, fn ($consulta) => $consulta->where('id', '!=', $excluirLocalId))
+            ->exists());
+    }
+
+    /**
      * Verifica disponibilidad global de slug y calcula sugerencias alternativas.
      */
     public function verificarSlug(string $slugPropuesto, ?string $excluirLocalId = null): array
@@ -129,19 +143,14 @@ class LocalService
             $slugClean = 'sede';
         }
 
-        $query = DB::table('local')->whereRaw('LOWER(slug) = ?', [$slugClean]);
-        if ($excluirLocalId) {
-            $query->where('id', '!=', $excluirLocalId);
-        }
-
-        $existe = $query->exists();
+        $existe = self::slugOcupado($slugClean, $excluirLocalId);
 
         if ($existe) {
             // Generar sugerencia incremental
             $contador = 2;
             do {
                 $sugerencia = "{$slugClean}-{$contador}";
-                $existeSugerencia = DB::table('local')->whereRaw('LOWER(slug) = ?', [$sugerencia])->exists();
+                $existeSugerencia = self::slugOcupado($sugerencia);
                 $contador++;
             } while ($existeSugerencia && $contador < 50);
 
@@ -188,10 +197,7 @@ class LocalService
             // Validar unicidad del slug si cambió
             $slug = Str::slug($datos['slug'] ?? $local->slug);
             if ($slug !== $local->slug) {
-                $existeSlug = DB::table('local')
-                    ->whereRaw('LOWER(slug) = ?', [$slug])
-                    ->where('id', '!=', $localId)
-                    ->exists();
+                $existeSlug = self::slugOcupado($slug, $localId);
 
                 if ($existeSlug) {
                     throw new \DomainException("La dirección web \"{$slug}\" ya está ocupada por otra sede.");

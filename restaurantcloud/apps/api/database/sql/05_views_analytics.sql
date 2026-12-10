@@ -7,7 +7,7 @@
 SET client_encoding = 'UTF8';
 
 -- 1. SUPERVISIÓN CONSOLIDADA DE TENANTS SAAS (CU-SAAS-01)
-CREATE OR REPLACE VIEW v_saas_tenants_resumen AS
+CREATE OR REPLACE VIEW v_saas_tenants_resumen WITH (security_invoker = true) AS
 SELECT 
     e.id AS empresa_id,
     e.razon_social,
@@ -38,7 +38,7 @@ LEFT JOIN LATERAL (
 ) pg ON true;
 
 -- 2. CURVA HORARIA DE VENTAS Y PICOS ALMUERZO/CENA (CU-ADMIN-13)
-CREATE OR REPLACE VIEW v_analitica_ventas_horarias AS
+CREATE OR REPLACE VIEW v_analitica_ventas_horarias WITH (security_invoker = true) AS
 SELECT
     p.local_id,
     DATE(p.created_at) AS fecha,
@@ -59,7 +59,7 @@ WHERE p.estado = 'cobrado'
 GROUP BY p.local_id, DATE(p.created_at), EXTRACT(HOUR FROM p.created_at);
 
 -- 3. MENÚ ENGINEERING & MATRIZ DE 4 CUADRANTES (CU-ADMIN-13)
-CREATE OR REPLACE VIEW v_menu_engineering_cuadrantes AS
+CREATE OR REPLACE VIEW v_menu_engineering_cuadrantes WITH (security_invoker = true) AS
 WITH metricas_plato AS (
     SELECT 
         pr.local_id,
@@ -108,7 +108,7 @@ FROM metricas_plato mp
 JOIN umbrales_local u ON u.local_id = mp.local_id;
 
 -- 4. PRODUCTIVIDAD DEL EQUIPO DE SALÓN Y ROTACIÓN (CU-ADMIN-13)
-CREATE OR REPLACE VIEW v_desempeno_mozos_salon AS
+CREATE OR REPLACE VIEW v_desempeno_mozos_salon WITH (security_invoker = true) AS
 SELECT 
     p.local_id,
     u.id AS mozo_id,
@@ -128,7 +128,7 @@ WHERE u.rol = 'mozo'
 GROUP BY p.local_id, u.id, u.nombre, DATE(p.created_at);
 
 -- 6. HISTORIAL DINÁMICO DE CONSUMO POR COMENSAL (CU-CAJA-03)
-CREATE OR REPLACE VIEW vw_cliente_resumen_consumo AS
+CREATE OR REPLACE VIEW vw_cliente_resumen_consumo WITH (security_invoker = true) AS
 SELECT 
     cl.empresa_id,
     cl.id AS cliente_id,

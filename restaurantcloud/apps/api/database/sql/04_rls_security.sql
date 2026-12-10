@@ -2,6 +2,8 @@
 -- RESTAURANTCLOUD AI — SCRIPT 04: POLÍTICAS DE ROW-LEVEL SECURITY (RLS)
 -- Motor: PostgreSQL 16
 -- Aislamiento: Fail-Closed por empresa_id y local_id con Bypass para admin_saas
+-- FORCE ROW LEVEL SECURITY: las políticas se aplican también al dueño de las tablas
+-- (solo un superusuario o un rol con BYPASSRLS las salta).
 -- ==============================================================================
 
 SET client_encoding = 'UTF8';
@@ -29,17 +31,13 @@ BEGIN
         );
     END IF;
 
-    -- 4. Acceso público controlado (menú digital / QR)
-    IF current_setting('app.public_access', true) = 'true' THEN
-        RETURN EXISTS (
-            SELECT 1 FROM local WHERE id = p_local_id AND estado = 'activo'
-        );
-    END IF;
+    -- El acceso público (carta QR, comprobante) siempre fija la sede y se resuelve en el paso 2:
+    -- sin sede no da acceso a ninguna tabla de sede.
 
     -- Falla cerrado por defecto
     RETURN false;
 END;
-$$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
+$$ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp;
 
 -- ------------------------------------------------------------------------------
 -- 2. HABILITACIÓN DE RLS Y POLÍTICAS EN TABLAS DE TENANT (empresa_id)
@@ -53,7 +51,11 @@ CREATE POLICY p_empresa_isolation ON empresa
     USING (
         fn_es_admin_saas() 
         OR id = NULLIF(current_setting('app.current_empresa_id', true), '')::UUID
-        OR current_setting('app.public_access', true) = 'true'
+        -- Acceso público: solo la empresa de la sede fijada (emisor del comprobante QR)
+        OR (
+            current_setting('app.public_access', true) = 'true'
+            AND id = (SELECT l.empresa_id FROM local l WHERE l.id = NULLIF(current_setting('app.current_local_id', true), '')::UUID)
+        )
     );
 
 -- 2.2 Suscripción
@@ -236,7 +238,7 @@ CREATE POLICY p_archivo_tenant ON archivo
         -- 4. Acceso público controlado a comprobantes mediante token QR (CU-CLIENTE-02)
         OR (
             current_setting('app.public_access', true) = 'true'
-            AND entidad_tipo = 'comprobante'
+            AND entidad_tipo = 'comprobante_pdf'
             AND EXISTS (
                 SELECT 1 FROM comprobante c 
                 WHERE c.id = archivo.entidad_id 
@@ -244,3 +246,18 @@ CREATE POLICY p_archivo_tenant ON archivo
             )
         )
     );
+
+-- ------------------------------------------------------------------------------
+-- 4. FORCE ROW LEVEL SECURITY EN TODAS LAS TABLAS CON RLS
+-- ------------------------------------------------------------------------------
+DO $$
+DECLARE
+    t text;
+BEGIN
+    FOR t IN
+        SELECT c.relname FROM pg_class c
+        WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r' AND c.relrowsecurity
+    LOOP
+        EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY;', t);
+    END LOOP;
+END $$;

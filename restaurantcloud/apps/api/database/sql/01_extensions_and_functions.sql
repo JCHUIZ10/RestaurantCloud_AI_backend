@@ -106,7 +106,7 @@ RETURNS BOOLEAN AS $$
 BEGIN
     RETURN current_setting('app.current_user_role', true) = 'admin_saas';
 END;
-$$ LANGUAGE plpgsql STABLE SECURITY DEFINER;
+$$ LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = public, pg_temp;
 
 -- 6. AUTOGENERADOR DE CÓDIGO PROMOCIONAL POR SEDE (CU-ADMIN-17)
 CREATE OR REPLACE FUNCTION fn_generar_codigo_promocion(p_local_id UUID)

@@ -4,8 +4,8 @@ namespace App\Domains\Carta\Services;
 
 use App\Domains\Archivos\Services\TenantStorageService;
 use App\Domains\Promociones\Services\PromocionService;
+use App\Support\ContextoBd;
 use Carbon\Carbon;
-use Closure;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
@@ -70,7 +70,8 @@ class CartaPublicaService
      */
     public function obtenerPorSlug(string $slug): ?array
     {
-        $local = $this->conContextoPublico(null, fn () => DB::table('local')
+        // Sin sede todavía, el contexto público solo deja ver la tabla local (sedes activas).
+        $local = ContextoBd::publico(null, null, fn () => DB::table('local')
             ->where('slug', $slug)
             ->where('estado', 'activo')
             ->first(['id', 'nombre', 'slug', 'direccion', 'distrito', 'telefono', 'moneda', 'zona_horaria']));
@@ -82,24 +83,8 @@ class CartaPublicaService
         return Cache::remember(
             self::clave($local->id),
             self::TTL_SEGUNDOS,
-            fn () => $this->conContextoPublico($local->id, fn () => $this->construir($local)),
+            fn () => ContextoBd::publico($local->id, null, fn () => $this->construir($local)),
         );
-    }
-
-    /**
-     * Ejecuta la consulta con el contexto RLS de acceso público. Los valores son locales a la
-     * transacción, por lo que no se filtran a la siguiente petición que reutilice la conexión (Octane).
-     */
-    private function conContextoPublico(?string $localId, Closure $consulta): mixed
-    {
-        return DB::transaction(function () use ($localId, $consulta): mixed {
-            DB::select(
-                "SELECT set_config('app.public_access', 'true', true), set_config('app.current_local_id', ?, true)",
-                [$localId ?? ''],
-            );
-
-            return $consulta();
-        });
     }
 
     private function construir(object $local): array

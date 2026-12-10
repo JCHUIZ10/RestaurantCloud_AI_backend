@@ -9,6 +9,7 @@ use App\Domains\Tenant\Services\TenantProvisioningService;
 use App\Http\Controllers\Controller;
 use App\Models\Usuario;
 use App\Support\ApiResponse;
+use App\Support\ContextoBd;
 use App\Support\Identificador;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -83,8 +84,8 @@ class RegistroController extends Controller
 
         $ruc = trim($validated['ruc']);
 
-        // 1. Validar unicidad de RUC en la base de datos
-        if (DB::table('empresa')->where('ruc', $ruc)->exists()) {
+        // 1. Validar unicidad de RUC en la base de datos, entre todas las empresas (como sistema ante RLS)
+        if (ContextoBd::comoSistema(fn () => DB::table('empresa')->where('ruc', $ruc)->exists())) {
             return response()->json([
                 'exito' => false,
                 'datos' => null,
@@ -544,12 +545,12 @@ class RegistroController extends Controller
             Redis::del("registro:onboarding:{$registroId}");
             Redis::del("registro:otp:{$registroId}");
 
-            $usuario = Usuario::findOrFail($resultado['usuario']['id']);
+            $usuario = ContextoBd::comoSistema(fn () => Usuario::findOrFail($resultado['usuario']['id']));
             $pagoId = $resultado['pago']['id'];
 
             // 3. Constancia PDF persistida; si falla se regenera en la primera descarga.
             try {
-                $this->recibos->generarPdf($pagoId, $usuario->id);
+                ContextoBd::comoSistema(fn () => $this->recibos->generarPdf($pagoId, $usuario->id));
             } catch (\Throwable $e) {
                 Log::warning("No se pudo generar la constancia del pago {$pagoId}: {$e->getMessage()}");
             }

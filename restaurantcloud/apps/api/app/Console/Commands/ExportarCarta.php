@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\ContextoBd;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -23,17 +24,7 @@ class ExportarCarta extends Command
         }
 
         // Comando de plataforma: lee un local sin sesión de usuario, por lo que actúa como admin SaaS ante RLS.
-        // El rol se fija solo durante la lectura y se restituye al terminar, aunque haya una transacción envolvente.
-        $resultado = DB::transaction(function () use ($localId): array|string {
-            $anterior = (string) DB::scalar("SELECT current_setting('app.current_user_role', true)");
-            DB::statement("SELECT set_config('app.current_user_role', 'admin_saas', true)");
-
-            try {
-                return $this->armarCarta($localId);
-            } finally {
-                DB::statement("SELECT set_config('app.current_user_role', ?, true)", [$anterior]);
-            }
-        });
+        $resultado = ContextoBd::comoSistema(fn (): array|string => $this->armarCarta($localId));
 
         if (is_string($resultado)) {
             $this->error($resultado);

@@ -6,6 +6,8 @@ use App\Domains\Caja\Jobs\GenerarComprobanteDigitalJob;
 use App\Domains\Caja\Services\ComprobanteDigitalService;
 use App\Models\Archivo;
 use App\Support\ApiResponse;
+use App\Support\ContextoBd;
+use Closure;
 use Illuminate\Filesystem\AwsS3V3Adapter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
@@ -25,9 +27,24 @@ class ComprobantePublicoController
      */
     public function show(string $token): JsonResponse
     {
-        $comprobante = $this->buscarPorToken($token);
+        $lectura = $this->conComprobante($token, fn (object $comprobante): array => [
+            'comprobante' => $comprobante,
+            'archivo' => $archivo = $this->archivoPdf($comprobante->id),
+            'items' => DB::table('comprobante_item')
+                ->where('comprobante_id', $comprobante->id)
+                ->orderBy('created_at')
+                ->get()
+                ->map(fn ($item) => [
+                    'cantidad' => (int) $item->cantidad,
+                    'descripcion' => $item->descripcion,
+                    'precio_unitario' => (float) $item->precio_unitario,
+                    'importe_total' => (float) $item->subtotal,
+                ]),
+            'referencia' => $this->service->referenciaFiscal($comprobante),
+            'generacion_agotada' => $archivo === null && $this->generacionAgotada($comprobante->id),
+        ]);
 
-        if (! $comprobante) {
+        if ($lectura === null) {
             return ApiResponse::error(
                 'COMPROBANTE_NO_ENCONTRADO',
                 'No pudimos encontrar ningun comprobante con el enlace suministrado.',
@@ -35,19 +52,7 @@ class ComprobantePublicoController
             );
         }
 
-        $archivo = $this->archivoPdf($comprobante->id);
-        $items = DB::table('comprobante_item')
-            ->where('comprobante_id', $comprobante->id)
-            ->orderBy('created_at')
-            ->get()
-            ->map(fn ($item) => [
-                'cantidad' => (int) $item->cantidad,
-                'descripcion' => $item->descripcion,
-                'precio_unitario' => (float) $item->precio_unitario,
-                'importe_total' => (float) $item->subtotal,
-            ]);
-
-        $referencia = $this->service->referenciaFiscal($comprobante);
+        ['comprobante' => $comprobante, 'archivo' => $archivo, 'items' => $items, 'referencia' => $referencia] = $lectura;
 
         return ApiResponse::ok([
             'token' => $comprobante->token_qr,
@@ -60,7 +65,7 @@ class ComprobantePublicoController
             'estado' => $comprobante->estado,
             'hash_seguridad' => $archivo?->sha256 ?? hash('sha256', $comprobante->id.$comprobante->token_qr),
             'documento_digital' => [
-                'estado' => $archivo ? 'disponible' : ($this->generacionAgotada($comprobante->id) ? 'error' : 'generando'),
+                'estado' => $archivo ? 'disponible' : ($lectura['generacion_agotada'] ? 'error' : 'generando'),
                 'pdf_disponible' => $archivo !== null,
                 'url_descarga_pdf' => $archivo ? route('public.comprobantes.pdf', ['token' => $comprobante->token_qr]) : null,
             ],
@@ -109,13 +114,13 @@ class ComprobantePublicoController
      */
     public function descargarPdf(string $token): StreamedResponse|JsonResponse
     {
-        $comprobante = $this->buscarPorToken($token);
+        $lectura = $this->conComprobante($token, fn (object $comprobante): array => [$comprobante, $this->archivoPdf($comprobante->id)]);
 
-        if (! $comprobante) {
+        if ($lectura === null) {
             return ApiResponse::error('COMPROBANTE_NO_ENCONTRADO', 'El comprobante solicitado no existe.', 404);
         }
 
-        $archivo = $this->archivoPdf($comprobante->id);
+        [$comprobante, $archivo] = $lectura;
         if (! $archivo) {
             return ApiResponse::error(
                 'DOCUMENTO_AUN_NO_DISPONIBLE',
@@ -194,13 +199,36 @@ class ComprobantePublicoController
         };
     }
 
-    private function buscarPorToken(string $token): ?object
+    /**
+     * Busca el comprobante del token y ejecuta las lecturas con el contexto RLS público, acotado a su
+     * sede y a ese token: la ruta no tiene sesión. Solo la sede se resuelve como sistema, porque sin
+     * ella el contexto público no ve la caja del comprobante.
+     *
+     * @template T
+     *
+     * @param  Closure(object): T  $leer
+     * @return T|null Null si el token no es válido o no corresponde a ningún comprobante.
+     */
+    private function conComprobante(string $token, Closure $leer): mixed
     {
         if (! preg_match('/^[0-9a-fA-F-]{36}$/', $token)) {
             return null;
         }
 
-        return $this->service->obtenerComprobantePorToken($token);
+        $localId = ContextoBd::comoSistema(fn () => DB::table('comprobante as c')
+            ->join('caja as ca', 'ca.id', '=', 'c.caja_id')
+            ->where('c.token_qr', $token)
+            ->value('ca.local_id'));
+
+        if ($localId === null) {
+            return null;
+        }
+
+        return ContextoBd::publico($localId, $token, function () use ($token, $leer): mixed {
+            $comprobante = $this->service->obtenerComprobantePorToken($token);
+
+            return $comprobante ? $leer($comprobante) : null;
+        });
     }
 
     /**

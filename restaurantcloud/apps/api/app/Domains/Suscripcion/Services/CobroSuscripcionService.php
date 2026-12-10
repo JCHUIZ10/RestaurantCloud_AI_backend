@@ -2,6 +2,7 @@
 
 namespace App\Domains\Suscripcion\Services;
 
+use App\Support\ContextoBd;
 use App\Support\Identificador;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -181,13 +182,17 @@ class CobroSuscripcionService
 
     /**
      * Estado de la empresa cacheado por pocos segundos para el chequeo de suspensión en cada request.
+     *
+     * Se lee como sistema porque se consulta antes de que exista contexto RLS (TenantContext, emisión de
+     * sesión): sin él la fila no se vería, el estado sería null y el bloqueo por suspensión se desactivaría
+     * sin dar error.
      */
     public static function estadoEmpresa(string $empresaId): ?string
     {
         return Cache::remember(
             "empresa:estado:{$empresaId}",
             30,
-            fn () => DB::table('empresa')->where('id', $empresaId)->value('estado')
+            fn () => ContextoBd::comoSistema(fn () => DB::table('empresa')->where('id', $empresaId)->value('estado'))
         );
     }
 

@@ -126,7 +126,7 @@ class LocalProvisioningService
             app(CuotaSalonService::class)->asegurarPlantilla($empresaId, 1, $giro === 'en_blanco' ? 0 : 15);
 
             // 2. Validar unicidad global del slug
-            $existeSlug = DB::table('local')->whereRaw('LOWER(slug) = ?', [$slug])->exists();
+            $existeSlug = LocalService::slugOcupado($slug);
             if ($existeSlug) {
                 throw new \DomainException("La dirección web \"{$slug}\" ya está ocupada por otro establecimiento.");
             }

@@ -3,6 +3,7 @@
 namespace App\Domains\Caja\Jobs;
 
 use App\Domains\Caja\Services\ComprobanteDigitalService;
+use App\Support\ContextoBd;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -60,7 +61,8 @@ class GenerarComprobanteDigitalJob implements ShouldQueue
         $payload = json_decode($event->payload, true) ?: [];
 
         try {
-            $service->generarPdf($event->agregado_id, $payload['creado_por'] ?? null);
+            // Como sistema ante RLS: el job corre en la cola, sin la sesión de quien cobró.
+            ContextoBd::comoSistema(fn () => $service->generarPdf($event->agregado_id, $payload['creado_por'] ?? null));
 
             DB::table('outbox_event')->where('id', $event->id)->update([
                 'estado' => 'procesado',

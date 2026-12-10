@@ -8,6 +8,7 @@ use App\Domains\Auth\Services\TokenServicios;
 use App\Http\Controllers\Controller;
 use App\Models\Usuario;
 use App\Support\ApiResponse;
+use App\Support\ContextoBd;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -104,8 +105,8 @@ class AuthController extends Controller
             );
         }
 
-        // 2. Obtener usuarios por correo
-        $usuarios = Usuario::where('correo', $correoSanitizado)->get();
+        // 2. Obtener usuarios por correo. Como sistema: aún no hay sesión y el correo puede tener cuentas en varias empresas.
+        $usuarios = ContextoBd::comoSistema(fn () => Usuario::where('correo', $correoSanitizado)->get());
 
         if ($usuarios->isEmpty()) {
             $this->registrarIntentoFallido($redisKey);
@@ -152,7 +153,7 @@ class AuthController extends Controller
 
         // CASO B: Múltiples cuentas asociadas al mismo correo (Vista 2 del Wireframe)
         if ($usuariosActivos->count() > 1) {
-            $cuentas = $usuariosActivos->map(function ($u) {
+            $cuentas = ContextoBd::comoSistema(fn () => $usuariosActivos->map(function ($u) {
                 $empresa = $u->empresa_id ? DB::table('empresa')->where('id', $u->empresa_id)->first() : null;
                 $local = $u->local_id ? DB::table('local')->where('id', $u->local_id)->first() : null;
 
@@ -169,7 +170,7 @@ class AuthController extends Controller
                     'acceso_habilitado' => $empresaActiva,
                     'motivo_bloqueo' => $empresaActiva ? null : 'Suscripción suspendida o inactiva',
                 ];
-            })->values();
+            })->values());
 
             // Emitir temp_token en Redis (5 min)
             $tempToken = 'rc_temp_'.Str::random(48);
@@ -206,7 +207,7 @@ class AuthController extends Controller
             'usuario_id' => ['required', 'string', 'uuid'],
         ]);
 
-        $user = Usuario::find($validated['usuario_id']);
+        $user = ContextoBd::comoSistema(fn () => Usuario::find($validated['usuario_id']));
 
         if (! $user) {
             return ApiResponse::error(
@@ -225,7 +226,7 @@ class AuthController extends Controller
         }
 
         if ($user->empresa_id) {
-            $empresa = DB::table('empresa')->where('id', $user->empresa_id)->first();
+            $empresa = ContextoBd::comoSistema(fn () => DB::table('empresa')->where('id', $user->empresa_id)->first());
             if ($empresa && ! $this->empresaPermiteAcceso($empresa, $user->rol)) {
                 return ApiResponse::error(
                     'EMPRESA_SUSPENDIDA',
@@ -273,7 +274,7 @@ class AuthController extends Controller
             );
         }
 
-        $user = Usuario::find($payload['usuario_id']);
+        $user = ContextoBd::comoSistema(fn () => Usuario::find($payload['usuario_id']));
         if (! $user || $user->estado !== 'activo') {
             return ApiResponse::error(
                 'USUARIO_INACTIVO',
@@ -345,7 +346,8 @@ class AuthController extends Controller
             );
         }
 
-        $user->update(['ultimo_login' => now()]);
+        // Como sistema: se llama al iniciar o renovar la sesión, antes de que exista contexto RLS.
+        ContextoBd::comoSistema(fn () => $user->update(['ultimo_login' => now()]));
 
         try {
             $sesion = $this->sesiones->emitir($user, $existingRefreshToken);
@@ -357,8 +359,10 @@ class AuthController extends Controller
             );
         }
 
-        $empresa = $user->empresa_id ? DB::table('empresa')->where('id', $user->empresa_id)->first() : null;
-        $local = $user->local_id ? DB::table('local')->where('id', $user->local_id)->first() : null;
+        [$empresa, $local] = ContextoBd::comoSistema(fn (): array => [
+            $user->empresa_id ? DB::table('empresa')->where('id', $user->empresa_id)->first() : null,
+            $user->local_id ? DB::table('local')->where('id', $user->local_id)->first() : null,
+        ]);
 
         return ApiResponse::ok([
             'requiere_seleccion' => false,

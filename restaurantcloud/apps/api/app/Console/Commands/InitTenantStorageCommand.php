@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Domains\Archivos\Services\TenantStorageService;
+use App\Support\ContextoBd;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -20,6 +21,9 @@ class InitTenantStorageCommand extends Command
 
     public function handle(TenantStorageService $storageService): int
     {
+        // Comando de plataforma: recorre empresas sin sesión de usuario, por lo que actúa como admin SaaS ante RLS.
+        ContextoBd::sistemaParaElProceso();
+
         $salud = $storageService->verificarSalud();
         if (! ($salud['disponible'] ?? false)) {
             $this->error('No hay conexión con el servidor MinIO S3: '.($salud['error'] ?? 'desconocido'));

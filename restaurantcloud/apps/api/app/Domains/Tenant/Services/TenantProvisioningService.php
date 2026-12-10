@@ -5,6 +5,7 @@ namespace App\Domains\Tenant\Services;
 use App\Domains\Archivos\Services\TenantStorageService;
 use App\Domains\Tenant\Exceptions\EnlaceActivacionException;
 use App\Mail\ActivacionCuentaMail;
+use App\Support\ContextoBd;
 use App\Support\CorreoTransaccional;
 use App\Support\Identificador;
 use Carbon\Carbon;
@@ -100,8 +101,9 @@ class TenantProvisioningService
             throw new \InvalidArgumentException("El RUC {$ruc} no cumple con el algoritmo de verificación Módulo 11 de SUNAT.");
         }
 
-        // 2. Transacción ACID para asegurar integridad referencial completa
-        return DB::transaction(function () use ($datos, $ruc, $correo) {
+        // 2. Transacción ACID para asegurar integridad referencial completa. Como sistema ante RLS: la
+        //    empresa aún no existe (alta pública, comando de consola) y el RUC se valida entre todas.
+        return ContextoBd::comoSistema(function () use ($datos, $ruc, $correo) {
             // Verificar unicidad de RUC
             $existeRuc = DB::table('empresa')->where('ruc', $ruc)->exists();
             if ($existeRuc) {
@@ -274,7 +276,8 @@ class TenantProvisioningService
         // 2. Transacción ACID para asegurar integridad referencial completa
         $expiraEn = null;
 
-        $resultado = DB::transaction(function () use ($datos, $ruc, $correo, $telefono, &$expiraEn) {
+        // Como sistema ante RLS: el RUC y el correo se validan entre todas las empresas.
+        $resultado = ContextoBd::comoSistema(function () use ($datos, $ruc, $correo, $telefono, &$expiraEn) {
             // Unicidad de RUC en empresa
             $existeRuc = DB::table('empresa')->where('ruc', $ruc)->exists();
             if ($existeRuc) {

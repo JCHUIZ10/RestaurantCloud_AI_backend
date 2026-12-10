@@ -5,6 +5,7 @@ namespace App\Domains\Auth\Services;
 use App\Domains\Auth\Exceptions\RecuperacionPasswordException;
 use App\Mail\CodigoRecuperacionMail;
 use App\Mail\PasswordActualizadaMail;
+use App\Support\ContextoBd;
 use App\Support\CorreoTransaccional;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -146,10 +147,10 @@ class RecuperacionPasswordService
             );
         }
 
-        DB::table('usuario')->whereIn('id', $cuentas->pluck('id'))->update([
+        ContextoBd::comoSistema(fn () => DB::table('usuario')->whereIn('id', $cuentas->pluck('id'))->update([
             'password_hash' => Hash::make($nuevaPassword),
             'updated_at' => now(),
-        ]);
+        ]));
 
         foreach ($cuentas as $cuenta) {
             $this->revocacion->revocar($cuenta->id);
@@ -167,15 +168,16 @@ class RecuperacionPasswordService
 
     /**
      * Las invitaciones sin activar quedan fuera: su clave se define con el enlace de activación.
+     * Como sistema: no hay sesión y el correo puede tener cuentas en varias empresas.
      *
      * @return Collection<int, object>
      */
     private function cuentas(string $correo): Collection
     {
-        return DB::table('usuario')
+        return ContextoBd::comoSistema(fn () => DB::table('usuario')
             ->whereRaw('LOWER(correo) = ?', [$correo])
             ->where('estado', '!=', 'pendiente_activacion')
-            ->get(['id', 'nombre', 'estado']);
+            ->get(['id', 'nombre', 'estado']));
     }
 
     private function normalizar(string $correo): string

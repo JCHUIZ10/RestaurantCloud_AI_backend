@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Public;
 use App\Domains\Auth\Services\SesionService;
 use App\Http\Controllers\Controller;
 use App\Support\ApiResponse;
+use App\Support\ContextoBd;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -55,8 +56,11 @@ class ActivacionCuentaController extends Controller
             );
         }
 
-        // Verificar en PostgreSQL el estado del usuario
-        $usuario = DB::table('usuario')->where('id', $datosInvitacion['usuario_id'])->first();
+        // Verificar en PostgreSQL el estado del usuario. Como sistema: la invitación llega sin sesión.
+        [$usuario, $empresa] = ContextoBd::comoSistema(fn (): array => [
+            DB::table('usuario')->where('id', $datosInvitacion['usuario_id'])->first(),
+            DB::table('empresa')->where('id', $datosInvitacion['empresa_id'] ?? null)->first(),
+        ]);
 
         if (! $usuario) {
             return ApiResponse::error(
@@ -73,9 +77,6 @@ class ActivacionCuentaController extends Controller
                 400,
             );
         }
-
-        // Obtener datos de la empresa
-        $empresa = DB::table('empresa')->where('id', $datosInvitacion['empresa_id'])->first();
 
         return ApiResponse::ok([
             'valido' => true,
@@ -133,8 +134,8 @@ class ActivacionCuentaController extends Controller
         $usuarioId = $datosInvitacion['usuario_id'];
         $empresaId = $datosInvitacion['empresa_id'];
 
-        // Actualización transaccional en PostgreSQL
-        $usuario = DB::transaction(function () use ($usuarioId, $validated) {
+        // Actualización transaccional en PostgreSQL, como sistema: la invitación llega sin sesión.
+        $usuario = ContextoBd::comoSistema(function () use ($usuarioId, $validated) {
             $u = DB::table('usuario')->where('id', $usuarioId)->lockForUpdate()->first();
 
             if (! $u) {

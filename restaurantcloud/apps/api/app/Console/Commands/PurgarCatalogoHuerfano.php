@@ -4,10 +4,10 @@ namespace App\Console\Commands;
 
 use App\Domains\Archivos\Services\TenantStorageService;
 use App\Models\Archivo;
+use App\Support\ContextoBd;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -25,7 +25,7 @@ class PurgarCatalogoHuerfano extends Command
     public function handle(TenantStorageService $almacenamiento): int
     {
         // Comando de plataforma: recorre todos los tenants, por lo que actúa como admin SaaS ante RLS.
-        DB::statement("SELECT set_config('app.current_user_role', 'admin_saas', false)");
+        ContextoBd::sistemaParaElProceso();
 
         $simular = (bool) $this->option('dry-run');
         $dias = max(1, (int) $this->option('dias'));
