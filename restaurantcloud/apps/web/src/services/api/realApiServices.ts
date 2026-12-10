@@ -2,7 +2,7 @@ import axios from 'axios';
 import { apiClient, apiGet, apiPost, apiPatch, apiPut, apiDelete } from './client';
 import { realPlanoService } from './planoService';
 import { extraerDigitosMovilPeru } from '@/shared/utils';
-import { limpiarSesionLocal } from '@/shared/utils/sesionLocal';
+import { guardarTokens, limpiarSesionLocal } from '@/shared/utils/sesionLocal';
 import type { CatalogoCartaPublicoDTO } from '@/types/carta';
 import type { ApiResponse } from '@/types/api';
 
@@ -226,15 +226,7 @@ export const realAuthService = {
           };
         }
 
-        if (res.datos.token) {
-          localStorage.setItem('auth_token', res.datos.token);
-          localStorage.setItem('usuario_rol', res.datos.usuario.rol);
-          localStorage.setItem('usuario_id', res.datos.usuario.id);
-          localStorage.setItem('usuario_nombre', res.datos.usuario.nombre);
-          if (res.datos.refresh_token) {
-            localStorage.setItem('refresh_token', res.datos.refresh_token);
-          }
-        }
+        if (res.datos.token) guardarTokens(res.datos.token, res.datos.refresh_token);
 
         return {
           exito: true,
@@ -269,47 +261,7 @@ export const realAuthService = {
   async seleccionarCuenta(payload: { usuario_id: string }, tempToken?: string): Promise<ApiResponse<any>> {
     const headers = tempToken ? { Authorization: `Bearer ${tempToken}` } : undefined;
     const res = await apiPost<any>('/auth/seleccionar-cuenta', payload, { headers });
-    if (res.exito && res.datos?.token) {
-      localStorage.setItem('auth_token', res.datos.token);
-      localStorage.setItem('usuario_rol', res.datos.usuario.rol);
-      localStorage.setItem('usuario_id', res.datos.usuario.id);
-      localStorage.setItem('usuario_nombre', res.datos.usuario.nombre);
-      if (res.datos.refresh_token) {
-        localStorage.setItem('refresh_token', res.datos.refresh_token);
-      }
-    }
-    return res;
-  },
-
-  async refreshToken(): Promise<ApiResponse<any>> {
-    const refreshToken = localStorage.getItem('refresh_token');
-    if (!refreshToken) {
-      return {
-        exito: false,
-        datos: null,
-        errores: [{ codigo: 'NO_REFRESH_TOKEN', mensaje: 'No hay token de renovación disponible.' }],
-      };
-    }
-    const res = await apiPost<any>('/auth/refresh', { refresh_token: refreshToken });
-    if (res.exito && res.datos?.token) {
-      localStorage.setItem('auth_token', res.datos.token);
-      if (res.datos.refresh_token) {
-        localStorage.setItem('refresh_token', res.datos.refresh_token);
-      }
-    }
-    return res;
-  },
-
-
-
-  async login(credenciales: LoginParams): Promise<ApiResponse<LoginResult>> {
-    const res = await apiPost<LoginResult>('/auth/login', credenciales);
-    if (res.exito && res.datos?.token) {
-      localStorage.setItem('auth_token', res.datos.token);
-      localStorage.setItem('usuario_rol', res.datos.usuario.rol);
-      localStorage.setItem('usuario_id', res.datos.usuario.id);
-      localStorage.setItem('usuario_nombre', res.datos.usuario.nombre);
-    }
+    if (res.exito && res.datos?.token) guardarTokens(res.datos.token, res.datos.refresh_token);
     return res;
   },
 

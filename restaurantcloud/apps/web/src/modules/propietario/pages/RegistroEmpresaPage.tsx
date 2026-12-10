@@ -15,6 +15,7 @@ import { Paso3VerificacionOtp } from '../components/registro/Paso3VerificacionOt
 import { Paso4PagoStripe, type StripeSetupRegistro } from '../components/registro/Paso4PagoStripe';
 import { Paso5RegistroExitoso } from '../components/registro/Paso5RegistroExitoso';
 import { useAuthStore } from '@/stores/authStore';
+import { guardarTokens } from '@/shared/utils/sesionLocal';
 import { homeDeRol } from '@/router/accesoPorRol';
 import { ROUTES } from '@/router/routes.constants';
 
@@ -335,9 +336,7 @@ export const RegistroEmpresaPage: React.FC = () => {
       return;
     }
 
-    if (resultadoCompletado.refresh_token) {
-      localStorage.setItem('refresh_token', resultadoCompletado.refresh_token);
-    }
+    guardarTokens(resultadoCompletado.token, resultadoCompletado.refresh_token);
     setUsuarioAuth(
       {
         id: resultadoCompletado.usuario.id,

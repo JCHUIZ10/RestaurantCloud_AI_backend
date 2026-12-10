@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { AuthState, UsuarioSesionDTO } from '@/types/auth';
-import { CLAVES_SESION, limpiarSesionLocal } from '@/shared/utils/sesionLocal';
+import { CLAVES_SESION, guardarTokens, limpiarSesionLocal, tokenDeSesion } from '@/shared/utils/sesionLocal';
 
 interface AuthStore extends AuthState {
   setUsuario: (usuario: UsuarioSesionDTO | null, token?: string) => void;
@@ -12,7 +12,7 @@ interface AuthStore extends AuthState {
 
 const getStoredUser = (): UsuarioSesionDTO | null => {
   try {
-    const raw = localStorage.getItem('auth_usuario');
+    const raw = localStorage.getItem(CLAVES_SESION.USUARIO);
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -21,24 +21,24 @@ const getStoredUser = (): UsuarioSesionDTO | null => {
 
 export const useAuthStore = create<AuthStore>((set) => ({
   usuario: getStoredUser(),
-  token: localStorage.getItem('auth_token'),
-  autenticado: !!localStorage.getItem('auth_token') && !!getStoredUser(),
+  token: tokenDeSesion(),
+  autenticado: !!tokenDeSesion() && !!getStoredUser(),
   cargando: false,
 
   setUsuario: (usuario, token) => {
     if (token) {
-      localStorage.setItem('auth_token', token);
+      guardarTokens(token);
     }
     if (usuario) {
-      localStorage.setItem('auth_usuario', JSON.stringify(usuario));
+      localStorage.setItem(CLAVES_SESION.USUARIO, JSON.stringify(usuario));
     } else {
-      localStorage.removeItem('auth_usuario');
+      localStorage.removeItem(CLAVES_SESION.USUARIO);
     }
     set({ usuario, token: token ?? null, autenticado: !!usuario });
   },
 
   actualizarToken: (token) => {
-    localStorage.setItem(CLAVES_SESION.TOKEN, token);
+    guardarTokens(token);
     set({ token });
   },
 

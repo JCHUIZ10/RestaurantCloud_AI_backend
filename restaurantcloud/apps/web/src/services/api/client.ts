@@ -1,7 +1,7 @@
 import axios, { type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios';
 import type { ApiResponse } from '@/types/api';
 import { registrarMarcaServidor } from '@/shared/utils/fechaServidor';
-import { CLAVES_SESION, sedeElegida } from '@/shared/utils/sesionLocal';
+import { CLAVES_SESION, rolGuardado, sedeElegida, tokenDeSesion } from '@/shared/utils/sesionLocal';
 import { useAuthStore } from '@/stores/authStore';
 import { ROUTES } from '@/router/routes.constants';
 
@@ -15,7 +15,7 @@ export const apiClient = axios.create({
 });
 
 apiClient.interceptors.request.use((config) => {
-  const token = localStorage.getItem('auth_token');
+  const token = tokenDeSesion();
   if (token && config.headers && !config.headers.Authorization) {
     config.headers.Authorization = `Bearer ${token}`;
   }
@@ -47,13 +47,8 @@ function redirigirSiEmpresaSuspendida(error: { response?: { status?: number; dat
     return;
   }
 
-  try {
-    const rol = JSON.parse(localStorage.getItem('auth_usuario') ?? 'null')?.rol;
-    if (rol === 'propietario' && !window.location.pathname.startsWith(RUTA_SUSCRIPCION)) {
-      window.location.assign(RUTA_SUSCRIPCION);
-    }
-  } catch {
-    // Sin datos de sesión legibles no hay a dónde redirigir
+  if (rolGuardado() === 'propietario' && !window.location.pathname.startsWith(RUTA_SUSCRIPCION)) {
+    window.location.assign(RUTA_SUSCRIPCION);
   }
 }
 
@@ -95,7 +90,7 @@ async function pedirRenovacion(): Promise<string> {
  * Cuando varias peticiones fallan a la vez solo actúa la primera, porque las demás ya no encuentran token.
  */
 function expirarSesion(): void {
-  if (!localStorage.getItem(CLAVES_SESION.TOKEN)) return;
+  if (!tokenDeSesion()) return;
   useAuthStore.getState().logout();
   if (!window.location.pathname.startsWith(ROUTES.LOGIN)) {
     window.location.assign(ROUTES.LOGIN);
@@ -135,7 +130,7 @@ apiClient.interceptors.response.use(
     redirigirSiEmpresaSuspendida(error);
 
     const original = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
-    const tokenActual = localStorage.getItem(CLAVES_SESION.TOKEN);
+    const tokenActual = tokenDeSesion();
     // Solo se intenta recuperar un 401 de quien tiene sesión, una vez por petición y fuera de las rutas de autenticación
     if (error.response?.status !== 401 || !original || original._retry || !tokenActual || esRutaSinRenovacion(original.url)) {
       return Promise.reject(error);

@@ -1,4 +1,5 @@
 import { apiClient } from './client';
+import { tokenDeSesion } from '@/shared/utils/sesionLocal';
 
 /**
  * JWT para los microservicios (ms-analítica y los que vengan), emitido por el núcleo.
@@ -29,7 +30,7 @@ export class SinSesionError extends Error {
 let guardado: JwtGuardado | null = null;
 let renovacion: { sesion: string; promesa: Promise<string> } | null = null;
 
-const sesionActual = (): string => localStorage.getItem('auth_token') ?? '';
+const sesionActual = (): string => tokenDeSesion() ?? '';
 
 /**
  * Cuándo vence el JWT según el reloj del dispositivo. Se mide contra la hora del servidor (`meta.timestamp`) para
