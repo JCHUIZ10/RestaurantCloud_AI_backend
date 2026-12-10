@@ -5,20 +5,16 @@ import { CLAVES_SESION, sedeElegida } from '@/shared/utils/sesionLocal';
 import { useAuthStore } from '@/stores/authStore';
 import { ROUTES } from '@/router/routes.constants';
 
+/**
+ * Cliente del núcleo. La sesión viaja solo en `Authorization: Bearer` (sin cookies). No se fija `Content-Type`:
+ * axios usa JSON para objetos y multipart con su boundary para `FormData`.
+ */
 export const apiClient = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api/v1',
-  headers: {
-    'Content-Type': 'application/json',
-    'Accept': 'application/json',
-  },
-  withCredentials: true,
+  headers: { Accept: 'application/json' },
 });
 
 apiClient.interceptors.request.use((config) => {
-  // Prevenir duplicación si la URL ya contiene el prefijo baseURL (/api/v1/)
-  if (config.url && config.url.startsWith('/api/v1/')) {
-    config.url = config.url.replace(/^\/api\/v1/, '');
-  }
   const token = localStorage.getItem('auth_token');
   if (token && config.headers && !config.headers.Authorization) {
     config.headers.Authorization = `Bearer ${token}`;

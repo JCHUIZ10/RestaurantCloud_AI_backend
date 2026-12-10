@@ -15,6 +15,8 @@ interface Respuesta {
 let autorizaciones: string[] = [];
 /** `X-Local-Id` con que salió cada petición */
 let sedesEnviadas: (string | null)[] = [];
+/** Última petición que llegó al adaptador */
+let ultima: InternalAxiosRequestConfig | null = null;
 let refreshes = 0;
 /** Lo que responde `/auth/refresh` en cada prueba */
 let respuestaRefresh: Respuesta;
@@ -35,6 +37,7 @@ beforeEach(() => {
   useAuthStore.setState({ usuario: null, token: null, autenticado: false });
   autorizaciones = [];
   sedesEnviadas = [];
+  ultima = null;
   refreshes = 0;
   respuestaRefresh = { status: 200, data: { exito: true, datos: { token: 'token-nuevo', refresh_token: 'refresh-1' } } };
   assign = vi.fn();
@@ -42,6 +45,7 @@ beforeEach(() => {
 
   // Sin red: el refresh responde `respuestaRefresh`; el resto acepta solo el token nuevo
   apiClient.defaults.adapter = async (config) => {
+    ultima = config;
     if (!config.url?.endsWith('/auth/refresh')) {
       autorizaciones.push(String(cabecera(config, 'Authorization')));
       sedesEnviadas.push((cabecera(config, 'X-Local-Id') as string | undefined) ?? null);
@@ -194,6 +198,36 @@ describe('apiClient: sede elegida (X-Local-Id)', () => {
     localStorage.setItem(CLAVES_SESION.LOCAL_ACTIVO, 'sede-1');
 
     expect(sedeElegida()).toBeNull();
+  });
+});
+
+describe('apiClient: configuración', () => {
+  beforeEach(() => {
+    localStorage.setItem(CLAVES_SESION.TOKEN, 'token-nuevo');
+  });
+
+  it('un objeto se envía como JSON', async () => {
+    await apiPost('/admin/a', { nombre: 'Lomo' });
+
+    expect(ultima?.headers.getContentType()).toMatch(/application\/json/);
+    expect(ultima?.data).toBe(JSON.stringify({ nombre: 'Lomo' }));
+  });
+
+  it('un FormData llega tal cual, sin convertirse a JSON', async () => {
+    const formulario = new FormData();
+    formulario.append('foto', new File(['x'], 'plato.jpg', { type: 'image/jpeg' }));
+
+    await apiPost('/admin/productos/p1/foto', formulario);
+
+    expect(ultima?.data).toBe(formulario);
+    expect(String(ultima?.headers.getContentType() ?? '')).not.toMatch(/application\/json/);
+  });
+
+  it('no envía cookies: la sesión va solo en Authorization', async () => {
+    await apiGet('/admin/a');
+
+    expect(ultima?.withCredentials).toBeFalsy();
+    expect(cabecera(ultima!, 'Authorization')).toBe('Bearer token-nuevo');
   });
 });
 

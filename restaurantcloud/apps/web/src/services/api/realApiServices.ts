@@ -951,10 +951,7 @@ export const realAdminService = {
     const formulario = new FormData();
     formulario.append('foto', foto);
     try {
-      // El cliente declara JSON por defecto: sin sobrescribirlo, axios convertiría el FormData a JSON.
-      return (await apiClient.post(`/admin/productos/${id}/foto`, formulario, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      })).data;
+      return (await apiClient.post(`/admin/productos/${id}/foto`, formulario)).data;
     } catch (error: any) {
       return error.response?.data ?? Promise.reject(error);
     }
