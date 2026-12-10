@@ -54,7 +54,7 @@ export const KdsHeader: React.FC<KdsHeaderProps> = ({
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
             <span className="font-serif font-black tracking-wider text-base sm:text-lg text-white">
-              RESTAURANTCLOUD <span className="text-aurea-copper">AI</span>
+              ÁUREA
             </span>
             <span className="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-slate-800 text-aurea-champagne border border-slate-700">
               PANTALLA DE COCINA

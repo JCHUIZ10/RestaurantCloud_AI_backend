@@ -124,7 +124,7 @@ export const ModalRegistrarEditarEmpleado: React.FC<ModalRegistrarEditarEmpleado
 
   const copiarCredenciales = () => {
     if (!empleadoCreado) return;
-    const texto = `Acceso RestaurantCloud AI:\nUsuario: ${empleadoCreado.correo}\nClave provisional: ${empleadoCreado.password_temporal}\nURL: https://app.restaurantcloud.pe/login`;
+    const texto = `Acceso ÁUREA:\nUsuario: ${empleadoCreado.correo}\nClave provisional: ${empleadoCreado.password_temporal}\nURL: https://app.restaurantcloud.pe/login`;
     navigator.clipboard.writeText(texto);
     setCopiado(true);
     setTimeout(() => setCopiado(false), 2000);
@@ -132,7 +132,7 @@ export const ModalRegistrarEditarEmpleado: React.FC<ModalRegistrarEditarEmpleado
 
   if (empleadoCreado) {
     const r = ROLES_PERSONAL[empleadoCreado.rol];
-    const mensajeWhatsApp = `¡Hola ${empleadoCreado.nombre}! Tus credenciales de acceso a RestaurantCloud AI son:\n📧 Usuario: ${empleadoCreado.correo}\n🔑 Clave provisional: ${empleadoCreado.password_temporal}\n🌐 Acceso: https://app.restaurantcloud.pe/login`;
+    const mensajeWhatsApp = `¡Hola ${empleadoCreado.nombre}! Tus credenciales de acceso a ÁUREA son:\n📧 Usuario: ${empleadoCreado.correo}\n🔑 Clave provisional: ${empleadoCreado.password_temporal}\n🌐 Acceso: https://app.restaurantcloud.pe/login`;
     const enlaceWhatsapp =
       empleadoCreado.enlace_whatsapp_link ||
       (empleadoCreado.telefono ? generarEnlaceWhatsApp(empleadoCreado.telefono, mensajeWhatsApp) : '');

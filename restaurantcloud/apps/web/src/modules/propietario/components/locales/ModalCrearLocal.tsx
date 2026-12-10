@@ -637,7 +637,7 @@ export const ModalCrearLocal: React.FC<ModalCrearLocalProps> = ({
                   Selecciona la plantilla culinaria base para inicializar tu sede.
                 </p>
                 <p className="text-aurea-navy/70 text-[11px]">
-                  RestaurantCloud aprovisionará automáticamente el Salón Principal (5x3 mesas),
+                  ÁUREA aprovisionará automáticamente el Salón Principal (5x3 mesas),
                   categorías de carta e insumos de inventario correspondientes.
                 </p>
               </div>

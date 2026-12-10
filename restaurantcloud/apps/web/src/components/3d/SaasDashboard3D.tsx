@@ -103,7 +103,7 @@ export const SaasDashboard3D: React.FC = () => {
             <div className="w-3 h-3 rounded-full bg-amber-500/80" />
             <div className="w-3 h-3 rounded-full bg-emerald-500/80" />
             <span className="ml-2 font-sans text-xs text-aurea-champagne font-medium tracking-wide">
-              RestaurantCloud AI • Sede Miraflores (Activa)
+              ÁUREA • Sede Miraflores (Activa)
             </span>
           </div>
 
@@ -309,7 +309,7 @@ export const SaasDashboard3D: React.FC = () => {
 
         {/* Pie del Dashboard con llamado a interactuar */}
         <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-white/50">
-          <span>Vista previa en vivo del motor RestaurantCloud AI</span>
+          <span>Vista previa en vivo del motor ÁUREA</span>
           <span className="flex items-center gap-1 text-aurea-copper">
             Probar funciones <ArrowUpRight className="w-3.5 h-3.5" />
           </span>

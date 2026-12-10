@@ -185,7 +185,7 @@ export const BetaCredentialsWidget: React.FC<BetaCredentialsWidgetProps> = ({ on
 
               {/* Pie del Drawer */}
               <div className="p-3 bg-white/60 border-t border-aurea-copper/20 text-center text-[11px] text-aurea-navy/60">
-                <span>RestaurantCloud AI • Plataforma Multi-Tenant Gastronómica</span>
+                <span>ÁUREA • Plataforma Multi-Tenant Gastronómica</span>
               </div>
             </motion.div>
           </div>

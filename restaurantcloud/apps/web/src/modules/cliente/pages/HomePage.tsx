@@ -85,7 +85,7 @@ export const HomePage: React.FC = () => {
     cargarPlanes();
   }, [cargarPlanes]);
 
-  const whatsappUrl = 'https://wa.me/51987654321?text=Hola,%20deseo%20asesoría%20sobre%20RestaurantCloud%20AI%20para%20mi%20restaurante';
+  const whatsappUrl = 'https://wa.me/51987654321?text=Hola,%20deseo%20asesoría%20sobre%20%C3%81UREA%20para%20mi%20restaurante';
 
   return (
     <div className="w-full overflow-x-clip">

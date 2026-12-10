@@ -42,7 +42,7 @@ export const Paso5RegistroExitoso: React.FC<Paso5RegistroExitosoProps> = ({
 
   const whatsappUrl = `https://wa.me/51930723537?text=Hola,%20acabo%20de%20activar%20mi%20empresa%20${encodeURIComponent(
     resultado.empresa.razon_social
-  )}%20(RUC:%20${resultado.empresa.ruc})%20en%20RestaurantCloud%20AI%20y%20requiero%20asistencia.`;
+  )}%20(RUC:%20${resultado.empresa.ruc})%20en%20%C3%81UREA%20y%20requiero%20asistencia.`;
 
   const proximoCobroFormateado = new Date(
     resultado.constancia.proximo_cobro

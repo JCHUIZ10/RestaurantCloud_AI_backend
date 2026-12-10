@@ -153,7 +153,7 @@ export const ActivarCuentaPage: React.FC = () => {
           <ShieldCheck className="w-8 h-8 text-aurea-navy" />
         </div>
         <h1 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-white">
-          RestaurantCloud <span className="text-aurea-copper">AI</span>
+          ÁUREA
         </h1>
         <p className="mt-1 text-xs sm:text-sm text-slate-400">
           {datosInvitacion?.usuario.rol === 'propietario'
@@ -261,7 +261,7 @@ export const ActivarCuentaPage: React.FC = () => {
                   Crea tu Contraseña Personal
                 </h2>
                 <p className="text-aurea-navy/70 text-[11px] leading-relaxed">
-                  Por seguridad, RestaurantCloud AI no almacena contraseñas provisionales. Define la clave con la que ingresarás al sistema.
+                  Por seguridad, ÁUREA no almacena contraseñas provisionales. Define la clave con la que ingresarás al sistema.
                 </p>
               </div>
 
@@ -398,7 +398,7 @@ export const ActivarCuentaPage: React.FC = () => {
 
               {/* Nota de Seguridad */}
               <p className="text-[10px] text-center text-aurea-navy/60 leading-relaxed">
-                Tus credenciales son personales e intransferibles conforme a la política de seguridad corporativa de RestaurantCloud AI.
+                Tus credenciales son personales e intransferibles conforme a la política de seguridad corporativa de ÁUREA.
               </p>
             </form>
           )}

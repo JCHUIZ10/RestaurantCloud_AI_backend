@@ -156,7 +156,7 @@ const CuerpoFormulario: React.FC<FormularioTarjetaStripeProps> = ({
         <Lock className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
         <p className="text-[11px] leading-relaxed">
           <span className="font-bold text-slate-900">Cifrado directo con Stripe. </span>
-          Los datos de tu tarjeta viajan de tu navegador a Stripe; RestaurantCloud nunca ve ni almacena el número ni el CVC.
+          Los datos de tu tarjeta viajan de tu navegador a Stripe; ÁUREA nunca ve ni almacena el número ni el CVC.
         </p>
       </div>
 

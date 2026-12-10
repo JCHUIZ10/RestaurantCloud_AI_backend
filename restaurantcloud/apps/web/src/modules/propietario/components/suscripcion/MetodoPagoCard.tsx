@@ -142,7 +142,7 @@ export const MetodoPagoCard: React.FC<MetodoPagoCardProps> = ({
       <p className="pt-4 border-t border-slate-100 text-[11px] text-slate-500 flex items-center justify-center gap-1.5 text-center leading-tight">
         <Lock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
         <span>
-          Tokenizado con <strong>Stripe (PCI-DSS Nivel 1)</strong>. RestaurantCloud nunca almacena tu número de tarjeta ni CVC.
+          Tokenizado con <strong>Stripe (PCI-DSS Nivel 1)</strong>. ÁUREA nunca almacena tu número de tarjeta ni CVC.
         </span>
       </p>
     </article>

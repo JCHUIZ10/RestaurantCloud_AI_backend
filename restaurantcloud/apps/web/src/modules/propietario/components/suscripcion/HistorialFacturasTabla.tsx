@@ -115,7 +115,7 @@ export const HistorialFacturasTabla: React.FC<HistorialFacturasTablaProps> = ({
                   {formatearFecha(fac.fecha)}
                 </td>
                 <td className="py-3.5 px-4 font-medium text-slate-800">
-                  {fac.descripcion || 'Suscripción RestaurantCloud Pro'}
+                  {fac.descripcion || 'Suscripción ÁUREA Pro'}
                 </td>
                 <td className="py-3.5 px-4 font-sans font-bold text-aurea-navy">
                   S/ {fac.monto.toFixed(2)}
@@ -162,7 +162,7 @@ export const HistorialFacturasTabla: React.FC<HistorialFacturasTablaProps> = ({
 
             <div>
               <p className="text-xs font-medium text-slate-800">
-                {fac.descripcion || 'Suscripción RestaurantCloud Pro'}
+                {fac.descripcion || 'Suscripción ÁUREA Pro'}
               </p>
               <div className="flex items-center justify-between mt-1 text-xs text-slate-500">
                 <span>{formatearFecha(fac.fecha)}</span>

@@ -133,7 +133,7 @@ export const PublicLayout: React.FC = () => {
               <h4 className="font-serif text-lg text-aurea-champagne">Atención a Restaurantes</h4>
               <div className="space-y-3 text-sm text-aurea-ivory/80 font-sans">
                 <a
-                  href="https://wa.me/51987654321?text=Hola,%20deseo%20información%20sobre%20RestaurantCloud%20AI%20para%20mi%20restaurante"
+                  href="https://wa.me/51987654321?text=Hola,%20deseo%20información%20sobre%20%C3%81UREA%20para%20mi%20restaurante"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/30 transition-colors w-full"

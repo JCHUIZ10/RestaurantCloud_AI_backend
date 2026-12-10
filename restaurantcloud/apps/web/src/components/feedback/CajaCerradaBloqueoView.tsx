@@ -58,7 +58,7 @@ export const CajaCerradaBloqueoView: React.FC<CajaCerradaBloqueoViewProps> = ({
           </div>
           <div className="flex flex-col text-left">
             <span className="text-white font-semibold text-sm tracking-wide">
-              {usuario?.empresa?.nombre || (usuario as any)?.empresa_id ? 'Áurea Restaurante' : 'RestaurantCloud'}
+              {usuario?.empresa?.nombre || (usuario as any)?.empresa_id ? 'Áurea Restaurante' : 'ÁUREA'}
             </span>
             <span className="inline-flex items-center gap-1.5 text-xs text-slate-400 font-mono">
               <Store className="w-3 h-3 text-amber-400" />

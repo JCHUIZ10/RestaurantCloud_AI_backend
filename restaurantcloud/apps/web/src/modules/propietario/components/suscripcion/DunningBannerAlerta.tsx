@@ -39,7 +39,7 @@ export const DunningBannerAlerta: React.FC<DunningBannerAlertaProps> = ({
           </div>
           <div>
             <h2 className="font-sans font-bold text-base sm:text-lg text-red-900">
-              Cuenta suspendida por RestaurantCloud
+              Cuenta suspendida por ÁUREA
             </h2>
             <p className="text-xs sm:text-sm text-red-800 mt-1 max-w-2xl leading-relaxed">
               Esta suspensión no corresponde a un cobro pendiente, por lo que pagar no la levanta. Contacta a soporte para

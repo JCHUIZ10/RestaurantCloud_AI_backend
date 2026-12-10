@@ -20,7 +20,7 @@ export const SedeCustomerLayout: React.FC = () => {
                 {slug ? slug.replace(/-/g, ' ') : 'Restaurante'}
               </span>
               <span className="text-[10px] text-aurea-copper font-medium tracking-tight">
-                Carta Digital • RestaurantCloud AI
+                Carta Digital • ÁUREA
               </span>
             </div>
           </div>
@@ -58,7 +58,7 @@ export const SedeCustomerLayout: React.FC = () => {
         <p>Precios expresados en Soles (PEN S/) con IGV incluido.</p>
         <div className="flex items-center justify-center gap-2 pt-1">
           <Link to={ROUTES.HOME} className="text-[11px] text-aurea-copper underline hover:text-aurea-navy flex items-center gap-1">
-            <ArrowLeft className="w-3 h-3" /> Conoce RestaurantCloud AI
+            <ArrowLeft className="w-3 h-3" /> Conoce ÁUREA
           </Link>
         </div>
       </footer>

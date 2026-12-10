@@ -43,7 +43,7 @@ export const ModalResetPassword: React.FC<ModalResetPasswordProps> = ({
 
   const copiarClave = () => {
     if (!clave) return;
-    const texto = `Hola ${clave.nombre}, tu nueva contraseña provisional en RestaurantCloud AI es: ${clave.password_temporal}\nAcceso: https://app.restaurantcloud.pe/login`;
+    const texto = `Hola ${clave.nombre}, tu nueva contraseña provisional en ÁUREA es: ${clave.password_temporal}\nAcceso: https://app.restaurantcloud.pe/login`;
     navigator.clipboard.writeText(texto);
     setCopiado(true);
     setTimeout(() => setCopiado(false), 2000);

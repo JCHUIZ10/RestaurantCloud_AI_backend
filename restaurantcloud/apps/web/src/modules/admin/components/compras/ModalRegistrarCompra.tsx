@@ -620,7 +620,7 @@ export const ModalRegistrarCompra: React.FC<ModalRegistrarCompraProps> = ({
                       <a
                         href={generarEnlaceWhatsApp(
                           proveedorSeleccionado.telefono,
-                          'Hola, nos comunicamos desde RestaurantCloud sobre la orden de compra.'
+                          'Hola, nos comunicamos desde ÁUREA sobre la orden de compra.'
                         )}
                         target="_blank"
                         rel="noopener noreferrer"

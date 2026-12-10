@@ -80,7 +80,7 @@ export const ModalCopiarInvitacion: React.FC<ModalCopiarInvitacionProps> = ({
 
   const handleCompartirWhatsapp = () => {
     if (!urlActivacion) return;
-    const texto = `Hola ${admin.nombre}, has sido invitado como Administrador de Local en RestaurantCloud AI. Activa tu cuenta personal aquí (enlace seguro válido por 24 horas): ${urlActivacion}`;
+    const texto = `Hola ${admin.nombre}, has sido invitado como Administrador de Local en ÁUREA. Activa tu cuenta personal aquí (enlace seguro válido por 24 horas): ${urlActivacion}`;
     if (admin.telefono) {
       window.open(generarEnlaceWhatsApp(admin.telefono, texto), '_blank');
     } else {

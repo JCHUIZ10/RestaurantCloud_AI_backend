@@ -56,7 +56,7 @@ export const Paso5TenantActivado: React.FC<Paso5TenantActivadoProps> = ({
 
   const handleCompartirWhatsapp = () => {
     if (!urlActivacion) return;
-    const texto = `Hola ${formData.propietario_nombre}, se ha completado el alta de ${formData.razon_social} en RestaurantCloud AI. Activa tu cuenta personal y define tu contraseña segura aquí (enlace válido por 72 horas): ${urlActivacion}`;
+    const texto = `Hola ${formData.propietario_nombre}, se ha completado el alta de ${formData.razon_social} en ÁUREA. Activa tu cuenta personal y define tu contraseña segura aquí (enlace válido por 72 horas): ${urlActivacion}`;
     if (formData.propietario_telefono) {
       window.open(generarEnlaceWhatsApp(formData.propietario_telefono, texto), '_blank');
     } else {
@@ -72,7 +72,7 @@ export const Paso5TenantActivado: React.FC<Paso5TenantActivadoProps> = ({
   const handleDescargarConstancia = () => {
     const texto = `
 ================================================================================
-RESTAURANTCLOUD AI — CONSTANCIA OFICIAL DE ACTIVACIÓN CORPORATIVA B2B
+ÁUREA — CONSTANCIA OFICIAL DE ACTIVACIÓN CORPORATIVA B2B
 ================================================================================
 Fecha de Emisión: ${new Date().toLocaleString('es-PE')}
 ID Empresa:       ${resultado.empresa_id}
@@ -114,7 +114,7 @@ Estado Contable:  EXITOSO (Conforme por tesorería)
 Observaciones:    ${formData.nota_administrativa}
 
 ================================================================================
-RestaurantCloud AI — Plataforma SaaS Multitenant Gastronómica
+ÁUREA — Plataforma SaaS Multitenant Gastronómica
 ================================================================================
 `;
     const blob = new Blob([texto], { type: 'text/plain;charset=utf-8' });

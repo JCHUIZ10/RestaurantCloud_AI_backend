@@ -123,7 +123,7 @@ export const DemoComprobantesWidget: React.FC<DemoComprobantesWidgetProps> = ({
 
               {/* Footer */}
               <div className="p-3 bg-white/50 border-t border-aurea-copper/15 text-center text-[10px] text-aurea-navy/60 font-sans">
-                Cumplimiento UBL 2.1 SUNAT • RestaurantCloud AI
+                Cumplimiento UBL 2.1 SUNAT • ÁUREA
               </div>
             </motion.div>
           </div>
