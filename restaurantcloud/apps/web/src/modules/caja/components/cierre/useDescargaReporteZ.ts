@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { apiClient } from '@/services/api/client';
+import { apiDescargarPdf } from '@/services/api/client';
 import type { ReporteZDTO } from '@/types/caja';
 
 interface DescargaReporteZ {
@@ -45,15 +45,7 @@ export const useDescargaReporteZ = (reporte: ReporteZDTO | null, rutaPdf?: strin
         return;
       }
 
-      const response = await apiClient.get(endpoint, { responseType: 'blob' });
-      const blobUrl = window.URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }));
-      const link = document.createElement('a');
-      link.href = blobUrl;
-      link.download = `reporte-z-turno-${String(reporte.turno_correlativo).padStart(3, '0')}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(blobUrl);
+      await apiDescargarPdf(endpoint, `reporte-z-turno-${String(reporte.turno_correlativo).padStart(3, '0')}.pdf`);
 
       setDescargadoExito(true);
       avisoTimerRef.current = setTimeout(() => setDescargadoExito(false), 3000);

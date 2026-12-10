@@ -37,6 +37,12 @@ export function registrarMarcaServidor(marcaIso: string, ahoraMs: number = Date.
   ultimaMarca = { instanteMs, desfaseMin, recibidaMs: ahoraMs };
 }
 
+/** Registra la marca (`meta.timestamp`) de una respuesta de la API, sea de éxito o de error. */
+export function registrarMarcaDeRespuesta(cuerpo: unknown): void {
+  const marca = (cuerpo as { meta?: { timestamp?: unknown } } | null | undefined)?.meta?.timestamp;
+  if (typeof marca === 'string') registrarMarcaServidor(marca);
+}
+
 /** Olvida la marca guardada (para pruebas). */
 export function reiniciarMarcaServidor(): void {
   ultimaMarca = null;

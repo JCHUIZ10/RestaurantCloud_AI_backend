@@ -1,6 +1,7 @@
 import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { apiClient, apiGet, apiPost } from './client';
+import { apiClient, apiGet, apiPost, ocultarDatosSensibles } from './client';
+import { hoyServidorStr, reiniciarMarcaServidor } from '@/shared/utils/fechaServidor';
 import { useAuthStore } from '@/stores/authStore';
 import { CLAVES_SESION, sedeElegida } from '@/shared/utils/sesionLocal';
 
@@ -228,6 +229,37 @@ describe('apiClient: configuración', () => {
 
     expect(ultima?.withCredentials).toBeFalsy();
     expect(cabecera(ultima!, 'Authorization')).toBe('Bearer token-nuevo');
+  });
+});
+
+describe('apiClient: marca del servidor y log', () => {
+  it('registra la fecha del servidor también cuando la respuesta es un error', async () => {
+    reiniciarMarcaServidor();
+    apiClient.defaults.adapter = async (config) => {
+      const respuesta = { status: 422, data: { exito: false, meta: { timestamp: '2030-01-15T23:30:00-05:00' } }, headers: {}, statusText: '', config } as AxiosResponse;
+      throw new AxiosError('falló', 'ERR_BAD_REQUEST', config, null, respuesta);
+    };
+    await expect(apiGet('/propietario/a')).rejects.toBeDefined();
+
+    expect(hoyServidorStr(Date.now())).toBe('2030-01-15');
+    reiniciarMarcaServidor();
+  });
+
+  it('el log de desarrollo oculta contraseñas, tokens y códigos', () => {
+    const cuerpo = {
+      correo: 'ana@x.pe',
+      password: 'secreta',
+      datos: { token: 't', refresh_token: 'r', usuario: { nombre: 'Ana' } },
+      pasos: [{ codigo_otp: '123456' }],
+    };
+
+    expect(ocultarDatosSensibles(cuerpo)).toEqual({
+      correo: 'ana@x.pe',
+      password: '***',
+      datos: { token: '***', refresh_token: '***', usuario: { nombre: 'Ana' } },
+      pasos: [{ codigo_otp: '***' }],
+    });
+    expect(cuerpo.password).toBe('secreta');
   });
 });
 

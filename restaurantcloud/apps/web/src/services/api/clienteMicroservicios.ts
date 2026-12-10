@@ -1,6 +1,6 @@
-import axios, { type AxiosRequestConfig } from 'axios';
+import axios, { type AxiosError, type AxiosRequestConfig } from 'axios';
 import type { ApiResponse } from '@/types/api';
-import { registrarMarcaServidor } from '@/shared/utils/fechaServidor';
+import { registrarMarcaDeRespuesta } from '@/shared/utils/fechaServidor';
 import { obtenerJwt } from './jwtServicios';
 import { sedeElegida } from '@/shared/utils/sesionLocal';
 
@@ -25,11 +25,11 @@ clienteMicroservicios.interceptors.request.use(async (config) => {
 
 clienteMicroservicios.interceptors.response.use(
   (respuesta) => {
-    const marca = respuesta.data?.meta?.timestamp;
-    if (typeof marca === 'string') registrarMarcaServidor(marca);
+    registrarMarcaDeRespuesta(respuesta.data);
     return respuesta;
   },
-  async (error) => {
+  async (error: AxiosError) => {
+    registrarMarcaDeRespuesta(error.response?.data);
     const original = error.config;
     // Un 401 con un JWT que debía estar vigente: se pide uno nuevo y se reintenta una sola vez
     if (error.response?.status === 401 && original && !original._reintentado) {
