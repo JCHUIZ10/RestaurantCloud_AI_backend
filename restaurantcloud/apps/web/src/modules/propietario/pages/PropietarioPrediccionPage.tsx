@@ -6,6 +6,7 @@ import { ROUTES } from '@/router/routes.constants';
 import { prediccionService } from '@/services/serviceAdapter';
 import { mensajeDeErrorApi } from '@/shared/utils/errorApi';
 import { useAuthStore } from '@/stores/authStore';
+import { guardarSedeElegida } from '@/shared/utils/sesionLocal';
 import { cn } from '@/shared/utils';
 import type { PrediccionPropietarioDTO, SedePrediccionDTO } from '@/types/prediccion';
 import { SinPlanPrediccion, fechaLocal } from '@/modules/admin/components/prediccion';
@@ -77,8 +78,7 @@ export const PropietarioPrediccionPage: React.FC = () => {
   /** Entra a la sede (como al administrarla) y abre su semana. */
   const verSede = (sede: SedePrediccionDTO) => {
     if (usuario) setUsuario({ ...usuario, local: { id: sede.local_id, nombre: sede.nombre } });
-    localStorage.setItem('active_local_id', sede.local_id);
-    localStorage.setItem('active_local_nombre', sede.nombre);
+    guardarSedeElegida(sede.local_id);
     navigate(ROUTES.ADMIN_PLANIFICAR_SEMANA);
   };
 

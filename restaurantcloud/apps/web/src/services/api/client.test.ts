@@ -2,7 +2,7 @@ import { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiClient, apiGet, apiPost } from './client';
 import { useAuthStore } from '@/stores/authStore';
-import { CLAVES_SESION } from '@/shared/utils/sesionLocal';
+import { CLAVES_SESION, sedeElegida } from '@/shared/utils/sesionLocal';
 
 const usuario = { id: 'u1', nombre: 'Ana', rol: 'propietario' };
 
@@ -13,6 +13,8 @@ interface Respuesta {
 
 /** `Authorization` con que salió cada petición (axios reutiliza el config al reintentar, por eso se copia) */
 let autorizaciones: string[] = [];
+/** `X-Local-Id` con que salió cada petición */
+let sedesEnviadas: (string | null)[] = [];
 let refreshes = 0;
 /** Lo que responde `/auth/refresh` en cada prueba */
 let respuestaRefresh: Respuesta;
@@ -32,6 +34,7 @@ beforeEach(() => {
   localStorage.clear();
   useAuthStore.setState({ usuario: null, token: null, autenticado: false });
   autorizaciones = [];
+  sedesEnviadas = [];
   refreshes = 0;
   respuestaRefresh = { status: 200, data: { exito: true, datos: { token: 'token-nuevo', refresh_token: 'refresh-1' } } };
   assign = vi.fn();
@@ -39,7 +42,10 @@ beforeEach(() => {
 
   // Sin red: el refresh responde `respuestaRefresh`; el resto acepta solo el token nuevo
   apiClient.defaults.adapter = async (config) => {
-    if (!config.url?.endsWith('/auth/refresh')) autorizaciones.push(String(cabecera(config, 'Authorization')));
+    if (!config.url?.endsWith('/auth/refresh')) {
+      autorizaciones.push(String(cabecera(config, 'Authorization')));
+      sedesEnviadas.push((cabecera(config, 'X-Local-Id') as string | undefined) ?? null);
+    }
     let siguiente: Respuesta;
     if (config.url?.endsWith('/auth/refresh')) {
       refreshes += 1;
@@ -148,6 +154,46 @@ describe('apiClient: renovación de sesión', () => {
 
     expect(refreshes).toBe(0);
     expect(assign).not.toHaveBeenCalled();
+  });
+});
+
+describe('apiClient: sede elegida (X-Local-Id)', () => {
+  /** Sesión con un token que el adaptador acepta, para que la petición no pase por la renovación */
+  function sesionVigente(rol: string): void {
+    localStorage.setItem(CLAVES_SESION.TOKEN, 'token-nuevo');
+    localStorage.setItem(CLAVES_SESION.USUARIO, JSON.stringify({ ...usuario, rol }));
+    localStorage.setItem(CLAVES_SESION.LOCAL_ACTIVO, 'sede-1');
+  }
+
+  it('el propietario manda la sede que eligió', async () => {
+    sesionVigente('propietario');
+
+    await apiGet('/propietario/a');
+
+    expect(sedesEnviadas).toEqual(['sede-1']);
+  });
+
+  it('quien tiene sede fija no manda la sede que quedó guardada de otra cuenta', async () => {
+    sesionVigente('admin_local');
+
+    await apiGet('/admin/a');
+
+    expect(sedesEnviadas).toEqual([null]);
+  });
+
+  it('un X-Local-Id explícito de la petición manda sobre la sede guardada', async () => {
+    sesionVigente('propietario');
+
+    await apiPost('/admin/pronosticos', {}, { headers: { 'X-Local-Id': 'sede-2' } });
+
+    expect(sedesEnviadas).toEqual(['sede-2']);
+  });
+
+  it('con los datos de sesión ilegibles no se manda sede', () => {
+    localStorage.setItem(CLAVES_SESION.USUARIO, '{no es json');
+    localStorage.setItem(CLAVES_SESION.LOCAL_ACTIVO, 'sede-1');
+
+    expect(sedeElegida()).toBeNull();
   });
 });
 

@@ -12,6 +12,25 @@ export const CLAVES_SESION = {
   USUARIO_NOMBRE: 'usuario_nombre',
 } as const;
 
+/**
+ * Sede que se manda en `X-Local-Id`, la misma para el núcleo y los microservicios. Solo el propietario elige sede:
+ * quien tiene una fija ya la lleva en su sesión, y si pidiera otra los microservicios responderían 403.
+ * Una sede que quedó guardada de otra cuenta no se envía.
+ */
+export function sedeElegida(): string | null {
+  try {
+    const rol = JSON.parse(localStorage.getItem(CLAVES_SESION.USUARIO) ?? 'null')?.rol;
+    return rol === 'propietario' ? localStorage.getItem(CLAVES_SESION.LOCAL_ACTIVO) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** El propietario entra a una sede: desde aquí todas las peticiones la llevan en `X-Local-Id`. */
+export function guardarSedeElegida(localId: string): void {
+  localStorage.setItem(CLAVES_SESION.LOCAL_ACTIVO, localId);
+}
+
 /** Borra todo rastro de la sesión: lo usan el cierre manual y la expiración de la sesión. */
 export function limpiarSesionLocal(): void {
   Object.values(CLAVES_SESION).forEach((clave) => localStorage.removeItem(clave));

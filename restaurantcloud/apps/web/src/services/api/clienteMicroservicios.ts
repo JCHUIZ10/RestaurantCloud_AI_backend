@@ -2,6 +2,7 @@ import axios, { type AxiosRequestConfig } from 'axios';
 import type { ApiResponse } from '@/types/api';
 import { registrarMarcaServidor } from '@/shared/utils/fechaServidor';
 import { obtenerJwt } from './jwtServicios';
+import { sedeElegida } from '@/shared/utils/sesionLocal';
 
 /**
  * Cliente de los microservicios. Todo pasa por Kong (`/api/v1/analitica/...`), que valida el JWT; cada servicio lo
@@ -14,20 +15,10 @@ export const clienteMicroservicios = axios.create({
   timeout: 20_000,
 });
 
-/** Solo el propietario elige sede con `X-Local-Id`; quien tiene una sede fija ya la lleva en su JWT. */
-export function localElegido(): string | null {
-  try {
-    const rol = JSON.parse(localStorage.getItem('auth_usuario') ?? 'null')?.rol;
-    return rol === 'propietario' ? localStorage.getItem('active_local_id') : null;
-  } catch {
-    return null;
-  }
-}
-
 clienteMicroservicios.interceptors.request.use(async (config) => {
   const jwt = await obtenerJwt();
   config.headers.Authorization = `Bearer ${jwt}`;
-  const local = localElegido();
+  const local = sedeElegida();
   if (local && !config.headers['X-Local-Id']) config.headers['X-Local-Id'] = local;
   return config;
 });

@@ -1,7 +1,7 @@
 import axios, { type AxiosRequestConfig, type InternalAxiosRequestConfig } from 'axios';
 import type { ApiResponse } from '@/types/api';
 import { registrarMarcaServidor } from '@/shared/utils/fechaServidor';
-import { CLAVES_SESION } from '@/shared/utils/sesionLocal';
+import { CLAVES_SESION, sedeElegida } from '@/shared/utils/sesionLocal';
 import { useAuthStore } from '@/stores/authStore';
 import { ROUTES } from '@/router/routes.constants';
 
@@ -23,9 +23,10 @@ apiClient.interceptors.request.use((config) => {
   if (token && config.headers && !config.headers.Authorization) {
     config.headers.Authorization = `Bearer ${token}`;
   }
-  const activeLocalId = localStorage.getItem('active_local_id');
-  if (activeLocalId && config.headers && !config.headers['X-Local-Id']) {
-    config.headers['X-Local-Id'] = activeLocalId;
+  // Un X-Local-Id explícito de la petición manda sobre la sede guardada
+  const sede = sedeElegida();
+  if (sede && config.headers && !config.headers['X-Local-Id']) {
+    config.headers['X-Local-Id'] = sede;
   }
 
   // Log en desarrollo

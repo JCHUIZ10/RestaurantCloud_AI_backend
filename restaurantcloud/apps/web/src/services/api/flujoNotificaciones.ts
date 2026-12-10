@@ -1,5 +1,6 @@
 import type { AvisoDTO, EstadoCanal } from '@/types/notificaciones';
-import { clienteMicroservicios, localElegido } from './clienteMicroservicios';
+import { clienteMicroservicios } from './clienteMicroservicios';
+import { sedeElegida } from '@/shared/utils/sesionLocal';
 import { obtenerJwt, SinSesionError } from './jwtServicios';
 
 /**
@@ -82,7 +83,7 @@ export function abrirFlujoNotificaciones(opciones: OpcionesFlujo): { cerrar: () 
   const esperaDe = opciones.esperaMs ?? esperaPorDefecto;
   const pedirFetch = opciones.fetchFn ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
   const pedirJwt = opciones.jwt ?? obtenerJwt;
-  const sede = opciones.local ?? localElegido;
+  const sede = opciones.local ?? sedeElegida;
 
   const control = new AbortController();
   let respaldo: ReturnType<typeof setInterval> | null = null;

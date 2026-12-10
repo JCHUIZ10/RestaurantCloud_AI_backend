@@ -12,6 +12,7 @@ import { ModalCrearLocal } from '../components/locales/ModalCrearLocal';
 import { ModalEditarLocal } from '../components/locales/ModalEditarLocal';
 import { ModalDesactivarLocal } from '../components/locales/ModalDesactivarLocal';
 import { useAuthStore } from '@/stores/authStore';
+import { guardarSedeElegida } from '@/shared/utils/sesionLocal';
 import {
   Building2,
   CheckCircle2,
@@ -107,8 +108,7 @@ export const PropietarioLocalesPage: React.FC = () => {
     }
 
     // 2. Persistir local activo en almacenamiento local para terminales
-    localStorage.setItem('active_local_id', local.id);
-    localStorage.setItem('active_local_nombre', local.nombre);
+    guardarSedeElegida(local.id);
 
     // 3. Notificar y redirigir
     mostrarToast(
