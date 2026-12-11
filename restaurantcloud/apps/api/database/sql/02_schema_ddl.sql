@@ -629,7 +629,8 @@ CREATE TABLE IF NOT EXISTS caja (
     observacion_resolucion TEXT,
     estado VARCHAR(20) NOT NULL DEFAULT 'abierta' CHECK (estado IN ('abierta', 'cerrada')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CONSTRAINT uq_caja_id_local UNIQUE (id, local_id) -- Referenciada por comprobante (caja_id, local_id)
 );
 
 -- 6.3 Control Monótono de Series y Correlativos Oficiales (CU-CAJA-03, CU-CAJA-04)
@@ -683,7 +684,9 @@ CREATE TABLE IF NOT EXISTS comprobante (
     subcuenta_id UUID REFERENCES pedido_subcuenta(id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    CONSTRAINT uq_comprobante_local_serie_correlativo UNIQUE (local_id, serie, correlativo)
+    CONSTRAINT uq_comprobante_local_serie_correlativo UNIQUE (local_id, serie, correlativo),
+    -- El local del comprobante es el de su caja: de él depende la política RLS
+    CONSTRAINT fk_comprobante_caja_local FOREIGN KEY (caja_id, local_id) REFERENCES caja(id, local_id) ON DELETE RESTRICT
 );
 
 CREATE OR REPLACE FUNCTION trg_fn_comprobante_asignar_local()

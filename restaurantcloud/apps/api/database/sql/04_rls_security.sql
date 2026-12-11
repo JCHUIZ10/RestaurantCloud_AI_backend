@@ -197,7 +197,7 @@ DROP POLICY IF EXISTS p_comprobante_tenant ON comprobante;
 CREATE POLICY p_comprobante_tenant ON comprobante
     FOR ALL
     USING (
-        fn_pertenece_tenant((SELECT local_id FROM caja WHERE id = comprobante.caja_id))
+        fn_pertenece_tenant(local_id)
         OR (current_setting('app.public_access', true) = 'true' AND token_qr = NULLIF(current_setting('app.public_token_qr', true), '')::UUID)
     );
 

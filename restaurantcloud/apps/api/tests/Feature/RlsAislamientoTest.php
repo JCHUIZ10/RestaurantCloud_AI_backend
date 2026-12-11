@@ -298,6 +298,34 @@ class RlsAislamientoTest extends TestCase
             ->assertHeader('Content-Type', 'application/pdf');
     }
 
+    public function test_los_comprobantes_de_otra_sede_no_se_ven_ni_se_modifican(): void
+    {
+        $propio = $this->filaComprobante(self::LOCAL, $this->crearCaja(self::LOCAL));
+        $ajeno = $this->filaComprobante($this->ajena['local'], $this->crearCaja($this->ajena['local']));
+        DB::table('comprobante')->insert([$propio, $ajeno]);
+        $this->comoRolApp();
+
+        foreach ([['app.current_local_id' => self::LOCAL], ['app.current_empresa_id' => self::EMPRESA]] as $valores) {
+            $this->limpiarContexto();
+            $this->contexto($valores);
+
+            $visibles = DB::table('comprobante')->whereIn('id', [$propio['id'], $ajeno['id']])->pluck('id')->all();
+            $this->assertSame([$propio['id']], $visibles);
+            $this->assertSame(0, DB::table('comprobante')->where('id', $ajeno['id'])->update(['impreso' => true]));
+        }
+    }
+
+    public function test_un_comprobante_no_puede_colgar_de_la_caja_de_otra_sede(): void
+    {
+        $cajaAjena = $this->crearCaja($this->ajena['local']);
+        $this->comoRolApp();
+        $this->contexto(['app.current_local_id' => self::LOCAL]);
+
+        // Con la sede propia lo detiene la clave foránea; sin sede, el trigger no ve la caja ajena y RLS rechaza la fila.
+        $this->assertInsercionRechazada($this->filaComprobante(self::LOCAL, $cajaAjena), '23503');
+        $this->assertInsercionRechazada($this->filaComprobante(null, $cajaAjena), '42501');
+    }
+
     public function test_los_comandos_de_plataforma_ven_todas_las_empresas(): void
     {
         $this->comoRolApp();
@@ -311,6 +339,53 @@ class RlsAislamientoTest extends TestCase
 
         $this->limpiarContexto();
         $this->assertSame(0, Artisan::call('archivos:purgar-catalogo-huerfano', ['--dry-run' => true]));
+    }
+
+    /** @param  array<string, mixed>  $fila */
+    private function assertInsercionRechazada(array $fila, string $sqlState): void
+    {
+        try {
+            // En un savepoint, para que el rechazo no aborte la transacción de la prueba.
+            DB::transaction(fn () => DB::table('comprobante')->insert($fila));
+            $this->fail('La base debió rechazar el comprobante.');
+        } catch (QueryException $error) {
+            $this->assertSame($sqlState, (string) $error->getCode());
+        }
+    }
+
+    private function crearCaja(string $localId): string
+    {
+        $id = (string) Str::uuid();
+        DB::table('caja')->insert([
+            'id' => $id,
+            'local_id' => $localId,
+            'cajero_id' => self::CAJERO,
+            'monto_apertura' => 100,
+            'estado' => 'cerrada',
+            'fecha_apertura' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $id;
+    }
+
+    /** @return array<string, mixed> */
+    private function filaComprobante(?string $localId, string $cajaId): array
+    {
+        return [
+            'id' => (string) Str::uuid(),
+            'caja_id' => $cajaId,
+            'local_id' => $localId,
+            'tipo' => 'boleta',
+            'serie' => 'R001',
+            'correlativo' => random_int(1, 999999),
+            'nombre_cliente' => 'CLIENTE DE PRUEBA',
+            'medio_pago' => 'efectivo',
+            'total' => 10,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
     }
 
     private function comoRolApp(): void
