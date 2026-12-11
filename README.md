@@ -173,10 +173,11 @@ docker compose up -d --build
 ```
 
 #### ¿Qué contenedores se crean y levantan automáticamente?
-- **`restaurantcloudIA_db` (PostgreSQL 16)**: Corre en el puerto `5432`. Arranca con la base vacía: la estructura (DDL, políticas RLS, planes comerciales y catálogo UBIGEO) la crean las **migraciones de Laravel**, que la API aplica sola al iniciar. La sede demo **"Áurea"** (productos, mesas, inventario y usuarios) se carga con `php artisan db:seed` en el Paso 4.
+- **`restaurantcloudIA_db` (PostgreSQL 16)**: Corre en el puerto `5432`. Arranca con la base vacía: la estructura (DDL, políticas RLS, planes comerciales y catálogo UBIGEO) la crean las **migraciones de Laravel**, que el servicio `migraciones` aplica solo antes de que inicie la API. La sede demo **"Áurea"** (productos, mesas, inventario y usuarios) se carga con `php artisan db:seed` en el Paso 4.
 - **`restaurantcloudIA_redis` (Redis 7)**: Corre en el puerto `6379` para caché de alta velocidad, sesiones y colas.
 - **`restaurantcloudIA_minio` & `restaurantcloudIA_minio_init`**: Corre en los puertos `9000` (API S3) y `9001` (Consola Web). Crea automáticamente el bucket `restaurantcloud`.
-- **`restaurantcloudIA_api` (API con FrankenPHP / Octane)**: Corre en el puerto `8080`. Instala dependencias con Composer si faltan, genera `APP_KEY` y levanta el servidor API de alto rendimiento.
+- **`restaurantcloudIA_migraciones`**: Se ejecuta una vez y termina. Instala dependencias con Composer si faltan, genera `APP_KEY` y aplica las migraciones. Es el único contenedor de la API con las credenciales del administrador del esquema.
+- **`restaurantcloudIA_api` (API con FrankenPHP / Octane)**: Corre en el puerto `8080` y levanta el servidor API de alto rendimiento.
 - **`restaurantcloudIA_queue` & `restaurantcloudIA_scheduler`**: Procesamiento asíncrono en segundo plano.
 - **`restaurantcloudIA_db_analitica` y `restaurantcloudIA_db_pronostico` (PostgreSQL 16)**: Bases de datos propias de los microservicios de analítica y pronóstico. Puertos `5433` y `5434`.
 - **`restaurantcloudIA_mongo` (MongoDB 7)**: Base de datos propia del microservicio de notificaciones. Puerto `27017`.
@@ -198,10 +199,10 @@ docker compose logs -f api
 
 ### Paso 4: Cargar los Datos Demo y Preparar el Almacenamiento MinIO
 
-Espera a que la API termine de aplicar las migraciones (`docker compose logs -f api` muestra `Server running`). Luego carga la sede demo **Áurea** y crea las carpetas de almacenamiento de comprobantes y archivos en MinIO para esa empresa. Los datos de demostración son **sintéticos**.
+Espera a que la API termine de iniciar (`docker compose logs -f api` muestra `Server running`). Luego carga la sede demo **Áurea** y crea las carpetas de almacenamiento de comprobantes y archivos en MinIO para esa empresa. Los datos de demostración son **sintéticos**.
 
 ```bash
-docker exec -it restaurantcloudIA_api php artisan db:seed
+docker compose run --rm migraciones php artisan db:seed --database=pgsql_admin
 docker exec -it restaurantcloudIA_api php artisan tenant:init-storage --test
 ```
 
@@ -293,10 +294,10 @@ docker compose down
 # Ver logs de la API en vivo
 docker compose logs -f api
 
-# Reiniciar la base de datos limpia desde cero (elimina volúmenes; las migraciones recrean el esquema al iniciar la API)
+# Reiniciar la base de datos limpia desde cero (elimina volúmenes; las migraciones recrean el esquema antes de que inicie la API)
 docker compose down -v
 docker compose up -d
-docker exec -it restaurantcloudIA_api php artisan db:seed
+docker compose run --rm migraciones php artisan db:seed --database=pgsql_admin
 docker exec -it restaurantcloudIA_api php artisan tenant:init-storage --test
 ```
 

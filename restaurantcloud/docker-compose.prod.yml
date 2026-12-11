@@ -187,6 +187,31 @@ services:
     networks:
       - saas_network
 
+  # Migra con el administrador del esquema y termina; es el único contenedor de Laravel que lo recibe.
+  # Semillas y migraciones manuales: docker compose run --rm migraciones php artisan ...
+  migraciones:
+    build:
+      context: .
+      dockerfile: ./infra/docker/api.Dockerfile
+      target: prod
+    restart: "no"
+    mem_limit: 512m
+    logging: *logging
+    environment:
+      <<: *laravel-env
+      CONTAINER_ROLE: migrar
+      DB_ADMIN_USERNAME: ${POSTGRES_USER:?POSTGRES_USER requerido}
+      DB_ADMIN_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD requerido}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks:
+      - saas_network
+
   api:
     build:
       context: .
@@ -198,9 +223,6 @@ services:
     environment:
       <<: *laravel-env
       CONTAINER_ROLE: api
-      # Administrador del esquema: solo la api migra (conexión pgsql_admin); queue y scheduler no lo reciben.
-      DB_ADMIN_USERNAME: ${POSTGRES_USER:?POSTGRES_USER requerido}
-      DB_ADMIN_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD requerido}
       APP_SERVER: octane
       OCTANE_WORKERS: ${OCTANE_WORKERS:-2}
     depends_on:
@@ -210,6 +232,8 @@ services:
         condition: service_healthy
       minio:
         condition: service_healthy
+      migraciones:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/up > /dev/null || exit 1"]
       interval: 10s

@@ -6,6 +6,11 @@ cd /app
 ROLE="${CONTAINER_ROLE:-api}"
 RUNTIME="${APP_RUNTIME:-dev}"
 
+# Con un comando suelto, los mensajes de preparación van a stderr: stdout queda solo con la salida del comando.
+if [ "$#" -gt 0 ]; then
+    exec 3>&1 1>&2
+fi
+
 if [ "$RUNTIME" = "prod" ]; then
     if [ -z "${APP_KEY:-}" ]; then
         echo "ERROR: APP_KEY es obligatoria en la imagen de despliegue. Defínela en el entorno antes de iniciar el contenedor." >&2
@@ -18,7 +23,8 @@ else
     fi
 
     if [ ! -d vendor ] || [ ! -f vendor/autoload.php ]; then
-        if [ "$ROLE" = "api" ]; then
+        # migraciones corre antes que la API, así que es quien prepara un clon recién hecho.
+        if [ "$ROLE" = "api" ] || [ "$ROLE" = "migrar" ]; then
             echo "Instalando dependencias de Composer..."
             composer install --no-interaction --prefer-dist --optimize-autoloader
         else
@@ -29,10 +35,10 @@ else
         fi
     fi
 
-    # Solo la API genera la clave: si api, queue y scheduler ejecutan key:generate a la vez,
+    # La clave la generan migraciones o la API, que no corren a la vez: si api, queue y scheduler ejecutan key:generate a la vez,
     # las claves se concatenan en .env y el Encrypter de Octane falla al iniciar los workers.
     if [ -z "${APP_KEY:-}" ] && { grep -qE "^APP_KEY=[[:space:]]*$" .env || grep -q "^APP_KEY= " .env; }; then
-        if [ "$ROLE" = "api" ]; then
+        if [ "$ROLE" = "api" ] || [ "$ROLE" = "migrar" ]; then
             echo "Generando APP_KEY..."
             php artisan key:generate --force
         else
@@ -50,13 +56,19 @@ until pg_isready -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USERNAME" -d "$DB_DATABASE"
     sleep 2
 done
 
+# Un comando suelto (docker compose run --rm migraciones php artisan db:seed ...) se ejecuta tal cual.
+if [ "$#" -gt 0 ]; then
+    exec "$@" 1>&3 3>&-
+fi
+
+if [ "$ROLE" = "migrar" ]; then
+    echo "Aplicando migraciones pendientes..."
+    # Con el administrador del esquema: la aplicación usa un rol sujeto a RLS que no crea tablas.
+    exec php artisan migrate --database=pgsql_admin --force --no-interaction
+fi
+
 if [ "$RUNTIME" = "prod" ]; then
     # Cada contenedor tiene su /app/bootstrap/cache independiente.
-    if [ "$ROLE" = "api" ]; then
-        echo "Aplicando migraciones pendientes..."
-        # Con el administrador del esquema: la aplicación usa un rol sujeto a RLS que no crea tablas.
-        php artisan migrate --database=pgsql_admin --force --no-interaction
-    fi
     echo "Cacheando configuración, rutas y eventos..."
     php artisan config:cache
     php artisan route:cache
@@ -65,11 +77,6 @@ fi
 
 case "$ROLE" in
     api)
-        if [ "$RUNTIME" != "prod" ]; then
-            # En desarrollo, solo la API migra: queue y scheduler arrancan en paralelo y no deben competir.
-            echo "Aplicando migraciones pendientes..."
-            php artisan migrate --database=pgsql_admin --force --no-interaction
-        fi
         SERVER="${APP_SERVER:-octane}"
         if [ "$SERVER" = "octane" ] && command -v frankenphp > /dev/null 2>&1; then
             echo "PostgreSQL listo. Iniciando API Laravel con Octane (FrankenPHP) en el puerto 8080 (Workers: ${OCTANE_WORKERS:-2})..."

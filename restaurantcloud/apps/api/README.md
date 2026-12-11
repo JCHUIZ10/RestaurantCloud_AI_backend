@@ -18,13 +18,13 @@ No edites los archivos de `database/sql` para cambiar una BD existente: no se vu
 ```bash
 # Nuevo cambio de esquema
 docker exec restaurantcloudIA_api php artisan make:migration agregar_x_a_tabla --no-interaction
-docker exec restaurantcloudIA_api php artisan migrate
+docker compose run --rm migraciones                  # aplica las migraciones pendientes
 
 # Datos demo del local ÁUREA (desarrollo)
-docker exec restaurantcloudIA_api php artisan db:seed --force
+docker compose run --rm migraciones php artisan db:seed --database=pgsql_admin --force
 ```
 
-El contenedor `api` ejecuta `php artisan migrate --force` en cada arranque (`infra/docker/entrypoint.sh`).
+En cada arranque, el servicio de un solo uso `migraciones` aplica las migraciones pendientes antes de que inicie `api` (`infra/docker/entrypoint.sh`). Solo él recibe las credenciales del administrador del esquema: `api`, `queue` y `scheduler` se conectan con un rol sujeto a RLS.
 
 ### Verificar que no hay deriva
 

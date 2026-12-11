@@ -119,7 +119,7 @@ services:
     restart: unless-stopped
     ports:
       - "8080:8080"
-    environment:
+    environment: &api-env
       CONTAINER_ROLE: api
       APP_SERVER: ${APP_SERVER:-octane}
       OCTANE_WORKERS: ${OCTANE_WORKERS:-2}
@@ -133,9 +133,6 @@ services:
       # Rol de la aplicación, sujeto a RLS (infra/postgres/core/01-usuarios.sh).
       DB_USERNAME: ${POSTGRES_APP_USER}
       DB_PASSWORD: ${POSTGRES_APP_PASSWORD}
-      # Administrador del esquema: solo para migraciones y semillas (conexión pgsql_admin).
-      DB_ADMIN_USERNAME: ${POSTGRES_USER}
-      DB_ADMIN_PASSWORD: ${POSTGRES_PASSWORD}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD}
@@ -172,6 +169,32 @@ services:
       - ./apps/api:/app
       # Contratos de forma de los eventos (doc-2u/servicios/contratos): las pruebas del núcleo los verifican.
       - ../doc-2u/servicios/contratos:/contratos
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migraciones:
+        condition: service_completed_successfully
+    networks:
+      - saas_network
+
+  # Migra con el administrador del esquema y termina: así sus credenciales no quedan en el contenedor que
+  # atiende las peticiones. Para semillas y migraciones manuales: docker compose run --rm migraciones ...
+  migraciones:
+    build:
+      context: .
+      dockerfile: ./infra/docker/api.Dockerfile
+      target: dev
+    container_name: restaurantcloudIA_migraciones
+    restart: "no"
+    environment:
+      <<: *api-env
+      CONTAINER_ROLE: migrar
+      DB_ADMIN_USERNAME: ${POSTGRES_USER}
+      DB_ADMIN_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./apps/api:/app
     depends_on:
       db:
         condition: service_healthy

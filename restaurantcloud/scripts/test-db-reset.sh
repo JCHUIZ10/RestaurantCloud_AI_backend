@@ -31,17 +31,22 @@ else
     echo "[RestaurantCloud]        Define POSTGRES_APP_USER y POSTGRES_APP_PASSWORD en .env y recrea el contenedor (docker compose up -d db)." >&2
 fi
 
+# Las credenciales del administrador del esquema solo las tiene el servicio de un solo uso `migraciones`.
+como_admin() {
+    docker compose -f "$(dirname "$0")/../docker-compose.yml" run --rm --no-deps -T -e DB_DATABASE="$TEST_DB" migraciones php artisan "$@"
+}
+
 # Salvaguarda: migrate --seed purga los datos demo del local Áurea; nunca debe tocar otra BD
-conectada="$(docker exec -e DB_DATABASE="$TEST_DB" "$API_CONTAINER" php artisan tinker --execute='echo DB::connection()->getDatabaseName();')"
+conectada="$(como_admin tinker --execute='echo DB::connection("pgsql_admin")->getDatabaseName();')"
 if [ "$conectada" != "$TEST_DB" ]; then
-    echo "[RestaurantCloud] La API apunta a '$conectada' y no a $TEST_DB; se aborta." >&2
+    echo "[RestaurantCloud] La conexión de migraciones apunta a '$conectada' y no a $TEST_DB; se aborta." >&2
     exit 1
 fi
 
 echo "[RestaurantCloud] Aplicando migraciones y semilla demo..."
 # Con el administrador del esquema (pgsql_admin). Por separado: migrate --seed no pasa --database a db:seed.
-docker exec -e DB_DATABASE="$TEST_DB" "$API_CONTAINER" php artisan migrate --database=pgsql_admin --force --no-interaction > /dev/null
-docker exec -e DB_DATABASE="$TEST_DB" "$API_CONTAINER" php artisan db:seed --database=pgsql_admin --force --no-interaction > /dev/null
+como_admin migrate --database=pgsql_admin --force --no-interaction > /dev/null
+como_admin db:seed --database=pgsql_admin --force --no-interaction > /dev/null
 
 echo "[RestaurantCloud] Asegurando bucket MinIO $TEST_BUCKET..."
 # Misma política que minio-init (mc anonymous set download .../catalogo): lectura pública del catálogo
