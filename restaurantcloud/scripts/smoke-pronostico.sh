@@ -336,15 +336,22 @@ titulo "1. Histórico al día y modelo vigente"
 # saldría con el aviso de ventas atrasadas. El histórico sintético es de desarrollo (determinista y sin duplicados),
 # así que se completa con `generar --incremental` (solo los días que faltan); el aviso solo se ignora con --sin-extender.
 AYER=$(sql_nucleo "select ((now() at time zone 'America/Lima')::date - 1)")
-ULTIMO_DIA=$(sql_analitica "select coalesce(max(fecha_operativa)::text, 'ninguno') from venta_diaria_producto where local_id = '$LOCAL'")
-if [ "$ULTIMO_DIA" \< "$AYER" ]; then
+ULTIMO_DIA=$(sql_analitica "select coalesce(max(fecha_operativa)::text, 'ninguno') from venta_diaria_producto where local_id = '$LOCAL' and fecha_operativa <= '$AYER'")
+# La última fecha no basta: unas ventas sueltas de ayer (las de los humos) harían pasar por completo un histórico
+# vacío, y --incremental tampoco rellena hacia atrás. Con menos de 28 días en las últimas 8 semanas se carga entero.
+DIAS_RECIENTES=$(sql_analitica "select count(distinct fecha_operativa) from venta_diaria_producto where local_id = '$LOCAL' and fecha_operativa between date '$AYER' - 55 and '$AYER'")
+MODO_CARGA=--incremental
+if [ "$DIAS_RECIENTES" -lt 28 ]; then
+    MODO_CARGA=
+fi
+if [ "$ULTIMO_DIA" \< "$AYER" ] || [ -z "$MODO_CARGA" ]; then
     if [ "$EXTENDER" = 1 ]; then
-        aviso "El histórico llega hasta $ULTIMO_DIA y ayer fue $AYER: se completa (solo los días que faltan)"
+        aviso "El histórico llega hasta $ULTIMO_DIA ($DIAS_RECIENTES días en las últimas 8 semanas) y ayer fue $AYER: se completa"
         INICIO_EXTENSION=$(ahora)
         SALIDA_EXTENSION=$(docker exec "$API" php artisan carta:exportar "$LOCAL" \
-            | docker exec -i "$ANALITICA" python -m app.sinteticos generar --carta - --incremental --perfil aurea_v1 --semilla 2026 2>&1)
+            | docker exec -i "$ANALITICA" python -m app.sinteticos generar --carta - $MODO_CARGA --perfil aurea_v1 --semilla 2026 2>&1)
         guardar "01-extension-del-historico.txt" "$SALIDA_EXTENSION"
-        ULTIMO_DIA=$(sql_analitica "select coalesce(max(fecha_operativa)::text, 'ninguno') from venta_diaria_producto where local_id = '$LOCAL'")
+        ULTIMO_DIA=$(sql_analitica "select coalesce(max(fecha_operativa)::text, 'ninguno') from venta_diaria_producto where local_id = '$LOCAL' and fecha_operativa <= '$AYER'")
         aviso "Extensión terminada en $(($(ahora) - INICIO_EXTENSION)) s"
     else
         aviso "El histórico llega hasta $ULTIMO_DIA y ayer fue $AYER (--sin-extender): el pronóstico puede salir con el aviso de ventas atrasadas"

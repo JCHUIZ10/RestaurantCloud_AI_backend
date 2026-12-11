@@ -148,6 +148,10 @@ guardar() { # archivo, contenido
 # Si el script se interrumpe con ms-analítica apagada por él, la deja encendida.
 al_salir() {
     rm -f "$SERIE_ARCHIVO"
+    # El plato de la prueba no debe quedar en la carta: el modelo de pronóstico no lo conoce.
+    if [ -n "${NOMBRE_PRODUCTO:-}" ]; then
+        sql_nucleo "update producto set activo = false where id = '$PRODUCTO'" > /dev/null 2>&1
+    fi
     if [ "$ANALITICA_APAGADA_POR_EL_SCRIPT" = 1 ]; then
         docker start "$ANALITICA" > /dev/null 2>&1
     fi

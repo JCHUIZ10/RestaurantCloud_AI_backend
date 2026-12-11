@@ -87,13 +87,18 @@ $SqlCuentas | & docker compose -f $ComposeFile --env-file $EnvFile exec -T db ps
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 $Ayer = (& docker compose -f $ComposeFile --env-file $EnvFile exec -T db psql -U $PostgresUser -d $PostgresDb -tAc "SELECT ((now() at time zone 'America/Lima')::date - 1)::text;").Trim()
-$UltimoDia = (& docker compose -f $ComposeFile --env-file $EnvFile exec -T db-analitica psql -U $AnaliticaUser -d $AnaliticaDb -tAc "SELECT COALESCE(max(fecha_operativa)::text, 'ninguno') FROM venta_diaria_producto WHERE local_id = '$LocalAurea';").Trim()
+$UltimoDia = (& docker compose -f $ComposeFile --env-file $EnvFile exec -T db-analitica psql -U $AnaliticaUser -d $AnaliticaDb -tAc "SELECT COALESCE(max(fecha_operativa)::text, 'ninguno') FROM venta_diaria_producto WHERE local_id = '$LocalAurea' AND fecha_operativa <= '$Ayer';").Trim()
 
-if ($UltimoDia -eq "ninguno" -or $UltimoDia -lt $Ayer) {
+# La última fecha no basta: unas ventas sueltas de ayer harían pasar por completo un histórico vacío.
+$DiasRecientes = [int](& docker compose -f $ComposeFile --env-file $EnvFile exec -T db-analitica psql -U $AnaliticaUser -d $AnaliticaDb -tAc "SELECT count(distinct fecha_operativa) FROM venta_diaria_producto WHERE local_id = '$LocalAurea' AND fecha_operativa BETWEEN date '$Ayer' - 55 AND '$Ayer';").Trim()
+$ModoCarga = @()
+if ($DiasRecientes -ge 28) { $ModoCarga = @("--incremental") }
+
+if ($DiasRecientes -lt 28 -or $UltimoDia -lt $Ayer) {
     Write-Host "Generando historial sintético hasta $Ayer (último día actual: $UltimoDia). Esto puede tomar ~4 minutos la primera vez..."
     $Carta = & docker compose -f $ComposeFile --env-file $EnvFile exec -T api php artisan carta:exportar $LocalAurea
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    ($Carta -join "`n") | & docker compose -f $ComposeFile --env-file $EnvFile exec -T analitica python -m app.sinteticos generar --carta - --incremental --perfil aurea_v1 --semilla 2026
+    ($Carta -join "`n") | & docker compose -f $ComposeFile --env-file $EnvFile exec -T analitica python -m app.sinteticos generar --carta - @ModoCarga --perfil aurea_v1 --semilla 2026
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 } else {
     Write-Host "Historial sintético al día hasta $UltimoDia."

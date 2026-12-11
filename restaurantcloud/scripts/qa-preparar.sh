@@ -99,12 +99,19 @@ WHERE NOT EXISTS (SELECT 1 FROM usuario u WHERE u.correo = v.correo);
 SQL
 
 AYER="$(dc exec -T db psql -U "$POSTGRES_USER_VAL" -d "$POSTGRES_DB_VAL" -tAc "SELECT ((now() at time zone 'America/Lima')::date - 1)::text;")"
-ULTIMO_DIA="$(dc exec -T db-analitica psql -U "$ANALITICA_DB_USER_VAL" -d "$ANALITICA_DB_NAME_VAL" -tAc "SELECT COALESCE(max(fecha_operativa)::text, 'ninguno') FROM venta_diaria_producto WHERE local_id = '$LOCAL_AUREA';")"
+ULTIMO_DIA="$(dc exec -T db-analitica psql -U "$ANALITICA_DB_USER_VAL" -d "$ANALITICA_DB_NAME_VAL" -tAc "SELECT COALESCE(max(fecha_operativa)::text, 'ninguno') FROM venta_diaria_producto WHERE local_id = '$LOCAL_AUREA' AND fecha_operativa <= '$AYER';")"
 
-if [[ "$ULTIMO_DIA" == "ninguno" || "$ULTIMO_DIA" < "$AYER" ]]; then
+# La última fecha no basta: unas ventas sueltas de ayer harían pasar por completo un histórico vacío.
+DIAS_RECIENTES="$(dc exec -T db-analitica psql -U "$ANALITICA_DB_USER_VAL" -d "$ANALITICA_DB_NAME_VAL" -tAc "SELECT count(distinct fecha_operativa) FROM venta_diaria_producto WHERE local_id = '$LOCAL_AUREA' AND fecha_operativa BETWEEN date '$AYER' - 55 AND '$AYER';")"
+MODO_CARGA=--incremental
+if [[ "$DIAS_RECIENTES" -lt 28 ]]; then
+  MODO_CARGA=
+fi
+
+if [[ -z "$MODO_CARGA" || "$ULTIMO_DIA" < "$AYER" ]]; then
   echo "Generando historial sintético hasta $AYER (último día actual: $ULTIMO_DIA). Esto puede tomar ~4 minutos la primera vez..."
   dc exec -T api php artisan carta:exportar "$LOCAL_AUREA" \
-    | dc exec -T analitica python -m app.sinteticos generar --carta - --incremental --perfil aurea_v1 --semilla 2026
+    | dc exec -T analitica python -m app.sinteticos generar --carta - $MODO_CARGA --perfil aurea_v1 --semilla 2026
 else
   echo "Historial sintético al día hasta $ULTIMO_DIA."
 fi
