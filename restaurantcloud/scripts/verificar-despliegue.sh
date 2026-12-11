@@ -56,7 +56,30 @@ for k in $CLAVES_XFF; do
   docker exec "$REDIS_CID" redis-cli -a "$REDIS_PASS" --no-auth-warning DEL "$k" >/dev/null 2>&1 || true
 done
 
-printf '\n%s== 3. Ejecutando los 4 scripts de humo en modo --despliegue%s\n' "$AMARILLO" "$NEUTRO"
+printf '\n%s== 3. Verificación del rol de base de datos y de las credenciales de administrador%s\n' "$AMARILLO" "$NEUTRO"
+DB_CID="$(resolver db)"
+ROL_API="$(docker exec "$API_CID" printenv DB_USERNAME 2>/dev/null | tr -d '\r')"
+ATRIBUTOS="$(docker exec -i "$DB_CID" sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tA -v rol="$1"' sh "$ROL_API" 2>/dev/null <<'SQL' | tr -d '\r'
+SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = :'rol';
+SQL
+)"
+if [[ "$ATRIBUTOS" == "f|f" ]]; then
+  ok "El rol de la API ($ROL_API) no es superusuario ni tiene BYPASSRLS"
+else
+  mal "El rol de la API ('$ROL_API') debe existir sin superusuario ni BYPASSRLS (rolsuper|rolbypassrls = '$ATRIBUTOS')"
+fi
+for servicio in api queue scheduler; do
+  CID="$(resolver "$servicio")"
+  if [[ -z "$CID" ]]; then
+    mal "El contenedor $servicio no está en ejecución"
+  elif docker exec "$CID" printenv DB_ADMIN_PASSWORD >/dev/null 2>&1; then
+    mal "El contenedor $servicio tiene DB_ADMIN_PASSWORD"
+  else
+    ok "El contenedor $servicio no tiene DB_ADMIN_PASSWORD"
+  fi
+done
+
+printf '\n%s== 4. Ejecutando los 4 scripts de humo en modo --despliegue%s\n' "$AMARILLO" "$NEUTRO"
 for script in smoke-pronostico.sh smoke-gateway.sh smoke-analitica.sh smoke-notificaciones.sh; do
   printf '\n%s--- %s --despliegue ---%s\n' "$AMARILLO" "$script" "$NEUTRO"
   if ! "$RAIZ/scripts/$script" --despliegue --sin-evidencias; then
