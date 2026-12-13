@@ -1,3 +1,4 @@
+import { CheckCircle2, type LucideIcon } from 'lucide-react';
 import { cn } from '@/shared/utils';
 import type { TemaUI } from './Button';
 
@@ -9,6 +10,10 @@ export interface OpcionPestana<V extends string> {
   punto?: string;
   /** Marca la opción con un punto de alerta (ej. platos agotados en la categoría) */
   alerta?: string;
+  /** Icono de la opción (solo variante 'tarjetas') */
+  icono?: LucideIcon;
+  /** Para qué sirve la vista (solo variante 'tarjetas') */
+  detalle?: string;
 }
 
 interface PestanasProps<V extends string> {
@@ -19,6 +24,8 @@ interface PestanasProps<V extends string> {
   etiqueta: string;
   tema?: TemaUI;
   className?: string;
+  /** 'tarjetas': cambio entre vistas de una página, con icono y descripción (solo tema claro) */
+  variante?: 'segmentada' | 'tarjetas';
 }
 
 /** Filtro segmentado con desplazamiento horizontal en móvil; cada opción mide 44px de alto. */
@@ -29,8 +36,56 @@ export function Pestanas<V extends string>({
   etiqueta,
   tema = 'claro',
   className,
+  variante = 'segmentada',
 }: PestanasProps<V>) {
   const oscuro = tema === 'oscuro';
+
+  if (variante === 'tarjetas') {
+    return (
+      <div role="group" aria-label={etiqueta} className={cn('grid gap-3 sm:grid-cols-2 max-w-2xl', className)}>
+        {opciones.map(({ valor: opcion, etiqueta: titulo, detalle, icono: Icono }) => {
+          const activa = opcion === valor;
+          return (
+            <button
+              key={opcion}
+              type="button"
+              aria-pressed={activa}
+              onClick={() => onCambiar(opcion)}
+              className={cn(
+                'flex items-center gap-3 p-3 rounded-xl border text-left transition-all duration-200',
+                activa
+                  ? 'bg-aurea-navy border-aurea-navy shadow-lg shadow-aurea-navy/25'
+                  : 'bg-white border-aurea-champagne/70 hover:border-aurea-copper hover:bg-cobre-50 hover:shadow-md motion-safe:hover:-translate-y-0.5'
+              )}
+            >
+              {Icono && (
+                <span
+                  className={cn(
+                    'w-10 h-10 rounded-full flex items-center justify-center shrink-0',
+                    activa ? 'bg-aurea-copper text-aurea-navy' : 'bg-cobre-100 text-cobre-600'
+                  )}
+                  aria-hidden="true"
+                >
+                  <Icono className="w-5 h-5" />
+                </span>
+              )}
+              <span className="flex-1 min-w-0">
+                <span className={cn('block text-sm font-bold', activa ? 'text-aurea-champagne' : 'text-aurea-navy')}>
+                  {titulo}
+                </span>
+                {detalle && (
+                  <span className={cn('block text-xs', activa ? 'text-aurea-ivory/80' : 'text-aurea-navy/70')}>
+                    {detalle}
+                  </span>
+                )}
+              </span>
+              {activa && <CheckCircle2 className="w-5 h-5 shrink-0 text-aurea-copper" aria-hidden="true" />}
+            </button>
+          );
+        })}
+      </div>
+    );
+  }
 
   return (
     <div
