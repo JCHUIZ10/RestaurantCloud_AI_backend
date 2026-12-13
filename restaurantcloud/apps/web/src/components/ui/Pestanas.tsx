@@ -135,7 +135,7 @@ export function Pestanas<V extends string>({
                 : oscuro
                   ? 'text-tinta-300 hover:bg-tinta-800 hover:text-white'
                   : 'text-aurea-navy/70 hover:bg-aurea-champagne/30 hover:text-aurea-navy',
-              conColor && 'flex-1 sm:flex-none flex-col sm:flex-row justify-center gap-1 sm:gap-2 px-2 py-2 sm:py-0 sm:px-3'
+              conColor && 'flex-1 sm:flex-none flex-col sm:flex-row justify-center gap-1 sm:gap-2 px-1 py-2 sm:py-0 sm:px-3'
             )}
           >
             {op.punto && (
@@ -150,7 +150,7 @@ export function Pestanas<V extends string>({
               </span>
             )}
             {/* Con iconos, etiqueta y conteo van juntos bajo el icono en móvil */}
-            <span className={conColor ? 'flex items-center gap-1.5' : 'contents'}>
+            <span className={conColor ? 'flex items-center gap-1 sm:gap-1.5' : 'contents'}>
               <span>{op.etiqueta}</span>
               {op.conteo !== undefined && (
                 <span
@@ -168,13 +168,13 @@ export function Pestanas<V extends string>({
                   {op.conteo}
                 </span>
               )}
+              {op.alerta && (
+                <>
+                  <span className="w-2 h-2 rounded-full bg-estado-error-500" aria-hidden="true" />
+                  <span className="sr-only">{op.alerta}</span>
+                </>
+              )}
             </span>
-            {op.alerta && (
-              <>
-                <span className="w-2 h-2 rounded-full bg-estado-error-500" aria-hidden="true" />
-                <span className="sr-only">{op.alerta}</span>
-              </>
-            )}
           </button>
         );
       })}

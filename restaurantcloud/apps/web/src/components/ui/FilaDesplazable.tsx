@@ -9,6 +9,9 @@ interface FilaDesplazableProps {
   children: React.ReactNode;
 }
 
+/** Ancho que tapa cada flecha; coincide con `scroll-px-16` y `w-16` */
+const MARGEN_FLECHA = 64;
+
 const FONDOS = {
   claro: {
     borde: 'from-white via-white/90',
@@ -39,6 +42,15 @@ export const FilaDesplazable: React.FC<FilaDesplazableProps> = ({
     const antes = visor.scrollLeft > 2;
     const despues = visor.scrollLeft + visor.clientWidth < visor.scrollWidth - 2;
     setHay((h) => (h.antes === antes && h.despues === despues ? h : { antes, despues }));
+  }, []);
+
+  // Si la fila se vuelve a montar (p. ej. al recargar una tabla), la opción elegida debe quedar a la vista
+  useEffect(() => {
+    const visor = visorRef.current;
+    const elegida = visor?.querySelector('[aria-pressed="true"]');
+    if (!visor || !elegida) return;
+    const sobra = elegida.getBoundingClientRect().right - visor.getBoundingClientRect().right + MARGEN_FLECHA;
+    if (sobra > MARGEN_FLECHA) visor.scrollLeft += sobra;
   }, []);
 
   useEffect(() => {
