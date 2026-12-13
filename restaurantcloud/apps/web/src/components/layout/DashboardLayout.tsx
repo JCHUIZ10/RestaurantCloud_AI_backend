@@ -61,6 +61,7 @@ export const DashboardLayout: React.FC = () => {
   // Menú según rol (regla NV5); el propietario que entra a una sede ve el menú de administración
   const consolaSaas = rol === 'admin_saas';
   const consolaPropietario = rol === 'propietario' && !enAdminLocal;
+  // Solo la administración de sede tiene menú suficiente para necesitar buscador
   const enConsolaSede = !consolaSaas && !consolaPropietario;
   const grupos = enConsolaSede ? GRUPOS_ADMIN : [];
   const sueltos = consolaSaas ? LINKS_SAAS : consolaPropietario ? LINKS_PROPIETARIO : [];
@@ -93,7 +94,7 @@ export const DashboardLayout: React.FC = () => {
   // Ctrl K (o Cmd K) abre el buscador; Escape cierra el menú móvil
   useEffect(() => {
     const alPulsar = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      if (enConsolaSede && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setSidebarOpen(false);
         setFlotante(null);
@@ -104,7 +105,7 @@ export const DashboardLayout: React.FC = () => {
     };
     window.addEventListener('keydown', alPulsar);
     return () => window.removeEventListener('keydown', alPulsar);
-  }, []);
+  }, [enConsolaSede]);
 
   // El panel flotante recibe el foco y se cierra con Escape o al pulsar fuera
   useEffect(() => {
@@ -340,9 +341,7 @@ export const DashboardLayout: React.FC = () => {
       title="Buscar sección (Ctrl K)"
       className={cn(
         'min-h-tactil flex items-center rounded-xl text-sm text-white/70 hover:bg-white/10 transition-colors shrink-0',
-        compacto ? 'mx-1.5 mt-2 justify-center' : 'mx-3 gap-2 px-3 border border-aurea-copper/30 bg-white/5',
-        // Sin la tarjeta encima, el botón necesita su propio margen con la cabecera
-        !compacto && !enConsolaSede && 'mt-3'
+        compacto ? 'mx-1.5 mt-2 justify-center' : 'mx-3 gap-2 px-3 border border-aurea-copper/30 bg-white/5'
       )}
     >
       <Search className={cn('text-aurea-copper', compacto ? 'w-5 h-5' : 'w-4 h-4')} aria-hidden="true" />
@@ -426,13 +425,13 @@ export const DashboardLayout: React.FC = () => {
         </div>
         {contraido ? (
           <>
-            {botonBuscar(true)}
+            {enConsolaSede && botonBuscar(true)}
             {navegacionContraida}
           </>
         ) : (
           <>
             {contexto}
-            {botonBuscar(false)}
+            {enConsolaSede && botonBuscar(false)}
             {navegacion}
           </>
         )}
@@ -512,7 +511,7 @@ export const DashboardLayout: React.FC = () => {
                 </button>
               </div>
               {contexto}
-              {botonBuscar(false)}
+              {enConsolaSede && botonBuscar(false)}
               {navegacion}
               {pieSesion(false)}
             </div>
@@ -524,7 +523,7 @@ export const DashboardLayout: React.FC = () => {
         </main>
       </div>
 
-      {buscando && <BuscadorSecciones secciones={secciones} onCerrar={() => setBuscando(false)} />}
+      {enConsolaSede && buscando && <BuscadorSecciones secciones={secciones} onCerrar={() => setBuscando(false)} />}
     </div>
   );
 };
