@@ -293,7 +293,6 @@ export const AdminPoliticasReservaPage: React.FC = () => {
           onCambiarVista={setVistaActiva}
           onRestaurarRecomendados={() => setConfirmarRestaurar(true)}
           isGuardando={isGuardando}
-          sedeNombre={politicasBorrador.local_nombre}
         />
 
         <SwitchMaestroReservas
@@ -331,7 +330,6 @@ export const AdminPoliticasReservaPage: React.FC = () => {
             errores={errores}
             politicas={politicasBorrador}
             onChangeCampo={handleCambiarCampo}
-            onRestaurarRecomendados={() => setConfirmarRestaurar(true)}
             onDescartarCambios={handleDescartar}
             onGuardar={() => handleGuardar()}
             isDirty={isDirty}
@@ -349,7 +347,7 @@ export const AdminPoliticasReservaPage: React.FC = () => {
   };
 
   return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-7xl mx-auto">
+    <div className="space-y-6">
       {renderContenido()}
 
       {/* Apagar el canal con reservas pendientes */}
