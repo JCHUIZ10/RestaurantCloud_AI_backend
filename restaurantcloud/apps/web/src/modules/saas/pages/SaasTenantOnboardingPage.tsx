@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, AlertCircle, Building2 } from 'lucide-react';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { Button } from '@/components/ui/Button';
 import { ROUTES } from '@/router/routes.constants';
 import { saasTenantsService } from '@/services/serviceAdapter';
 import { hoyLocalStr, sumarMesesStr } from '@/shared/utils';
@@ -216,47 +218,17 @@ export const SaasTenantOnboardingPage: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-6 pb-16">
-      {/* Breadcrumb de Navegación Áurea */}
-      <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-aurea-navy/60 font-medium">
-        <Link to={ROUTES.SAAS_TENANTS} className="hover:text-aurea-copper transition-colors">
-          Tenancy & Suscripciones
-        </Link>
-        <span>›</span>
-        <Link to={ROUTES.SAAS_TENANTS} className="hover:text-aurea-copper transition-colors">
-          Supervisión de Empresas
-        </Link>
-        <span>›</span>
-        <span className="text-aurea-navy font-bold">Onboarding Corporativo B2B</span>
-      </nav>
-
-      {/* Cabecera Principal */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-aurea-copper/20">
-        <div className="flex items-start gap-3.5">
-          <div className="w-11 h-11 rounded-2xl bg-aurea-navy text-aurea-gold border border-aurea-copper/40 flex items-center justify-center shrink-0 shadow-md">
-            <Building2 className="w-6 h-6" />
-          </div>
-          <div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold text-aurea-navy tracking-tight">
-              Alta Manual y Onboarding de Tenant SaaS
-            </h1>
-            <p className="text-xs sm:text-sm text-aurea-navy/70 mt-0.5 max-w-2xl">
-              Formalización contractual B2B: RUC verificado ante SUNAT (Módulo 11), titular propietario, plan contratado y pago verificado por Tesorería.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2.5 self-start sm:self-auto">
-          <button
-            type="button"
-            onClick={handleVolverBandeja}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-aurea-navy border border-aurea-copper/30 hover:bg-slate-50 transition-colors shadow-sm cursor-pointer"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 text-aurea-copper" />
-            <span>Volver a la Bandeja</span>
-          </button>
-        </div>
-      </div>
+    <div className={`w-full space-y-5 ${pasoActual < 5 ? 'pb-16 md:pb-0' : ''}`}>
+      <PageHeader
+        titulo="Alta manual de empresa"
+        icono={Building2}
+        descripcion="Registra una empresa que ya pagó y entrega su enlace de activación"
+        acciones={
+          <Button variant="outline" leftIcon={<ArrowLeft className="w-4 h-4" aria-hidden="true" />} onClick={handleVolverBandeja}>
+            Volver a la bandeja
+          </Button>
+        }
+      />
 
       {/* Stepper Wizard Dual (PC / Móvil) */}
       {pasoActual < 5 && (
@@ -267,27 +239,21 @@ export const SaasTenantOnboardingPage: React.FC = () => {
         />
       )}
 
-      {/* Banner de Error al Enviar */}
       {errorSubmit && (
         <div
           role="alert"
-          className="p-4 rounded-2xl bg-rose-50 border border-rose-300 text-rose-900 text-xs flex items-center justify-between shadow-sm animate-in fade-in"
+          className="flex items-center justify-between gap-3 rounded-xl border border-estado-error-200 bg-estado-error-50 px-4 py-3 text-sm text-estado-error-800"
         >
-          <div className="flex items-center gap-2.5">
-            <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
-            <span className="font-semibold">{errorSubmit}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setErrorSubmit(null)}
-            className="text-rose-700 hover:text-rose-900 font-bold px-2 py-1 cursor-pointer"
-          >
+          <p className="flex items-center gap-2.5 font-semibold">
+            <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
+            {errorSubmit}
+          </p>
+          <Button variant="ghost" size="sm" onClick={() => setErrorSubmit(null)}>
             Cerrar
-          </button>
+          </Button>
         </div>
       )}
 
-      {/* Contenedor Principal: 2 Columnas (8 cols formulario + 4 cols sticky summary) */}
       {pasoActual === 5 && resultado ? (
         <Paso5TenantActivado
           resultado={resultado}
@@ -297,9 +263,8 @@ export const SaasTenantOnboardingPage: React.FC = () => {
           onVolverBandeja={handleVolverBandeja}
         />
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Columna Izquierda: Formulario Guiado por Pasos (8 cols) */}
-          <section aria-label="Formulario del Paso Activo" className="lg:col-span-8 space-y-6">
+        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px] 2xl:grid-cols-[minmax(0,1fr)_380px] gap-5 items-start">
+          <section aria-label="Formulario del Paso Activo" className="min-w-0">
             {pasoActual === 1 && (
               <Paso1EmpresaRuc
                 ruc={formData.ruc}
@@ -387,10 +352,9 @@ export const SaasTenantOnboardingPage: React.FC = () => {
             )}
           </section>
 
-          {/* Columna Derecha: Resumen de Expediente Sticky (4 cols) */}
-          <div className="lg:col-span-4">
+          <div className="min-w-0">
             <ResumenExpedienteSticky
-              pasoActual={pasoActual}
+              pasoActual={pasoActual} pasoMaximo={pasoMaximoAlcanzado}
               formData={formData}
               nombrePlan={nombrePlanSeleccionado}
             />

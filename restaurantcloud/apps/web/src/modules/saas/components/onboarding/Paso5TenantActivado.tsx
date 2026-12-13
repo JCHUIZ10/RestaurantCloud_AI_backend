@@ -1,19 +1,17 @@
 import React, { useState } from 'react';
 import {
-  CheckCircle2,
-  Building2,
+  Check,
   Eye,
   ArrowLeft,
   Download,
-  Mail,
   Copy,
-  Check,
-  Share2,
+  Link2,
+  MessageCircle,
   ExternalLink,
-  Lock,
   Clock,
   AlertTriangle,
 } from 'lucide-react';
+import { Button } from '@/components/ui/Button';
 import type { AltaManualTenantResponseDTO, AltaManualTenantRequestDTO } from '@/types/saasTenants';
 import { generarEnlaceWhatsApp } from '@/shared/utils';
 
@@ -79,7 +77,6 @@ ID Empresa:       ${resultado.empresa_id}
 Código Display:   ${resultado.codigo_display}
 Razón Social:     ${formData.razon_social}
 RUC:              ${formData.ruc}
-Sede Principal:   ${formData.direccion_sede}
 
 --------------------------------------------------------------------------------
 DATOS DEL PROPIETARIO TITULAR
@@ -126,221 +123,125 @@ Observaciones:    ${formData.nota_administrativa}
     URL.revokeObjectURL(url);
   };
 
+  const datos = [
+    { etiqueta: 'Código', valor: resultado.codigo_display },
+    { etiqueta: 'RUC', valor: formData.ruc },
+    { etiqueta: 'Plan', valor: `${nombrePlanTexto} · ${formData.ciclo_facturacion}` },
+    { etiqueta: 'Monto', valor: `S/ ${formData.monto_cobrado_pen.toLocaleString('es-PE', { minimumFractionDigits: 2 })}` },
+    { etiqueta: 'Operación', valor: formData.numero_operacion },
+    // AAAA-MM-DD se reordena sin pasar por Date, que restaría un día en Perú
+    { etiqueta: 'Vigencia', valor: `hasta ${formData.fecha_fin_periodo.split('-').reverse().join('/')}` },
+  ];
+
   return (
-    <div className="bg-white rounded-3xl border border-aurea-copper/25 p-6 sm:p-10 shadow-sm space-y-8 text-center max-w-3xl mx-auto my-4">
-      {/* Icono de Celebración */}
-      <div className="w-20 h-20 rounded-3xl bg-emerald-50 text-emerald-700 border-2 border-emerald-300 flex items-center justify-center mx-auto shadow-md">
-        <CheckCircle2 className="w-10 h-10" />
-      </div>
-
-      <div className="space-y-2">
-        <span className="text-xs font-mono font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 inline-block">
-          ● Empresa Activada & Pago Asentado
+    <div className="mx-auto w-full max-w-3xl overflow-hidden rounded-2xl border border-aurea-champagne/70 bg-white shadow-sm">
+      <div className="flex items-center gap-4 bg-marino px-4 sm:px-6 py-5 text-aurea-ivory">
+        <span aria-hidden="true" className="grid size-12 sm:size-14 shrink-0 place-items-center rounded-full bg-estado-ok-500 text-white motion-safe:animate-pop">
+          <Check className="w-7 h-7" />
         </span>
-        <h2 className="font-serif text-2xl sm:text-3xl font-bold text-aurea-navy">
-          ¡{formData.razon_social} ha sido Registrada Exitosamente!
-        </h2>
-        <p className="text-sm text-aurea-navy/70 max-w-xl mx-auto">
-          La empresa, su titular y la suscripción quedaron registrados. El pago por{' '}
-          <strong>S/ {formData.monto_cobrado_pen.toFixed(2)}</strong> quedó asentado bajo la operación{' '}
-          <strong>{formData.numero_operacion}</strong>. Las sedes las creará el propietario desde su panel.
-        </p>
-      </div>
-
-      {/* Tarjeta de Resumen de Credenciales */}
-      <div className="p-5 rounded-2xl bg-aurea-ivory/80 border border-aurea-copper/25 text-left space-y-4 text-xs font-sans">
-        <div className="flex items-center justify-between pb-2 border-b border-aurea-copper/20">
-          <div className="flex items-center gap-2 font-bold text-sm text-aurea-navy font-serif">
-            <Building2 className="w-4 h-4 text-aurea-copper" />
-            <span>Ficha del Tenant Creado</span>
-          </div>
-          <span className="font-mono text-xs font-bold text-aurea-navy bg-white px-2 py-0.5 rounded border border-aurea-copper/20">
-            {resultado.codigo_display}
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-aurea-navy/80">
-          <div>
-            <span className="text-aurea-navy/50 block font-medium">Razón Social:</span>
-            <span className="font-bold text-aurea-navy text-sm">{formData.razon_social}</span>
-          </div>
-          <div>
-            <span className="text-aurea-navy/50 block font-medium">RUC Fiscal:</span>
-            <span className="font-mono font-bold text-aurea-navy">{formData.ruc}</span>
-          </div>
-          <div>
-            <span className="text-aurea-navy/50 block font-medium">Sede Principal:</span>
-            <span className="font-semibold text-aurea-navy">{formData.direccion_sede}</span>
-          </div>
-          <div>
-            <span className="text-aurea-navy/50 block font-medium">Plan Contratado:</span>
-            <span className="font-bold text-emerald-800">
-              {nombrePlanTexto} — {formData.ciclo_facturacion.toUpperCase()}
-            </span>
-          </div>
-          <div>
-            <span className="text-aurea-navy/50 block font-medium">Titular Propietario:</span>
-            <span className="font-semibold text-aurea-navy">{formData.propietario_nombre}</span>
-          </div>
-          <div>
-            <span className="text-aurea-navy/50 block font-medium">Correo Electrónico:</span>
-            <span className="font-semibold text-aurea-navy">{formData.propietario_email}</span>
-          </div>
-        </div>
-
-        {/* El sistema aún no envía correos: el administrador debe compartir el enlace */}
-        <div className="pt-2 border-t border-aurea-copper/15 flex items-start gap-2 text-amber-900 font-semibold text-[11px]">
-          <Mail className="w-4 h-4 text-amber-600 shrink-0 mt-px" />
-          <span>
-            No se envió ningún correo automático. Comparte el enlace de activación de abajo con{' '}
-            {formData.propietario_nombre} (copiándolo o por WhatsApp); tiene 72 h para fijar su contraseña.
-          </span>
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wide text-aurea-copper">Empresa activada · pago registrado</p>
+          <h2 className="font-serif text-xl sm:text-2xl break-words">{formData.razon_social}</h2>
         </div>
       </div>
 
-      {/* Tarjeta de Enlace Seguro de Activación para el Titular */}
-      <div className="p-5 rounded-2xl bg-gradient-to-br from-aurea-ivory/90 via-white to-amber-50/40 border-2 border-aurea-copper/35 text-left space-y-4 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-aurea-copper/20">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-aurea-navy text-aurea-gold flex items-center justify-center shrink-0 shadow-sm">
-              <Lock className="w-4 h-4 text-aurea-copper" />
-            </div>
-            <div>
-              <h3 className="font-serif text-sm font-bold text-aurea-navy">
-                Enlace Seguro de Activación para el Titular
-              </h3>
-              <p className="text-[11px] text-aurea-navy/70">
-                Invitación directa para {formData.propietario_nombre} ({formData.propietario_email})
-              </p>
-            </div>
-          </div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100/90 border border-amber-300 text-amber-900 text-[10px] font-bold font-mono self-start sm:self-auto">
-            <Clock className="w-3 h-3 text-amber-700" />
-            <span>Válido por 72 h · un solo uso</span>
-          </div>
-        </div>
-
-        {/* Aviso si el backend no entregó un enlace válido */}
-        {!urlActivacion && (
-          <div
-            role="alert"
-            className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs flex items-start gap-2 text-left"
-          >
-            <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-            <span>
-              <strong className="block">Enlace de activación no disponible.</strong>
-              La empresa quedó registrada, pero no se recibió el enlace del servidor. No compartas ningún
-              otro enlace con el titular; solicita al equipo técnico que regenere la invitación.
+      <div className="space-y-5 p-4 sm:p-6">
+        <div className="rounded-2xl border-2 border-aurea-copper bg-champan-100/50 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="flex items-center gap-2 font-serif text-lg text-aurea-navy">
+              <Link2 className="w-5 h-5 text-cobre-500" aria-hidden="true" />
+              Falta entregar el enlace
+            </h3>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-estado-alerta-100 px-2.5 py-0.5 text-xs font-semibold text-estado-alerta-800">
+              <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+              72 h · un solo uso
             </span>
           </div>
-        )}
+          <p className="mt-1 text-sm text-aurea-navy/70 break-words">
+            No se envía correo automático. Compártelo con {formData.propietario_nombre} ({formData.propietario_email}) para
+            que cree su contraseña.
+          </p>
 
-        {/* Input con enlace y botón Copiar */}
-        <div className="space-y-1.5">
-          <label
-            htmlFor="url-activacion-titular"
-            className="block text-[11px] font-bold text-aurea-navy uppercase tracking-wider"
-          >
-            URL de Activación Generada:
-          </label>
-          <div className="flex items-center gap-2">
-            <input
-              id="url-activacion-titular"
-              type="text"
-              readOnly
-              value={urlActivacion ?? ''}
-              placeholder="Enlace no disponible"
-              onFocus={(e) => e.currentTarget.select()}
-              className="flex-1 px-3.5 py-2.5 bg-slate-50 border border-aurea-copper/30 rounded-xl text-xs font-mono text-aurea-navy select-all focus:outline-none focus:ring-2 focus:ring-aurea-copper/40"
-            />
-            <button
-              type="button"
-              onClick={handleCopiar}
-              disabled={!urlActivacion}
-              className={`px-4 py-2.5 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-all shadow-sm shrink-0 disabled:opacity-50 disabled:cursor-not-allowed ${
-                copiado
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-aurea-navy text-white hover:bg-opacity-90 active:scale-[0.98]'
-              }`}
-            >
-              {copiado ? (
-                <>
-                  <Check className="w-4 h-4" />
-                  <span>¡Copiado!</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-4 h-4" />
-                  <span>Copiar</span>
-                </>
-              )}
-            </button>
-          </div>
+          {!urlActivacion && (
+            <div role="alert" className="mt-3 flex items-start gap-2 rounded-xl border border-estado-alerta-200 bg-estado-alerta-50 p-3 text-sm text-estado-alerta-800">
+              <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
+              <span>
+                <strong className="block">Enlace de activación no disponible.</strong>
+                La empresa quedó registrada, pero no se recibió el enlace del servidor. No compartas ningún otro enlace
+                con el titular; solicita al equipo técnico que regenere la invitación.
+              </span>
+            </div>
+          )}
+
+          <label htmlFor="url-activacion-titular" className="sr-only">Enlace de activación</label>
+          <input
+            id="url-activacion-titular"
+            type="text"
+            readOnly
+            value={urlActivacion ?? ''}
+            placeholder="Enlace no disponible"
+            onFocus={(e) => e.currentTarget.select()}
+            className="mt-3 w-full min-h-11 rounded-xl border border-aurea-champagne bg-white px-3 font-mono text-xs text-aurea-navy focus:outline-none focus:ring-2 focus:ring-aurea-copper/50"
+          />
           {errorCopia && (
-            <p role="status" className="text-[11px] font-semibold text-amber-800 text-left">
+            <p role="status" className="mt-1 text-xs font-semibold text-estado-alerta-800">
               No se pudo copiar automáticamente. Selecciona el enlace y cópialo con Ctrl+C.
             </p>
           )}
-        </div>
 
-        {/* Acciones de Despacho Rápido: WhatsApp y Abrir en pestaña nueva */}
-        <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 border-t border-aurea-copper/15">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
+          <div className="mt-3 flex flex-col sm:flex-row gap-3">
+            <Button
+              className="sm:flex-1"
+              disabled={!urlActivacion}
+              leftIcon={copiado ? <Check className="w-4 h-4" aria-hidden="true" /> : <Copy className="w-4 h-4 text-aurea-copper" aria-hidden="true" />}
+              onClick={handleCopiar}
+            >
+              {copiado ? 'Copiado' : 'Copiar enlace'}
+            </Button>
+            <Button
+              variant="outline"
+              className="sm:flex-1"
+              disabled={!urlActivacion}
+              leftIcon={<MessageCircle className="w-4 h-4 text-estado-ok-800" aria-hidden="true" />}
               onClick={handleCompartirWhatsapp}
-              disabled={!urlActivacion}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#25D366] hover:bg-[#20bd5a] transition-all shadow-sm active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              <Share2 className="w-3.5 h-3.5" />
-              <span>Enviar por WhatsApp</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleAbrirActivacion}
-              disabled={!urlActivacion}
-              className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-aurea-navy border border-aurea-copper/30 hover:bg-aurea-ivory transition-colors shadow-sm active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <ExternalLink className="w-3.5 h-3.5 text-aurea-copper" />
-              <span>Abrir Enlace de Activación</span>
-            </button>
+              WhatsApp
+            </Button>
           </div>
-
-          <span className="text-[10px] text-aurea-navy/60 font-sans text-center sm:text-right">
-            El titular definirá su propia clave privada sin contraseñas provisionales.
-          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="mt-2"
+            disabled={!urlActivacion}
+            leftIcon={<ExternalLink className="w-4 h-4 text-cobre-500" aria-hidden="true" />}
+            onClick={handleAbrirActivacion}
+          >
+            Abrir el enlace en otra pestaña
+          </Button>
         </div>
+
+        <dl className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+          {datos.map(({ etiqueta, valor }) => (
+            <div key={etiqueta} className="min-w-0">
+              <dt className="text-xs text-aurea-navy/60">{etiqueta}</dt>
+              <dd className="text-sm font-semibold text-aurea-navy break-words">{valor}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
 
-      {/* Botones de Acción */}
-      <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
-        <button
-          type="button"
-          onClick={handleDescargarConstancia}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-white text-aurea-navy border border-aurea-copper/30 hover:bg-aurea-champagne/30 transition-colors shadow-sm"
-        >
-          <Download className="w-4 h-4 text-aurea-copper" />
-          <span>Descargar Constancia Oficial (.txt)</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => onVerExpediente(resultado.empresa_id)}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-aurea-navy text-white hover:bg-opacity-95 shadow-md border border-aurea-copper/40 transition-all"
-        >
-          <Eye className="w-4 h-4 text-aurea-copper" />
-          <span>Abrir Expediente 360°</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={onVolverBandeja}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-100 text-aurea-navy/80 hover:bg-slate-200 transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Volver a la Bandeja de Tenants</span>
-        </button>
+      <div className="flex flex-col-reverse sm:flex-row sm:justify-between gap-3 border-t border-aurea-champagne/60 bg-aurea-ivory px-4 sm:px-6 py-4">
+        <Button variant="outline" leftIcon={<ArrowLeft className="w-4 h-4" aria-hidden="true" />} onClick={onVolverBandeja}>
+          Bandeja
+        </Button>
+        <div className="flex flex-col sm:flex-row gap-3">
+          <Button variant="outline" leftIcon={<Download className="w-4 h-4 text-cobre-500" aria-hidden="true" />} onClick={handleDescargarConstancia}>
+            Constancia
+          </Button>
+          <Button variant="outline" leftIcon={<Eye className="w-4 h-4 text-cobre-500" aria-hidden="true" />} onClick={() => onVerExpediente(resultado.empresa_id)}>
+            Ver expediente
+          </Button>
+        </div>
       </div>
     </div>
   );

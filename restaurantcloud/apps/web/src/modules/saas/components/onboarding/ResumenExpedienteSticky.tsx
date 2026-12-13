@@ -1,217 +1,130 @@
-import React from 'react';
-import {
-  FileText,
-  Building2,
-  User,
-  CreditCard,
-  Receipt,
-  ShieldCheck,
-  CheckCircle2,
-  Calendar,
-  Sparkles,
-} from 'lucide-react';
+import React, { useState } from 'react';
+import { Building2, User, CreditCard, ShieldCheck, Check, ChevronDown, FileText, Lock, type LucideIcon } from 'lucide-react';
+import { cn } from '@/shared/utils';
 import type { AltaManualTenantRequestDTO } from '@/types/saasTenants';
 import { validarPaso1, validarPaso2, validarPaso3, validarPaso4 } from './validacionPasos';
 
 interface ResumenExpedienteStickyProps {
   pasoActual: number;
+  pasoMaximo: number;
   formData: AltaManualTenantRequestDTO;
   /** Nombre del plan según el catálogo de la API (null mientras carga) */
   nombrePlan: string | null;
 }
 
-// Color de la etiqueta por plan; el nombre viene del catálogo
-const COLORES_PLANES: Record<number, string> = {
-  1: 'bg-slate-100 text-slate-800 border-slate-300',
-  2: 'bg-aurea-champagne/40 text-aurea-navy border-aurea-copper/40',
-  3: 'bg-purple-100 text-purple-900 border-purple-300',
+const MEDIOS: Record<string, string> = {
+  transferencia_bancaria: 'Transferencia BCP',
+  deposito_bancario: 'Depósito BBVA / Interbank',
+  yape_empresa: 'Yape Empresa',
+  efectivo: 'Efectivo',
 };
+
+/** AAAA-MM-DD a DD/MM/AAAA sin pasar por Date, que restaría un día en Perú. */
+const fecha = (iso: string) => (iso ? iso.split('-').reverse().join('/') : 'sin fecha');
 
 export const ResumenExpedienteSticky: React.FC<ResumenExpedienteStickyProps> = ({
   pasoActual,
+  pasoMaximo,
   formData,
   nombrePlan,
 }) => {
-  const planInfo = {
-    nombre: nombrePlan ?? 'Plan sin confirmar',
-    color: COLORES_PLANES[formData.plan_id] ?? COLORES_PLANES[2],
-  };
-  const esAnual = formData.ciclo_facturacion === 'anual';
+  const [abierto, setAbierto] = useState(false);
+  const monto = `S/ ${Number(formData.monto_cobrado_pen || 0).toLocaleString('es-PE', { minimumFractionDigits: 2 })}`;
+
+  const bloques: { icono: LucideIcon; titulo: string; valido: boolean; dato: string; detalle: string }[] = [
+    {
+      icono: Building2,
+      titulo: 'Empresa',
+      valido: validarPaso1(formData),
+      dato: formData.razon_social,
+      detalle: formData.ruc ? `RUC ${formData.ruc}` : '',
+    },
+    {
+      icono: User,
+      titulo: 'Propietario',
+      valido: validarPaso2(formData),
+      dato: formData.propietario_nombre,
+      detalle: [formData.propietario_email, formData.propietario_telefono].filter(Boolean).join(' · '),
+    },
+    {
+      icono: CreditCard,
+      titulo: 'Plan',
+      valido: validarPaso3(formData),
+      dato: `${nombrePlan ?? 'Plan sin confirmar'} · ${formData.ciclo_facturacion}`,
+      detalle: `${fecha(formData.fecha_inicio)} al ${fecha(formData.fecha_fin_periodo)}`,
+    },
+    {
+      icono: ShieldCheck,
+      titulo: 'Pago',
+      valido: validarPaso4(formData),
+      dato: formData.numero_operacion,
+      detalle: formData.numero_operacion
+        ? `${MEDIOS[formData.origen_pago] ?? formData.origen_pago} · ${fecha(formData.fecha_operacion)}`
+        : '',
+    },
+  ];
 
   return (
-    <aside className="lg:sticky lg:top-24 space-y-4">
-      {/* Tarjeta Principal de Resumen */}
-      <div className="bg-white rounded-3xl border border-aurea-copper/25 shadow-sm overflow-hidden">
-        {/* Cabecera */}
-        <div className="bg-gradient-to-r from-aurea-navy to-aurea-navy/90 p-5 text-white">
-          <div className="flex items-center justify-between mb-2">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-aurea-gold/20 text-aurea-gold border border-aurea-gold/30">
-              <Sparkles className="w-3.5 h-3.5" />
-              Expediente en Trámite
-            </span>
-            <span className="text-xs font-medium text-white/70">
-              Paso {Math.min(pasoActual, 4)} de 4
-            </span>
-          </div>
-          <h3 className="font-serif text-lg font-bold flex items-center gap-2">
-            <FileText className="w-5 h-5 text-aurea-copper" />
-            Resumen de Contratación
-          </h3>
-          <p className="text-xs text-white/75 mt-0.5">
-            Se actualiza mientras completas el alta
-          </p>
+    <aside aria-label="Resumen del alta" className="overflow-hidden rounded-2xl border border-aurea-champagne/70 bg-white shadow-sm">
+      <button
+        type="button"
+        aria-expanded={abierto}
+        aria-controls="resumen-alta-detalle"
+        onClick={() => setAbierto((v) => !v)}
+        className="flex w-full min-h-11 items-center justify-between gap-3 px-4 py-3 text-sm font-semibold text-aurea-navy hover:bg-champan-100/60 cursor-pointer xl:hidden"
+      >
+        <span className="flex items-center gap-2">
+          <FileText className="w-4 h-4 text-cobre-500" aria-hidden="true" />
+          Resumen del alta · {monto}
+        </span>
+        <ChevronDown className={cn('w-4 h-4 transition-transform', abierto && 'rotate-180')} aria-hidden="true" />
+      </button>
+
+      <div id="resumen-alta-detalle" className={cn(abierto ? 'block' : 'hidden', 'xl:block')}>
+        <div className="bg-marino px-5 py-4 text-aurea-ivory">
+          <p className="text-xs font-semibold uppercase tracking-wide text-aurea-copper">Resumen del alta</p>
+          <p className="mt-1 text-xs text-aurea-ivory/75">Total a registrar</p>
+          <p className="font-serif text-3xl tabular-nums">{monto}</p>
         </div>
 
-        <div className="p-5 space-y-4 text-xs divide-y divide-aurea-copper/15">
-          {/* Bloque 1: Empresa & RUC */}
-          <div className="space-y-1.5 pt-1 first:pt-0">
-            <div className="flex items-center gap-2 text-aurea-navy font-bold">
-              <Building2 className="w-4 h-4 text-aurea-copper" />
-              <span>1. Identidad Fiscal</span>
-            </div>
-            {formData.ruc ? (
-              <div className="pl-6 space-y-1">
-                <p className="font-mono font-bold text-aurea-navy text-sm">
-                  RUC: {formData.ruc}
-                </p>
-                <p className="font-medium text-slate-800 truncate" title={formData.razon_social}>
-                  {formData.razon_social || 'Razón social pendiente...'}
-                </p>
-                <p className="text-slate-500 text-[11px]">
-                  📍 Sedes: Se registrará tras la activación del propietario
-                </p>
-              </div>
-            ) : (
-              <p className="pl-6 text-slate-400 italic">Pendiente de ingreso en Paso 1...</p>
-            )}
-          </div>
-
-          {/* Bloque 2: Titular */}
-          <div className="space-y-1.5 pt-3">
-            <div className="flex items-center gap-2 text-aurea-navy font-bold">
-              <User className="w-4 h-4 text-aurea-copper" />
-              <span>2. Titular Administrador</span>
-            </div>
-            {formData.propietario_nombre || formData.propietario_email ? (
-              <div className="pl-6 space-y-1">
-                <p className="font-semibold text-slate-800">
-                  {formData.propietario_nombre || 'Nombre no especificado'}
-                </p>
-                <p className="text-slate-600 truncate" title={formData.propietario_email}>
-                  ✉️ {formData.propietario_email || 'correo@ejemplo.com'}
-                </p>
-                <p className="text-slate-600">
-                  📞 {formData.propietario_telefono || '+51 900 000 000'}
-                </p>
-              </div>
-            ) : (
-              <p className="pl-6 text-slate-400 italic">Pendiente de ingreso en Paso 2...</p>
-            )}
-          </div>
-
-          {/* Bloque 3: Plan y Ciclo */}
-          <div className="space-y-1.5 pt-3">
-            <div className="flex items-center gap-2 text-aurea-navy font-bold">
-              <CreditCard className="w-4 h-4 text-aurea-copper" />
-              <span>3. Plan y Vigencia</span>
-            </div>
-            <div className="pl-6 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className={`px-2 py-0.5 rounded text-xs font-bold border ${planInfo.color}`}>
-                  {planInfo.nombre}
+        <ul className="divide-y divide-aurea-champagne/50">
+          {bloques.map(({ icono: Icono, titulo, valido, dato, detalle }, indice) => {
+            const numero = indice + 1;
+            const enCurso = numero === pasoActual;
+            const listo = !enCurso && numero <= pasoMaximo && valido;
+            const Marca = listo ? Check : Icono;
+            return (
+              <li key={titulo} className="flex gap-3 px-5 py-3">
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'grid size-8 shrink-0 place-items-center rounded-full',
+                    listo ? 'bg-estado-ok-100 text-estado-ok-800' : enCurso ? 'bg-aurea-navy text-white' : 'bg-tinta-100 text-tinta-400'
+                  )}
+                >
+                  <Marca className="w-4 h-4" />
                 </span>
-                <span className="capitalize font-semibold text-aurea-navy">
-                  Ciclo {formData.ciclo_facturacion}
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5 text-slate-600">
-                <Calendar className="w-3.5 h-3.5 text-aurea-copper" />
-                <span>
-                  {formData.fecha_inicio} al {formData.fecha_fin_periodo}
-                </span>
-              </div>
-              {esAnual && (
-                <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-medium">
-                  🎉 Bonificación anual: 2 meses gratis aplicados
+                <div className="min-w-0">
+                  <p className="text-xs font-bold uppercase tracking-wider text-aurea-navy/60">
+                    {titulo}
+                    {listo && <span className="sr-only"> (completo)</span>}
+                  </p>
+                  {dato ? (
+                    <p className="text-sm font-semibold text-aurea-navy break-words">{dato}</p>
+                  ) : (
+                    <p className="text-sm text-aurea-navy/50">Pendiente</p>
+                  )}
+                  {detalle && <p className="text-xs text-aurea-navy/65 break-words">{detalle}</p>}
                 </div>
-              )}
-            </div>
-          </div>
-
-          {/* Bloque 4: Liquidación Económica */}
-          <div className="space-y-2 pt-3">
-            <div className="flex items-center gap-2 text-aurea-navy font-bold">
-              <Receipt className="w-4 h-4 text-aurea-copper" />
-              <span>4. Liquidación Contable</span>
-            </div>
-            <div className="p-3.5 rounded-2xl bg-aurea-ivory/80 border border-aurea-copper/20 space-y-2">
-              <div className="flex justify-between items-baseline">
-                <span className="text-aurea-navy/80 font-medium">Monto a Asentar:</span>
-                <span className="text-base font-mono font-bold text-emerald-700">
-                  S/ {Number(formData.monto_cobrado_pen || 0).toFixed(2)} PEN
-                </span>
-              </div>
-              <div className="flex justify-between text-slate-600">
-                <span>Medio de Pago:</span>
-                <span className="font-semibold text-aurea-navy capitalize">
-                  {formData.origen_pago.replace('_', ' ')}
-                </span>
-              </div>
-              <div className="flex justify-between text-slate-600">
-                <span>N° Operación:</span>
-                <span className="font-mono font-bold text-aurea-navy">
-                  {formData.numero_operacion || 'PENDIENTE'}
-                </span>
-              </div>
-              <div className="flex justify-between text-slate-600">
-                <span>Fecha Abono:</span>
-                <span>{formData.fecha_operacion}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Qué quedará registrado al confirmar (todo o nada) */}
-      <div className="bg-white rounded-3xl border border-aurea-copper/20 p-5 shadow-sm space-y-3 text-xs">
-        <h4 className="font-serif font-bold text-aurea-navy flex items-center gap-2 text-sm">
-          <ShieldCheck className="w-4 h-4 text-emerald-600" />
-          Qué se registrará al confirmar
-        </h4>
-        <p className="text-slate-600">
-          Todo se guarda en una sola operación: si algo falla, no queda ningún registro a medias.
-        </p>
-
-        <ul className="space-y-2">
-          <li className="flex items-start gap-2">
-            <CheckCircle2 className={`w-4 h-4 flex-shrink-0 mt-0.5 ${validarPaso1(formData) ? 'text-emerald-600' : 'text-slate-300'}`} />
-            <div>
-              <span className="font-bold text-aurea-navy">Empresa</span>
-              <p className="text-slate-500">RUC verificado (Módulo 11 de SUNAT) y razón social, en estado activo.</p>
-            </div>
-          </li>
-          <li className="flex items-start gap-2">
-            <CheckCircle2 className={`w-4 h-4 flex-shrink-0 mt-0.5 ${validarPaso2(formData) ? 'text-emerald-600' : 'text-slate-300'}`} />
-            <div>
-              <span className="font-bold text-aurea-navy">Titular</span>
-              <p className="text-slate-500">Cuenta del propietario con enlace de activación de un solo uso (72 h).</p>
-            </div>
-          </li>
-          <li className="flex items-start gap-2">
-            <CheckCircle2 className={`w-4 h-4 flex-shrink-0 mt-0.5 ${validarPaso3(formData) ? 'text-emerald-600' : 'text-slate-300'}`} />
-            <div>
-              <span className="font-bold text-aurea-navy">Suscripción</span>
-              <p className="text-slate-500">Plan contratado con su ciclo y fechas de vigencia.</p>
-            </div>
-          </li>
-          <li className="flex items-start gap-2">
-            <CheckCircle2 className={`w-4 h-4 flex-shrink-0 mt-0.5 ${validarPaso4(formData) ? 'text-emerald-600' : 'text-slate-300'}`} />
-            <div>
-              <span className="font-bold text-aurea-navy">Pago</span>
-              <p className="text-slate-500">Abono verificado con su constancia bancaria y nota de Tesorería.</p>
-            </div>
-          </li>
+              </li>
+            );
+          })}
         </ul>
+
+        <p className="flex gap-2 border-t border-aurea-champagne/50 bg-aurea-ivory px-5 py-3 text-xs text-aurea-navy/70">
+          <Lock className="w-4 h-4 shrink-0 text-cobre-500" aria-hidden="true" />
+          Se guarda todo en una sola operación: si algo falla, no queda nada a medias.
+        </p>
       </div>
     </aside>
   );
