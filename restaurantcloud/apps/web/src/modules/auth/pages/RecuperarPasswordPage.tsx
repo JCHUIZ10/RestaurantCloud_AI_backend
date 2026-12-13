@@ -240,14 +240,12 @@ export const RecuperarPasswordPage: React.FC = () => {
     <div className="flex-1 flex flex-col">
       <PasosOnboarding pasos={PASOS} actual={paso} />
 
-      <div className="flex-1 flex flex-col items-center justify-center gap-4 px-4 py-8">
-        <div
-          key={paso}
-          className="w-full max-w-4xl flex flex-col lg:flex-row overflow-hidden rounded-3xl bg-white shadow-[0_18px_44px_rgb(11_35_64/0.14)] animate-entra motion-reduce:animate-none"
-        >
-          <PanelAyuda {...ayudas[paso]} />
+      {/* Pantalla dividida: panel y formulario llenan el espacio entre los pasos y el pie */}
+      <div key={paso} className="flex-1 flex flex-col lg:flex-row overflow-hidden bg-white">
+        <PanelAyuda {...ayudas[paso]} />
 
-          <section className="flex-1 px-6 sm:px-11 py-9 flex flex-col justify-center [&_form>*]:animate-sube [&_form>*]:motion-reduce:animate-none">
+        <section className="flex-1 min-w-0 px-6 sm:px-11 py-9 flex flex-col items-center justify-center [&_form>*]:animate-sube [&_form>*]:motion-reduce:animate-none">
+          <div className="w-full max-w-md animate-entra motion-reduce:animate-none">
             {paso === 1 && (
               <form onSubmit={enviarCorreo} className="space-y-5">
                 <Encabezado etiqueta="PASO 1 DE 4" titulo="¿Olvidaste tu contraseña?">Tranquilo, la recuperas en un momento.</Encabezado>
@@ -402,8 +400,8 @@ export const RecuperarPasswordPage: React.FC = () => {
                 </Aviso>
               </div>
             )}
-          </section>
-        </div>
+          </div>
+        </section>
       </div>
     </div>
   );

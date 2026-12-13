@@ -69,7 +69,8 @@ const DIBUJOS: Record<TipoIlustracion, React.ReactNode> = {
 };
 
 const Ilustracion: React.FC<{ tipo: TipoIlustracion }> = ({ tipo }) => (
-  <svg viewBox="0 0 220 150" aria-hidden="true" className="w-56 animate-pop motion-reduce:animate-none">
+  // El recorte del viewBox quita el aire del dibujo; el alto sigue al de la ventana
+  <svg viewBox="20 6 180 140" aria-hidden="true" className="hidden lg:block w-full h-[clamp(140px,28vh,250px)] animate-pop motion-reduce:animate-none">
     <circle cx="110" cy="76" r="68" fill="#fff" opacity=".06" />
     <circle cx="110" cy="76" r="48" fill="#fff" opacity=".07" />
     {DESTELLOS.map(([x, y, r, color]) => (
@@ -79,10 +80,10 @@ const Ilustracion: React.FC<{ tipo: TipoIlustracion }> = ({ tipo }) => (
   </svg>
 );
 
-const ListaConsejos: React.FC<{ consejos: Consejo[] }> = ({ consejos }) => (
-  <ul className="space-y-3">
+const ListaConsejos: React.FC<{ consejos: Consejo[]; className: string }> = ({ consejos, className }) => (
+  <ul className={className}>
     {consejos.map(({ icono: Icono, titulo, detalle }) => (
-      <li key={titulo} className="flex gap-3 rounded-2xl bg-white/[0.07] px-3 py-3">
+      <li key={titulo} className="flex sm:flex-col lg:flex-row gap-3 rounded-2xl bg-white/[0.07] px-3 py-3">
         <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-aurea-ivory text-aurea-navy">
           <Icono aria-hidden="true" className="size-[18px]" />
         </span>
@@ -95,21 +96,17 @@ const ListaConsejos: React.FC<{ consejos: Consejo[] }> = ({ consejos }) => (
   </ul>
 );
 
-/** Columna azul de la tarjeta: ilustración y consejos del paso. En celular va debajo y plegada. */
+/** Sección azul: en escritorio ocupa el lado izquierdo; en tablet va debajo en columnas y en celular, plegada. */
 export const PanelAyuda: React.FC<{ tipo: TipoIlustracion; titulo: string; consejos: Consejo[] }> = ({ tipo, titulo, consejos }) => (
-  <aside className="order-last lg:order-first lg:w-[330px] shrink-0 bg-marino text-aurea-ivory px-6 py-4 lg:py-6">
-    <div className="hidden lg:flex flex-col items-center">
+  <aside className="order-last lg:order-first lg:w-2/5 shrink-0 flex flex-col justify-center bg-marino text-aurea-ivory px-6 py-4 sm:py-6">
+    <div className="hidden sm:flex w-full max-w-2xl lg:max-w-[400px] mx-auto flex-col items-center">
       <Ilustracion tipo={tipo} />
-      <p className="font-serif text-2xl text-champan-200 mt-3 mb-5">{titulo}</p>
-      <div className="w-full">
-        <ListaConsejos consejos={consejos} />
-      </div>
+      <p className="font-serif text-2xl lg:text-3xl text-champan-200 mb-4 lg:mt-2">{titulo}</p>
+      <ListaConsejos consejos={consejos} className="w-full grid gap-3 sm:grid-flow-col sm:auto-cols-fr lg:grid-flow-row" />
     </div>
-    <details className="lg:hidden">
+    <details className="sm:hidden">
       <summary className="cursor-pointer text-center text-sm font-bold text-champan-200 min-h-tactil content-center">{titulo}</summary>
-      <div className="mt-3">
-        <ListaConsejos consejos={consejos} />
-      </div>
+      <ListaConsejos consejos={consejos} className="mt-3 space-y-3" />
     </details>
   </aside>
 );
