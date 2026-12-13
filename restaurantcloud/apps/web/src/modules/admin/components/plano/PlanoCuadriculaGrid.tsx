@@ -110,7 +110,7 @@ export const PlanoCuadriculaGrid: React.FC<PlanoCuadriculaGridProps> = ({
       <div className="relative mx-3 sm:mx-5">
         <div
           ref={visorRef}
-          className={`p-3 sm:p-5 ${hayDesborde ? 'pb-16 sm:pb-20' : ''} rounded-xl border border-aurea-champagne bg-aurea-ivory bg-[radial-gradient(#F4D7B0_1px,transparent_1px)] [background-size:18px_18px] shadow-inner overflow-auto max-h-[62dvh] [scrollbar-gutter:stable]`}
+          className={`p-3 sm:p-5 ${hayDesborde ? 'pb-16 sm:pb-20' : ''} rounded-xl border border-cobre-200 bg-cobre-50 bg-[radial-gradient(#EDCBA6_1px,transparent_1px)] [background-size:18px_18px] shadow-inner overflow-auto max-h-[62dvh] [scrollbar-gutter:stable]`}
         >
           <div
             className="mx-auto transition-[width,height] duration-200 ease-out"
@@ -138,12 +138,12 @@ export const PlanoCuadriculaGrid: React.FC<PlanoCuadriculaGridProps> = ({
                     type="button"
                     onClick={() => onAgregarMesaEnPosicion(posX, posY)}
                     aria-label={`Agregar mesa en columna ${posX + 1}, fila ${posY + 1}`}
-                    className="group min-h-[128px] rounded-2xl border-2 border-dashed border-aurea-copper/30 hover:border-aurea-copper hover:bg-white flex flex-col items-center justify-center gap-1.5 text-aurea-navy/40 hover:text-aurea-navy transition-colors"
+                    className="group min-h-[128px] rounded-2xl border-2 border-dashed border-cobre-500 bg-white/70 hover:border-aurea-navy hover:bg-white flex flex-col items-center justify-center gap-1.5 text-aurea-navy/80 hover:text-aurea-navy transition-colors"
                   >
-                    <span className="w-9 h-9 rounded-full bg-white border border-aurea-copper/40 flex items-center justify-center text-aurea-copper shadow-sm group-hover:bg-aurea-navy group-hover:text-aurea-champagne group-hover:border-aurea-navy transition-colors">
+                    <span className="w-10 h-10 rounded-full bg-aurea-champagne border border-cobre-500 flex items-center justify-center text-aurea-navy shadow-sm group-hover:bg-aurea-navy group-hover:text-aurea-champagne group-hover:border-aurea-navy transition-colors">
                       <Plus className="w-4 h-4" aria-hidden="true" />
                     </span>
-                    <span className="text-xs font-semibold">Agregar</span>
+                    <span className="text-sm font-semibold">Agregar</span>
                   </button>
                 )
               )}
@@ -184,24 +184,24 @@ export const PlanoCuadriculaGrid: React.FC<PlanoCuadriculaGridProps> = ({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 sm:px-6 pt-3 pb-4 text-xs text-aurea-navy/70">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 sm:px-6 pt-3 pb-4 text-xs font-medium text-aurea-navy/80">
         <span className="flex items-center gap-1.5">
-          <span className="w-3.5 h-3.5 rounded-md border-2 border-aurea-copper/60 bg-white" aria-hidden="true" />
+          <span className="w-3.5 h-3.5 rounded-md border-2 border-cobre-600 bg-white" aria-hidden="true" />
           Cuadrada
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="w-3.5 h-3.5 rounded-full border-2 border-aurea-copper/60 bg-white" aria-hidden="true" />
+          <span className="w-3.5 h-3.5 rounded-full border-2 border-cobre-600 bg-white" aria-hidden="true" />
           Redonda
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="w-5 h-3 rounded-sm border-2 border-aurea-copper/60 bg-white" aria-hidden="true" />
+          <span className="w-5 h-3 rounded-sm border-2 border-cobre-600 bg-white" aria-hidden="true" />
           Rectangular
         </span>
         <span className="flex items-center gap-1.5">
           <Link2 className="w-3.5 h-3.5 text-aurea-copper" aria-hidden="true" />
           Se puede unir
         </span>
-        <span className="sm:ml-auto text-aurea-navy/50">Toca una mesa para editarla o una casilla vacía para agregar.</span>
+        <span className="sm:ml-auto text-aurea-navy/70">Toca una mesa para editarla o una casilla vacía para agregar.</span>
       </div>
     </>
   );

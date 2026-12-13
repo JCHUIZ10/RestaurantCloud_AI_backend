@@ -27,13 +27,13 @@ export const MesaAdminCard: React.FC<MesaAdminCardProps> = ({ mesa, onEditarMesa
       onClick={() => onEditarMesa(mesa)}
       aria-label={`Editar ${nombre}, ${mesa.capacidad} personas, ${ocupada ? 'ocupada' : bloqueada ? 'bloqueada' : 'libre'}`}
       className={cn(
-        'relative w-full p-3 flex flex-col items-center justify-center gap-1.5 text-center border-2 shadow-sm transition-all hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98]',
+        'relative w-full p-3 flex flex-col items-center justify-center gap-1.5 text-center border-2 shadow-md transition-all hover:shadow-md hover:-translate-y-0.5 active:scale-[0.98]',
         FORMA[mesa.forma] ?? FORMA.cuadrada,
         ocupada
-          ? 'bg-estado-error-50 border-estado-error-300'
+          ? 'bg-estado-error-50 border-estado-error-600'
           : bloqueada
-            ? 'bg-estado-alerta-50 border-estado-alerta-300'
-            : 'bg-white border-aurea-copper/40 hover:border-aurea-copper'
+            ? 'bg-estado-alerta-50 border-estado-alerta-600'
+            : 'bg-white border-cobre-600 hover:border-aurea-navy'
       )}
     >
       <span className="flex items-center gap-1 font-serif font-bold text-lg leading-tight text-aurea-navy">
@@ -41,7 +41,7 @@ export const MesaAdminCard: React.FC<MesaAdminCardProps> = ({ mesa, onEditarMesa
         {mesa.permite_union && <Link2 className="w-3.5 h-3.5 text-aurea-copper" aria-hidden="true" />}
       </span>
 
-      <span className="flex items-center gap-1 text-xs font-medium text-aurea-navy/70">
+      <span className="flex items-center gap-1 text-sm font-semibold text-aurea-navy/85">
         <Users className="w-3.5 h-3.5 text-aurea-copper" aria-hidden="true" />
         {mesa.capacidad} pers.
       </span>
