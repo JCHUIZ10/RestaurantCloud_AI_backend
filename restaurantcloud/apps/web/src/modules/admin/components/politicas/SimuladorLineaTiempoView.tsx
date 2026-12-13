@@ -87,15 +87,16 @@ export const SimuladorLineaTiempoView: React.FC<SimuladorLineaTiempoViewProps> =
   const minutosFinConsumo = minutosCita + duracionSim;
   const minutosFinBuffer = minutosFinConsumo + bufferSim;
 
-  // Conversión a formato HH:MM
+  // Conversión a hora de 12 horas con AM/PM
   const formatMinutos = (totalMins: number): string => {
     let m = totalMins % (24 * 60);
     if (m < 0) m += 24 * 60;
     const h = Math.floor(m / 60);
     const min = m % 60;
-    return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+    return `${h % 12 || 12}:${String(min).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
   };
 
+  const horaCitaTexto = formatMinutos(minutosCita);
   const horaInicioBloqueoStr = formatMinutos(minutosInicioBloqueo);
   const horaFinNoShowStr = formatMinutos(minutosFinNoShow);
   const horaFinConsumoStr = formatMinutos(minutosFinConsumo);
@@ -193,7 +194,7 @@ export const SimuladorLineaTiempoView: React.FC<SimuladorLineaTiempoViewProps> =
                       : 'text-stone-600 hover:text-stone-900'
                   }`}
                 >
-                  {h}
+                  {formatMinutos(Number(h.slice(0, 2)) * 60)}
                 </button>
               ))}
             </div>
@@ -277,7 +278,7 @@ export const SimuladorLineaTiempoView: React.FC<SimuladorLineaTiempoViewProps> =
           <div className="flex items-center gap-2">
             <Calendar className="w-4 h-4 text-aurea-navy" />
             <span className="text-sm font-bold text-aurea-navy">
-              Ejemplo Operativo: Reserva confirmada para las {horaCitaStr}
+              Ejemplo Operativo: Reserva confirmada para las {horaCitaTexto}
             </span>
             <span className="text-xs bg-stone-100 text-stone-700 px-2 py-0.5 rounded-full font-mono">
               {mesaEjemplo}
@@ -301,7 +302,7 @@ export const SimuladorLineaTiempoView: React.FC<SimuladorLineaTiempoViewProps> =
                 Bloqueo Previo ({bloqueoSim} min)
               </span>
               <span className="font-mono text-amber-800 text-[11px] font-semibold">
-                {horaInicioBloqueoStr} - {horaCitaStr}
+                {horaInicioBloqueoStr} - {horaCitaTexto}
               </span>
             </div>
             <p className="text-[11px] text-amber-800 leading-snug">
@@ -317,7 +318,7 @@ export const SimuladorLineaTiempoView: React.FC<SimuladorLineaTiempoViewProps> =
                 Tolerancia No-Show ({toleranciaSim} min)
               </span>
               <span className="font-mono text-purple-800 text-[11px] font-semibold">
-                {horaCitaStr} - {horaFinNoShowStr}
+                {horaCitaTexto} - {horaFinNoShowStr}
               </span>
             </div>
             <p className="text-[11px] text-purple-800 leading-snug">
@@ -360,7 +361,7 @@ export const SimuladorLineaTiempoView: React.FC<SimuladorLineaTiempoViewProps> =
               </span>
               {/* Tooltip Hover */}
               <div className="absolute -top-10 bg-stone-900 text-white text-[10px] py-1 px-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap shadow-md z-30">
-                Bloqueo Previo: {horaInicioBloqueoStr} - {horaCitaStr}
+                Bloqueo Previo: {horaInicioBloqueoStr} - {horaCitaTexto}
               </div>
             </div>
 
@@ -374,11 +375,11 @@ export const SimuladorLineaTiempoView: React.FC<SimuladorLineaTiempoViewProps> =
                 <span>Ocupada (Comensales)</span>
               </div>
               <span className="text-[10px] opacity-90 font-mono mt-0.5">
-                {duracionSim} min ({horaCitaStr} a {horaFinConsumoStr})
+                {duracionSim} min ({horaCitaTexto} a {horaFinConsumoStr})
               </span>
               {/* Tooltip Hover */}
               <div className="absolute -top-10 bg-stone-900 text-white text-[10px] py-1 px-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none whitespace-nowrap shadow-md z-30">
-                Reserva activa: {horaCitaStr} - {horaFinConsumoStr} ({duracionSim} min)
+                Reserva activa: {horaCitaTexto} - {horaFinConsumoStr} ({duracionSim} min)
               </div>
             </div>
 
@@ -409,7 +410,7 @@ export const SimuladorLineaTiempoView: React.FC<SimuladorLineaTiempoViewProps> =
 
             <div className="flex flex-col items-center">
               <span className="font-bold text-aurea-navy bg-stone-100 px-1.5 py-0.5 rounded border border-stone-200">
-                {horaCitaStr}
+                {horaCitaTexto}
               </span>
               <span className="text-[10px] text-stone-500">Cita Confirmada</span>
             </div>
