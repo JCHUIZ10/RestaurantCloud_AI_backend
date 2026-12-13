@@ -31,6 +31,15 @@ describe('authStore', () => {
     expect(sedeElegida()).toBe('sede-2');
   });
 
+  it('una sesión nueva no hereda la sede elegida en la anterior', () => {
+    useAuthStore.getState().setUsuario(propietario, 't1');
+    useAuthStore.getState().entrarASede({ id: 'sede-2', nombre: 'Miraflores' });
+
+    useAuthStore.getState().setUsuario(propietario, 't2');
+
+    expect(sedeElegida()).toBeNull();
+  });
+
   it('el store no expone el token: su única fuente es localStorage', () => {
     useAuthStore.getState().setUsuario(propietario, 't1');
 

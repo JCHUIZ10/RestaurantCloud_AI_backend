@@ -31,6 +31,8 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
   setUsuario: (usuario, token) => {
     if (token) {
       guardarTokens(token);
+      // Una sesión nueva empieza sin sede: no hereda la que eligió la anterior
+      localStorage.removeItem(CLAVES_SESION.LOCAL_ACTIVO);
     }
     if (usuario) {
       localStorage.setItem(CLAVES_SESION.USUARIO, JSON.stringify(usuario));

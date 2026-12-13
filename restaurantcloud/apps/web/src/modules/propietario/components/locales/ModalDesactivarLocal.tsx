@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { HOME_POR_ROL } from '@/router/accesoPorRol';
+import { useAuthStore } from '@/stores/authStore';
 
 interface ModalDesactivarLocalProps {
   isOpen: boolean;
@@ -35,6 +36,7 @@ export const ModalDesactivarLocal: React.FC<ModalDesactivarLocalProps> = ({
   mostrarToast,
 }) => {
   const navigate = useNavigate();
+  const entrarASede = useAuthStore((s) => s.entrarASede);
   const [validando, setValidando] = useState(true);
   const [auditoria, setAuditoria] = useState<ValidarBajaResponseDTO | null>(null);
   const [confirmacionTexto, setConfirmacionTexto] = useState('');
@@ -219,6 +221,7 @@ export const ModalDesactivarLocal: React.FC<ModalDesactivarLocalProps> = ({
                         size="sm"
                         onClick={() => {
                           onClose();
+                          entrarASede({ id: local.id, nombre: local.nombre });
                           navigate(HOME_POR_ROL.admin_local);
                         }}
                         className="text-xs shrink-0 border-aurea-copper/30 text-aurea-navy hover:bg-aurea-ivory flex items-center gap-1"

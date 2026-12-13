@@ -7,6 +7,7 @@ import { SedeCustomerLayout } from '@/components/layout/SedeCustomerLayout';
 import { PlaceholderView } from '@/components/ui/PlaceholderView';
 import { ROUTES } from './routes.constants';
 import { RequireRole } from './RequireRole';
+import { RequireSede } from './RequireSede';
 import { ROLES_AREA } from './accesoPorRol';
 
 const CargandoVista: React.FC = () => (
@@ -222,7 +223,9 @@ export const router: ReturnType<typeof createBrowserRouter> = createBrowserRoute
     path: '/admin',
     element: (
       <RequireRole roles={ROLES_AREA.ADMIN}>
-        <DashboardLayout />
+        <RequireSede>
+          <DashboardLayout />
+        </RequireSede>
       </RequireRole>
     ),
     children: [
