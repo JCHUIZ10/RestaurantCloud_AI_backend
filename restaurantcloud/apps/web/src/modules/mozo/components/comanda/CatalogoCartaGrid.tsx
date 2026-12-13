@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Search, X, Plus, Lock, Flame, Zap } from 'lucide-react';
 import { ProductoCatalogoMozoDTO, CategoriaCatalogoDTO } from '@/types/mozo';
+import { FilaDesplazable } from '@/components/ui';
 
 interface CatalogoCartaGridProps {
   categorias: CategoriaCatalogoDTO[];
@@ -64,53 +65,55 @@ export const CatalogoCartaGrid: React.FC<CatalogoCartaGridProps> = ({
         </div>
 
         {/* Pestañas de categorías desplazables horizontalmente */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-          <button
-            onClick={() => setCategoriaSeleccionada('todas')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all touch-manipulation flex items-center gap-1.5 ${
-              categoriaSeleccionada === 'todas'
-                ? 'bg-aurea-navy text-white shadow-xs'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-            }`}
-          >
-            <span>Todas</span>
-            <span
-              className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
+        <FilaDesplazable>
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => setCategoriaSeleccionada('todas')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all touch-manipulation flex items-center gap-1.5 ${
                 categoriaSeleccionada === 'todas'
-                  ? 'bg-aurea-copper text-aurea-navy font-bold'
-                  : 'bg-slate-200 text-slate-600'
+                  ? 'bg-aurea-navy text-white shadow-xs'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
-              {totalTodos}
-            </span>
-          </button>
-
-          {categorias.map((cat) => {
-            const isSelected = categoriaSeleccionada === cat.id;
-            return (
-              <button
-                key={cat.id}
-                onClick={() => setCategoriaSeleccionada(cat.id)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all touch-manipulation flex items-center gap-1.5 ${
-                  isSelected
-                    ? 'bg-aurea-navy text-white shadow-xs'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+              <span>Todas</span>
+              <span
+                className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
+                  categoriaSeleccionada === 'todas'
+                    ? 'bg-aurea-copper text-aurea-navy font-bold'
+                    : 'bg-slate-200 text-slate-600'
                 }`}
               >
-                <span>{cat.nombre}</span>
-                <span
-                  className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
+                {totalTodos}
+              </span>
+            </button>
+
+            {categorias.map((cat) => {
+              const isSelected = categoriaSeleccionada === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  onClick={() => setCategoriaSeleccionada(cat.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all touch-manipulation flex items-center gap-1.5 ${
                     isSelected
-                      ? 'bg-aurea-copper text-aurea-navy font-bold'
-                      : 'bg-slate-200 text-slate-600'
+                      ? 'bg-aurea-navy text-white shadow-xs'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
                 >
-                  {cat.total}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+                  <span>{cat.nombre}</span>
+                  <span
+                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
+                      isSelected
+                        ? 'bg-aurea-copper text-aurea-navy font-bold'
+                        : 'bg-slate-200 text-slate-600'
+                    }`}
+                  >
+                    {cat.total}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </FilaDesplazable>
       </div>
 
       {/* 2. Grilla de Platos y Productos */}

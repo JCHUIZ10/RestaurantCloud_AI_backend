@@ -19,3 +19,4 @@ export { SoloDemo } from './SoloDemo';
 export { BotonSalir } from './BotonSalir';
 export { Paginacion } from './Paginacion';
 export { ImagenPlato } from './ImagenPlato';
+export { FilaDesplazable } from './FilaDesplazable';
