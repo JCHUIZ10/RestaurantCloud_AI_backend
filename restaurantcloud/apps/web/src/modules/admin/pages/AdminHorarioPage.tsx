@@ -57,7 +57,6 @@ export const AdminHorarioPage: React.FC = () => {
   const [tabActiva, setTabActiva] = useState<'semana' | 'excepciones'>('semana');
   const [dias, setDias] = useState<DiaHorarioDTO[]>([]);
   const [excepciones, setExcepciones] = useState<ExcepcionHorarioDTO[]>([]);
-  const [totalHorasSemanales, setTotalHorasSemanales] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [errorCarga, setErrorCarga] = useState(false);
   const [guardandoSemana, setGuardandoSemana] = useState(false);
@@ -102,7 +101,6 @@ export const AdminHorarioPage: React.FC = () => {
         }
 
         setDias(resHorario.datos.dias || []);
-        setTotalHorasSemanales(resHorario.datos.total_horas_semanales || 0);
         setExcepciones(resExcepciones.datos);
       } catch {
         if (silencioso) {
@@ -168,7 +166,6 @@ export const AdminHorarioPage: React.FC = () => {
 
     if (res.exito && res.datos) {
       setDias(res.datos.dias);
-      setTotalHorasSemanales(res.datos.total_horas_semanales || 0);
       return { ok: true, mensajeExito: avisos?.length ? `Horario guardado; ${textoReservas(avisos.length)} cancelada${avisos.length === 1 ? '' : 's'}` : 'Horario guardado' };
     }
 
@@ -395,7 +392,6 @@ export const AdminHorarioPage: React.FC = () => {
         tabActiva={tabActiva}
         onCambiarTab={setTabActiva}
         totalExcepciones={excepciones.length}
-        totalHorasSemanales={totalHorasSemanales}
       />
 
       {loading ? (

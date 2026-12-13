@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { DiaHorarioDTO, TurnoHorarioDTO } from '@/types/admin';
-import { Plus, Trash2, Moon, AlertCircle, Save, Copy, UtensilsCrossed, Sun, Timer, Sparkles, type LucideIcon } from 'lucide-react';
+import { Plus, Trash2, AlertCircle, Save, Copy, UtensilsCrossed, Sun, Timer, ChevronDown, LayoutTemplate, type LucideIcon } from 'lucide-react';
 import { Button, IconButton, useToast } from '@/components/ui';
 import { cn } from '@/shared/utils';
+import { minutosAHora12 } from '@/shared/utils/hora12';
 
 type Plantilla = 'restaurante_estandar' | 'solo_almuerzo' | 'corrido_continuo';
 
@@ -14,14 +15,81 @@ interface SemanaHorariaViewProps {
   guardando: boolean;
 }
 
-const PLANTILLAS: Array<{ valor: Plantilla; icono: LucideIcon; titulo: string; detalle: string; color: string; fondo: string }> = [
-  { valor: 'restaurante_estandar', icono: UtensilsCrossed, titulo: 'Almuerzo y cena', detalle: '12:00–16:00 y 19:00–23:30', color: 'text-red-600', fondo: 'bg-red-50' },
-  { valor: 'solo_almuerzo', icono: Sun, titulo: 'Solo almuerzo', detalle: '12:00–16:30 todos los días', color: 'text-amber-600', fondo: 'bg-amber-50' },
-  { valor: 'corrido_continuo', icono: Timer, titulo: 'Horario corrido', detalle: '12:00–23:00 sin pausa', color: 'text-emerald-600', fondo: 'bg-emerald-50' },
+// `horas` debe describir lo que genera `generarDiasPlantilla`
+const PLANTILLAS: Array<{ valor: Plantilla; icono: LucideIcon; titulo: string; horas: string[] }> = [
+  {
+    valor: 'restaurante_estandar',
+    icono: UtensilsCrossed,
+    titulo: 'Almuerzo y cena',
+    horas: ['Lun a jue: 12:00 – 4:00 y 7:00 – 11:30 PM', 'Vie: cena hasta las 12:30 AM', 'Sáb: 12:00 PM – 12:30 AM corrido', 'Dom: 12:00 – 6:00 PM'],
+  },
+  { valor: 'solo_almuerzo', icono: Sun, titulo: 'Solo almuerzo', horas: ['Todos los días', '12:00 – 4:30 PM'] },
+  { valor: 'corrido_continuo', icono: Timer, titulo: 'Horario corrido', horas: ['Todos los días, sin pausa', '12:00 – 11:00 PM'] },
 ];
 
 const CLASE_CAMPO =
   'w-full min-h-tactil px-3 bg-white border border-tinta-300 rounded-lg text-base md:text-sm text-tinta-900 focus:outline-none focus:ring-2 focus:ring-aurea-copper/40 focus:border-aurea-copper';
+
+const aMinutos = (hora: string) => {
+  const [h, m] = hora.split(':').map(Number);
+  return h * 60 + (m || 0);
+};
+
+/** Minutos del turno; si cierra de madrugada, el fin pasa de las 24 h. */
+const tramo = (t: TurnoHorarioDTO) => {
+  const desde = aMinutos(t.hora_inicio);
+  const fin = aMinutos(t.hora_fin);
+  return { desde, hasta: fin <= desde ? fin + 1440 : fin };
+};
+
+const tieneHoras = (t: TurnoHorarioDTO) => Boolean(t.hora_inicio && t.hora_fin);
+
+const textoHoras = (t: TurnoHorarioDTO) =>
+  tieneHoras(t) ? `${minutosAHora12(tramo(t).desde)} – ${minutosAHora12(tramo(t).hasta)}` : 'Sin horas';
+
+const seCruzan = (a: TurnoHorarioDTO, b: TurnoHorarioDTO) =>
+  Math.max(tramo(a).desde, tramo(b).desde) < Math.min(tramo(a).hasta, tramo(b).hasta);
+
+const hayCruce = (turnos: TurnoHorarioDTO[]) => {
+  const conHoras = turnos.filter(tieneHoras);
+  return conHoras.some((a, i) => conHoras.slice(i + 1).some((b) => seCruzan(a, b)));
+};
+
+/** Reparte los turnos en carriles para que dos que se cruzan no queden uno encima del otro. */
+const enCarriles = (turnos: TurnoHorarioDTO[]) => {
+  const finDeCarril: number[] = [];
+  return [...turnos]
+    .sort((a, b) => tramo(a).desde - tramo(b).desde)
+    .map((turno) => {
+      const { desde, hasta } = tramo(turno);
+      const libre = finDeCarril.findIndex((fin) => fin <= desde);
+      const carril = libre === -1 ? finDeCarril.length : libre;
+      finDeCarril[carril] = hasta;
+      return { turno, carril, cruzado: turnos.some((otro) => otro !== turno && tieneHoras(otro) && seCruzan(turno, otro)) };
+    });
+};
+
+const aHora24 = (minutos: number) =>
+  `${String(Math.floor(minutos / 60) % 24).padStart(2, '0')}:${String(minutos % 60).padStart(2, '0')}`;
+
+/**
+ * Horas para un turno nuevo sin pisar los existentes: la cena si está libre; si no, el primer hueco de al menos
+ * una hora entre las 8:00 AM y la medianoche (hasta 3 h). Sin hueco, quedan vacías para que las escriba el usuario.
+ */
+const horasLibres = (turnos: TurnoHorarioDTO[]) => {
+  const ocupados = turnos.filter(tieneHoras).map(tramo).sort((a, b) => a.desde - b.desde);
+  if (ocupados.every((o) => o.hasta <= 1140 || o.desde >= 1410)) return { hora_inicio: '19:00', hora_fin: '23:30' };
+
+  let cursor = 480;
+  for (const { desde, hasta } of [...ocupados, { desde: 1440, hasta: 1440 }]) {
+    const fin = Math.min(desde, 1440);
+    if (fin - cursor >= 60) {
+      return { hora_inicio: aHora24(Math.max(cursor, fin - 180)), hora_fin: aHora24(fin) };
+    }
+    cursor = Math.max(cursor, hasta);
+  }
+  return { hora_inicio: '', hora_fin: '' };
+};
 
 export const SemanaHorariaView: React.FC<SemanaHorariaViewProps> = ({
   dias,
@@ -31,6 +99,9 @@ export const SemanaHorariaView: React.FC<SemanaHorariaViewProps> = ({
   const { mostrar } = useToast();
   const [diasLocales, setDiasLocales] = useState<DiaHorarioDTO[]>([]);
   const [hayCambios, setHayCambios] = useState(false);
+  const [plantillasAbiertas, setPlantillasAbiertas] = useState(false);
+  // En móvil cada día se muestra plegado; solo se edita uno a la vez
+  const [diaAbierto, setDiaAbierto] = useState<number | null>(null);
   const [errorValidacion, setErrorValidacion] = useState<string | null>(null);
 
   useEffect(() => {
@@ -60,11 +131,6 @@ export const SemanaHorariaView: React.FC<SemanaHorariaViewProps> = ({
     return Math.round(diasLocales.reduce((acc, d) => acc + calcularHorasDia(d), 0) * 10) / 10;
   };
 
-  const esTurnoTrasnochador = (inicio: string, fin: string): boolean => {
-    if (!inicio || !fin) return false;
-    return fin < inicio;
-  };
-
   const handleToggleAtiende = (index: number) => {
     const copia = JSON.parse(JSON.stringify(diasLocales));
     copia[index].atiende = !copia[index].atiende;
@@ -74,6 +140,7 @@ export const SemanaHorariaView: React.FC<SemanaHorariaViewProps> = ({
         { id: `t-${index + 1}-2`, nombre_turno: 'Cena', hora_inicio: '19:00', hora_fin: '23:30' },
       ];
     }
+    if (copia[index].atiende) setDiaAbierto(copia[index].dia_semana);
     setDiasLocales(copia);
     setHayCambios(true);
     setErrorValidacion(null);
@@ -98,8 +165,7 @@ export const SemanaHorariaView: React.FC<SemanaHorariaViewProps> = ({
     copia[diaIndex].turnos.push({
       id: `t-${diaIndex + 1}-${cant + 1}`,
       nombre_turno: cant === 1 ? 'Cena' : `Turno ${cant + 1}`,
-      hora_inicio: '19:00',
-      hora_fin: '23:30',
+      ...horasLibres(copia[diaIndex].turnos),
     });
     setDiasLocales(copia);
     setHayCambios(true);
@@ -226,18 +292,26 @@ export const SemanaHorariaView: React.FC<SemanaHorariaViewProps> = ({
     for (const d of diasLocales) {
       if (d.atiende) {
         if (!d.turnos || d.turnos.length === 0) {
+          setDiaAbierto(d.dia_semana);
           setErrorValidacion(`${d.nombre_dia} está abierto pero no tiene turnos.`);
           return;
         }
         for (const t of d.turnos) {
           if (!t.hora_inicio || !t.hora_fin) {
+            setDiaAbierto(d.dia_semana);
             setErrorValidacion(`Completa la hora de apertura y cierre de todos los turnos del ${d.nombre_dia.toLowerCase()}.`);
             return;
           }
           if (t.hora_inicio === t.hora_fin) {
+            setDiaAbierto(d.dia_semana);
             setErrorValidacion(`El turno «${t.nombre_turno}» del ${d.nombre_dia.toLowerCase()} abre y cierra a la misma hora.`);
             return;
           }
+        }
+        if (hayCruce(d.turnos)) {
+          setDiaAbierto(d.dia_semana);
+          setErrorValidacion(`Hay turnos que se cruzan el ${d.nombre_dia.toLowerCase()}. Ajusta sus horas.`);
+          return;
         }
       }
     }
@@ -252,220 +326,271 @@ export const SemanaHorariaView: React.FC<SemanaHorariaViewProps> = ({
 
   const totalHoras = calcularHorasTotales();
 
+  // Eje común a los siete días para poder compararlos de un vistazo
+  const tramos = diasLocales.flatMap((d) => (d.atiende ? d.turnos.filter((t) => t.hora_inicio && t.hora_fin).map(tramo) : []));
+  const ejeInicio = Math.floor(Math.min(660, ...tramos.map((t) => t.desde)) / 60) * 60;
+  const ejeFin = Math.ceil(Math.max(1500, ...tramos.map((t) => t.hasta)) / 60) * 60;
+  const posicion = (min: number) => `${((min - ejeInicio) / (ejeFin - ejeInicio)) * 100}%`;
+
   return (
-    <div className="space-y-4">
-      {/* Plantillas rápidas: cargan un horario completo como borrador */}
-      <section className="bg-gradient-to-r from-red-50 via-orange-50 to-amber-50 border border-red-200 rounded-2xl p-4 sm:p-5 flex flex-col xl:flex-row xl:items-center gap-4">
-        <div className="flex items-center gap-3 xl:max-w-xs">
-          <span className="p-2.5 bg-red-100 rounded-xl text-red-600 shrink-0" aria-hidden="true">
-            <Sparkles className="w-5 h-5" />
+    <div className="bg-white rounded-2xl border border-aurea-champagne/70 shadow-sm">
+      {/* Total de la semana y copia del lunes */}
+      <div className="px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <p className="flex items-baseline gap-2">
+          <span className="font-serif font-bold text-2xl text-aurea-navy tabular-nums">{totalHoras} h</span>
+          <span className="text-sm text-aurea-navy/70">de atención por semana</span>
+        </p>
+        <Button variant="outline" onClick={handleCopiarLunesATodos} className="w-full sm:w-auto">
+          <Copy className="w-4 h-4" aria-hidden="true" />
+          Copiar lunes a la semana
+        </Button>
+      </div>
+
+      {/* Plantillas: plegadas para no restar espacio a la semana; cada una dice sus horas */}
+      <div className="border-y border-aurea-champagne/70 bg-aurea-ivory">
+        <button
+          type="button"
+          aria-expanded={plantillasAbiertas}
+          aria-controls="plantillas-horario"
+          onClick={() => setPlantillasAbiertas((abiertas) => !abiertas)}
+          className="w-full min-h-tactil px-4 sm:px-6 py-2.5 flex items-center gap-3 text-left hover:bg-cobre-50 transition-colors"
+        >
+          <LayoutTemplate className="w-4 h-4 text-cobre-600 shrink-0" aria-hidden="true" />
+          <span className="flex-1 min-w-0 text-sm">
+            <span className="font-bold text-aurea-navy">Cargar una plantilla</span>
+            <span className="block sm:inline sm:ml-2 text-xs text-aurea-navy/70">
+              Almuerzo y cena, solo almuerzo u horario corrido
+            </span>
           </span>
-          <div>
-            <h2 className="text-sm font-bold text-tinta-900">Plantillas rápidas</h2>
-            <p className="text-xs text-tinta-600">Carga un horario completo en un clic y ajústalo antes de guardar.</p>
-          </div>
+          <ChevronDown
+            className={cn('w-5 h-5 text-aurea-navy shrink-0 transition-transform', plantillasAbiertas && 'rotate-180')}
+            aria-hidden="true"
+          />
+        </button>
+        <div id="plantillas-horario" hidden={!plantillasAbiertas} className="px-4 sm:px-6 pb-3">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2" role="group" aria-label="Plantillas rápidas">
+              {PLANTILLAS.map(({ valor, icono: Icono, titulo, horas }) => (
+                <button
+                  key={valor}
+                  type="button"
+                  onClick={() => handleAplicarPlantillaBorrador(valor)}
+                  className="p-3 rounded-xl border border-aurea-champagne bg-white text-left flex items-start gap-3 hover:border-aurea-copper hover:bg-cobre-50 hover:shadow-md transition-all"
+                >
+                  <span className="w-9 h-9 rounded-full bg-cobre-100 text-cobre-600 flex items-center justify-center shrink-0" aria-hidden="true">
+                    <Icono className="w-4 h-4" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-aurea-navy">{titulo}</span>
+                    {horas.map((linea) => (
+                      <span key={linea} className="block text-xs text-aurea-navy/70 tabular-nums">{linea}</span>
+                    ))}
+                  </span>
+                </button>
+              ))}
+            </div>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 flex-1">
-          {PLANTILLAS.map(({ valor, icono: Icono, titulo, detalle, color, fondo }) => (
-            <button
-              key={valor}
-              type="button"
-              onClick={() => handleAplicarPlantillaBorrador(valor)}
-              className="min-h-tactil px-3 py-2 rounded-xl bg-white border border-tinta-200 shadow-sm hover:border-aurea-copper hover:shadow-md text-left flex items-center gap-3 transition-all"
-            >
-              <span className={cn('p-2 rounded-lg shrink-0', fondo, color)} aria-hidden="true">
-                <Icono className="w-4 h-4" />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-sm font-semibold text-tinta-900">{titulo}</span>
-                <span className="block text-xs font-mono text-tinta-500">{detalle}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-      </section>
+      </div>
 
-      <div className="bg-white rounded-2xl border border-tinta-200 shadow-sm">
-        {/* Cabecera de la semana: copiar lunes */}
-        <div className="px-4 sm:px-6 py-3 border-b border-tinta-200 bg-aurea-ivory/60 rounded-t-2xl flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-tinta-500">Turnos por día</span>
-          <button
-            type="button"
-            onClick={handleCopiarLunesATodos}
-            className="min-h-tactil px-3 rounded-lg text-sm font-semibold text-aurea-copper hover:bg-aurea-champagne/30 inline-flex items-center gap-2 transition-colors"
-          >
-            <Copy className="w-4 h-4" aria-hidden="true" />
-            Copiar lunes a toda la semana
-          </button>
-        </div>
+      {errorValidacion && (
+        <p role="alert" className="mx-4 sm:mx-6 mt-4 p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-800 flex items-start gap-2">
+          <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" aria-hidden="true" />
+          {errorValidacion}
+        </p>
+      )}
 
-        {errorValidacion && (
-          <p role="alert" className="mx-4 sm:mx-6 mt-4 p-3 rounded-xl bg-red-50 border border-red-200 text-sm text-red-800 flex items-start gap-2">
-            <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" aria-hidden="true" />
-            {errorValidacion}
-          </p>
-        )}
+      <ul className="divide-y divide-aurea-champagne/50">
+        {diasLocales.map((dia, diaIdx) => {
+          const horasDia = Math.round(calcularHorasDia(dia) * 10) / 10;
+          const turnosValidos = dia.turnos.filter(tieneHoras);
+          const carriles = enCarriles(turnosValidos);
+          const totalCarriles = Math.max(1, ...carriles.map((c) => c.carril + 1));
+          const cruce = dia.atiende && hayCruce(dia.turnos);
+          const abierto = diaAbierto === dia.dia_semana;
+          // Un turno corto no tiene sitio para sus horas dentro de la barra: se escriben también debajo
+          const listaVisible = cruce || turnosValidos.some((t) => tramo(t).hasta - tramo(t).desde < 150);
 
-        {/* Los 7 días */}
-        <ul className="divide-y divide-tinta-100">
-          {diasLocales.map((dia, diaIdx) => {
-            const horasDia = Math.round(calcularHorasDia(dia) * 10) / 10;
-
-            return (
-              <li key={dia.dia_semana} className={cn('px-4 sm:px-6 py-4 flex flex-col lg:flex-row gap-3 lg:gap-6', !dia.atiende && 'bg-tinta-50/60')}>
-                {/* Día, estado y switch */}
-                <div className="lg:w-48 shrink-0 flex items-center justify-between lg:items-start gap-3">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className={cn('text-base font-bold', dia.atiende ? 'text-aurea-navy' : 'text-tinta-500')}>{dia.nombre_dia}</span>
-                    {dia.atiende ? (
-                      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">{horasDia} h</span>
-                    ) : (
-                      <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-tinta-100 text-tinta-500 border border-tinta-200">Cerrado</span>
-                    )}
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={dia.atiende}
-                    aria-label={`Abrir los ${dia.nombre_dia.toLowerCase()}`}
-                    onClick={() => handleToggleAtiende(diaIdx)}
-                    className="-my-2 -mr-1 min-h-tactil min-w-tactil px-1 flex items-center justify-center rounded-xl shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 lg:order-first lg:-ml-1 lg:mr-0"
-                  >
-                    <span className={cn('w-12 h-6 rounded-full transition-colors flex items-center', dia.atiende ? 'bg-emerald-600' : 'bg-tinta-300')}>
-                      <span className={cn('w-4 h-4 rounded-full bg-white shadow-md transition-transform', dia.atiende ? 'translate-x-7' : 'translate-x-1')} />
-                    </span>
-                  </button>
+          return (
+            <li key={dia.dia_semana} className={cn('px-4 sm:px-6 py-3 flex flex-col lg:flex-row gap-3 lg:gap-6', !dia.atiende && 'bg-aurea-ivory')}>
+              <div className="lg:w-44 shrink-0 flex items-start gap-3">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={dia.atiende}
+                  aria-label={`Abrir los ${dia.nombre_dia.toLowerCase()}`}
+                  onClick={() => handleToggleAtiende(diaIdx)}
+                  className="min-h-tactil min-w-tactil flex items-center justify-center rounded-xl shrink-0 order-last ml-auto lg:order-none lg:ml-0"
+                >
+                  <span className={cn('w-11 h-6 rounded-full transition-colors flex items-center', dia.atiende ? 'bg-emerald-600' : 'bg-tinta-300')}>
+                    <span className={cn('w-4 h-4 rounded-full bg-white shadow-md transition-transform', dia.atiende ? 'translate-x-6' : 'translate-x-1')} />
+                  </span>
+                </button>
+                <div className="min-h-tactil flex flex-col justify-center">
+                  <span className="text-base font-bold leading-tight text-aurea-navy">{dia.nombre_dia}</span>
+                  <span className="text-xs text-aurea-navy/70 tabular-nums">{dia.atiende ? `${horasDia} h` : 'Cerrado'}</span>
                 </div>
+              </div>
 
-                {/* Turnos */}
-                {dia.atiende && (
-                  <div className="flex-1 min-w-0 space-y-2">
-                    {dia.turnos.map((turno, turnoIdx) => {
-                      const duracion = calcularHorasTurno(turno.hora_inicio, turno.hora_fin);
-                      const esTrasnochador = esTurnoTrasnochador(turno.hora_inicio, turno.hora_fin);
-                      const idBase = `turno-${dia.dia_semana}-${turnoIdx}`;
-
-                      return (
-                        <div
-                          key={turno.id || turnoIdx}
-                          className="grid grid-cols-2 sm:grid-cols-[minmax(0,1fr)_8rem_8rem_auto] gap-2 sm:gap-3 items-end p-3 bg-aurea-ivory/50 rounded-xl border border-aurea-champagne/60"
+              {dia.atiende && (
+                <button
+                  type="button"
+                  aria-expanded={abierto}
+                  onClick={() => setDiaAbierto(abierto ? null : dia.dia_semana)}
+                  className="md:hidden min-h-tactil flex items-center gap-2 text-left"
+                >
+                  <span className="flex-1 min-w-0 flex flex-wrap items-center gap-1.5">
+                    {!abierto &&
+                      dia.turnos.map((t, i) => (
+                        <span
+                          key={t.id || i}
+                          className={cn(
+                            'px-2.5 py-1 rounded-lg text-sm font-semibold tabular-nums',
+                            carriles.some((c) => c.turno === t && c.cruzado) ? 'bg-red-700 text-white' : 'bg-aurea-navy text-aurea-champagne'
+                          )}
                         >
-                          <div className="col-span-2 sm:col-span-1">
-                            <label htmlFor={`${idBase}-nombre`} className="block text-xs font-semibold text-tinta-600 mb-1">
-                              Turno
-                            </label>
-                            <input
-                              id={`${idBase}-nombre`}
-                              type="text"
-                              value={turno.nombre_turno}
-                              onChange={(e) => handleActualizarTurno(diaIdx, turnoIdx, 'nombre_turno', e.target.value)}
-                              placeholder="Ej. Almuerzo"
-                              className={CLASE_CAMPO}
-                            />
-                          </div>
-                          <div>
-                            <label htmlFor={`${idBase}-ini`} className="block text-xs font-semibold text-tinta-600 mb-1">
-                              Abre
-                            </label>
-                            <input
-                              id={`${idBase}-ini`}
-                              type="time"
-                              value={turno.hora_inicio}
-                              onChange={(e) => handleActualizarTurno(diaIdx, turnoIdx, 'hora_inicio', e.target.value)}
-                              className={cn(CLASE_CAMPO, 'font-mono')}
-                            />
-                          </div>
-                          <div>
-                            <label htmlFor={`${idBase}-fin`} className="block text-xs font-semibold text-tinta-600 mb-1">
-                              Cierra
-                            </label>
-                            <input
-                              id={`${idBase}-fin`}
-                              type="time"
-                              value={turno.hora_fin}
-                              onChange={(e) => handleActualizarTurno(diaIdx, turnoIdx, 'hora_fin', e.target.value)}
-                              className={cn(CLASE_CAMPO, 'font-mono')}
-                            />
-                          </div>
-                          <div className="col-span-2 sm:col-span-1 flex items-center gap-2 min-h-tactil">
-                            <span className="text-xs font-semibold text-tinta-700 bg-white border border-tinta-200 px-2 py-1 rounded-md whitespace-nowrap">
-                              {duracion} h
+                          {textoHoras(t)}
+                        </span>
+                      ))}
+                    {!abierto && cruce && <span className="text-xs font-semibold text-red-700">Se cruzan</span>}
+                  </span>
+                  <span className="text-xs font-semibold text-aurea-navy/70">{abierto ? 'Listo' : 'Editar'}</span>
+                  <ChevronDown
+                    className={cn('w-5 h-5 shrink-0 text-aurea-navy transition-transform', abierto && 'rotate-180')}
+                    aria-hidden="true"
+                  />
+                </button>
+              )}
+
+              {dia.atiende && (
+                <div className={cn('flex-1 min-w-0 space-y-2', !abierto && 'hidden md:block')}>
+                  {/* Línea del día en formato AM/PM; las horas que no caben en su tramo se ocultan enteras */}
+                  <div
+                    className="hidden md:block relative rounded-lg bg-aurea-champagne/25 overflow-hidden"
+                    style={{ height: `${totalCarriles * 2 - 0.25}rem` }}
+                    aria-hidden="true"
+                  >
+                    {carriles.map(({ turno: t, carril, cruzado }, i) => {
+                      const { desde, hasta } = tramo(t);
+                      const horas = `${minutosAHora12(desde)} – ${minutosAHora12(hasta)}`;
+                      return (
+                        <span
+                          key={t.id || i}
+                          title={horas}
+                          className={cn(
+                            'absolute h-7 rounded-lg text-xs font-semibold flex flex-wrap content-start justify-center overflow-hidden',
+                            cruzado ? 'bg-red-700 text-white' : 'bg-aurea-navy text-aurea-champagne'
+                          )}
+                          style={{
+                            top: `${carril * 2}rem`,
+                            left: posicion(desde),
+                            width: `${((hasta - desde) / (ejeFin - ejeInicio)) * 100}%`,
+                          }}
+                        >
+                          <span className="h-7 w-px" />
+                          <span className="hidden md:block h-7 leading-7 px-1 whitespace-nowrap">{horas}</span>
+                        </span>
+                      );
+                    })}
+                  </div>
+                  <p className={cn('hidden md:block text-xs font-semibold text-aurea-navy/70', !listaVisible && 'md:sr-only')}>
+                    {turnosValidos.map(textoHoras).join(' · ')}
+                  </p>
+                  {cruce && (
+                    <p role="alert" className="flex items-center gap-1.5 text-xs font-semibold text-red-700">
+                      <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
+                      Hay turnos que se cruzan. Ajusta sus horas para poder guardar.
+                    </p>
+                  )}
+
+                  <div className="grid grid-cols-1 2xl:grid-cols-2 gap-x-6 gap-y-2">
+                    {dia.turnos.map((turno, turnoIdx) => {
+                      const nombre = turno.nombre_turno || `${turnoIdx + 1}`;
+                      const del = `del ${dia.nombre_dia.toLowerCase()}`;
+                      return (
+                        <div key={turno.id || turnoIdx} className="grid grid-cols-2 gap-2 rounded-xl border border-aurea-champagne overflow-hidden px-3 pb-3 md:flex md:items-center md:p-0 md:border-0 md:rounded-none md:overflow-visible">
+                          <div className={cn('md:hidden col-span-2 -mx-3 pl-3 pr-1 flex items-center justify-between gap-2', tieneHoras(turno) && carriles.find((c) => c.turno === turno)?.cruzado ? 'bg-red-700 text-white' : 'bg-aurea-navy text-aurea-champagne')}>
+                            <span className="min-h-tactil flex items-center text-base font-bold tabular-nums">
+                              {textoHoras(turno)}
                             </span>
-                            {esTrasnochador && (
-                              <span
-                                className="inline-flex items-center gap-1 text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 px-2 py-1 rounded-md whitespace-nowrap"
-                                title="Cierra en la madrugada del día siguiente"
-                              >
-                                <Moon className="w-3 h-3" aria-hidden="true" />
-                                +1 día
-                              </span>
+                            {dia.turnos.length > 1 && (
+                              <button type="button" aria-label={`Quitar el turno ${nombre} ${del}`} onClick={() => handleEliminarTurno(diaIdx, turnoIdx)} className="min-h-tactil min-w-tactil flex items-center justify-center rounded-lg hover:bg-white/10">
+                                <Trash2 className="w-4 h-4" aria-hidden="true" />
+                              </button>
                             )}
+                          </div>
+                          <input
+                            type="text"
+                            aria-label={`Nombre del turno ${turnoIdx + 1} ${del}`}
+                            value={turno.nombre_turno}
+                            onChange={(e) => handleActualizarTurno(diaIdx, turnoIdx, 'nombre_turno', e.target.value)}
+                            placeholder="Ej. Almuerzo"
+                            className={cn(CLASE_CAMPO, 'col-span-2 md:flex-1 md:min-w-0 md:w-auto')}
+                          />
+                          <label className="min-w-0 md:contents">
+                            <span className="md:hidden block mb-1 text-xs font-semibold text-aurea-navy/70">Abre</span>
+                          <input
+                            type="time"
+                            aria-label={`Apertura de ${nombre} ${del}`}
+                            value={turno.hora_inicio}
+                            onChange={(e) => handleActualizarTurno(diaIdx, turnoIdx, 'hora_inicio', e.target.value)}
+                            className={cn(CLASE_CAMPO, 'tabular-nums md:w-32 md:shrink-0')}
+                          />
+                          </label>
+                          <label className="min-w-0 md:contents">
+                            <span className="md:hidden block mb-1 text-xs font-semibold text-aurea-navy/70">Cierra</span>
+                          <input
+                            type="time"
+                            aria-label={`Cierre de ${nombre} ${del}`}
+                            value={turno.hora_fin}
+                            onChange={(e) => handleActualizarTurno(diaIdx, turnoIdx, 'hora_fin', e.target.value)}
+                            className={cn(CLASE_CAMPO, 'tabular-nums md:w-32 md:shrink-0')}
+                          />
+                          </label>
+                          <span className="hidden md:flex w-11 shrink-0 items-center justify-center">
                             {dia.turnos.length > 1 && (
                               <IconButton
                                 variant="danger"
                                 icono={Trash2}
-                                etiqueta={`Quitar el turno ${turno.nombre_turno || turnoIdx + 1} del ${dia.nombre_dia.toLowerCase()}`}
+                                etiqueta={`Quitar el turno ${nombre} ${del}`}
                                 onClick={() => handleEliminarTurno(diaIdx, turnoIdx)}
-                                className="ml-auto"
                               />
                             )}
-                          </div>
+                          </span>
                         </div>
                       );
                     })}
-
                     {dia.turnos.length < 3 && (
                       <button
                         type="button"
                         onClick={() => handleAgregarTurno(diaIdx)}
-                        className="min-h-tactil px-3 rounded-lg border border-dashed border-aurea-copper/50 text-sm font-medium text-aurea-copper hover:bg-aurea-champagne/20 inline-flex items-center gap-1.5 transition-colors"
+                        className="w-full sm:w-auto sm:justify-self-start min-h-tactil px-4 rounded-lg border border-dashed border-aurea-copper bg-cobre-50 text-sm font-semibold text-aurea-navy inline-flex items-center justify-center gap-2 hover:border-solid hover:bg-aurea-champagne/50 transition-colors"
                       >
-                        <Plus className="w-4 h-4" aria-hidden="true" />
+                        <span className="w-5 h-5 rounded-full bg-aurea-copper text-aurea-navy flex items-center justify-center" aria-hidden="true">
+                          <Plus className="w-3.5 h-3.5" />
+                        </span>
                         Añadir turno
                       </button>
                     )}
                   </div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-
-        {/* Pie: total y acciones; fijo mientras hay cambios */}
-        <div
-          className={cn(
-            'px-4 sm:px-6 py-4 border-t border-tinta-200 rounded-b-2xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3',
-            hayCambios && 'sticky bottom-0 bg-white/95 backdrop-blur-sm'
-          )}
-        >
-          <p className="text-sm text-tinta-700">
-            Total semanal: <span className="font-bold text-emerald-700">{totalHoras} h</span>
-          </p>
-          <div className="flex flex-col-reverse sm:flex-row gap-2">
-            {hayCambios && (
-              <Button variant="outline" onClick={handleDescartar} disabled={guardando} className="w-full sm:w-auto">
-                Descartar
-              </Button>
-            )}
-            <button
-              type="button"
-              onClick={handleGuardarSubmit}
-              disabled={!hayCambios || guardando}
-              className="w-full sm:w-auto min-h-tactil px-6 rounded-xl bg-aurea-copper text-aurea-navy hover:bg-aurea-copper/90 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed text-sm font-bold flex items-center justify-center gap-2 shadow-md transition-all"
-            >
-              {guardando ? (
-                <>
-                  <span className="w-4 h-4 border-2 border-aurea-navy border-t-transparent rounded-full animate-spin" aria-hidden="true" />
-                  Guardando...
-                </>
-              ) : (
-                <>
-                  <Save className="w-4 h-4" aria-hidden="true" />
-                  Guardar horario
-                </>
+                </div>
               )}
-            </button>
-          </div>
+            </li>
+          );
+        })}
+      </ul>
+
+      {/* Acciones siempre a la vista */}
+      <div className="sticky bottom-0 px-4 sm:px-6 py-3 border-t border-aurea-champagne/70 bg-white/95 backdrop-blur-sm rounded-b-2xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <p className="text-sm text-aurea-navy/70">{hayCambios ? 'Hay cambios sin guardar.' : 'No hay cambios pendientes.'}</p>
+        <div className="flex flex-col-reverse sm:flex-row gap-2">
+          {hayCambios && (
+            <Button variant="outline" onClick={handleDescartar} disabled={guardando} className="w-full sm:w-auto">
+              Descartar
+            </Button>
+          )}
+          <Button onClick={handleGuardarSubmit} disabled={!hayCambios || guardando} loading={guardando} className="w-full sm:w-auto">
+            <Save className="w-4 h-4" aria-hidden="true" />
+            Guardar horario
+          </Button>
         </div>
       </div>
     </div>

@@ -13,6 +13,7 @@ import {
   type ColumnaTabla,
 } from '@/components/ui';
 import { cn } from '@/shared/utils';
+import { horaEn12 } from '@/shared/utils/hora12';
 
 interface ExcepcionesCalendarioViewProps {
   excepciones: ExcepcionHorarioDTO[];
@@ -47,8 +48,8 @@ const TagTipo: React.FC<{ exc: ExcepcionHorarioDTO }> = ({ exc }) =>
   ) : (
     <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
       <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-      <span className="font-mono">
-        {exc.hora_inicio || '00:00'}–{exc.hora_fin || '23:59'}
+      <span className="tabular-nums">
+        {horaEn12(exc.hora_inicio || '00:00')} – {horaEn12(exc.hora_fin || '23:59')}
       </span>
     </span>
   );

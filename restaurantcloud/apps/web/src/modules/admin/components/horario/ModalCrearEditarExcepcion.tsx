@@ -174,8 +174,8 @@ export const ModalCrearEditarExcepcion: React.FC<ModalCrearEditarExcepcionProps>
               <span>
                 Ese día el local <strong>atiende solo</strong> entre estas horas; no es un cierre de esa franja. <br/>
                 Se consideran afectadas las reservas que lleguen fuera de ese horario y también las que, por su duración,
-                terminarían después de la hora de cierre (por ejemplo, con reservas de 90 min, una de las 13:00 no cabe
-                si el local cierra a las 14:00).
+                terminarían después de la hora de cierre (por ejemplo, con reservas de 90 min, una de la 1:00 PM no cabe
+                si el local cierra a las 2:00 PM).
               </span>
             </p>
           </div>

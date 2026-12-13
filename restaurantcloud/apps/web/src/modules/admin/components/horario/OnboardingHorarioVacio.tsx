@@ -8,9 +8,9 @@ interface OnboardingHorarioVacioProps {
 }
 
 const PLANTILLA = [
-  { dias: 'Lunes a jueves', horario: '12:00–16:00 y 19:00–23:30', color: 'bg-red-500' },
-  { dias: 'Viernes y sábado', horario: 'Cena hasta las 00:30', color: 'bg-amber-500' },
-  { dias: 'Domingo', horario: '12:00–18:00', color: 'bg-emerald-500' },
+  { dias: 'Lunes a jueves', horario: '12:00 – 4:00 PM y 7:00 – 11:30 PM', color: 'bg-red-500' },
+  { dias: 'Viernes y sábado', horario: 'Cena hasta las 12:30 AM', color: 'bg-amber-500' },
+  { dias: 'Domingo', horario: '12:00 – 6:00 PM', color: 'bg-emerald-500' },
 ];
 
 export const OnboardingHorarioVacio: React.FC<OnboardingHorarioVacioProps> = ({
@@ -30,7 +30,7 @@ export const OnboardingHorarioVacio: React.FC<OnboardingHorarioVacioProps> = ({
               <span className={`w-2.5 h-2.5 rounded-full ${color}`} aria-hidden="true" />
               {dias}
             </span>
-            <span className="block mt-1 text-xs font-mono text-tinta-600">{horario}</span>
+            <span className="block mt-1 text-xs tabular-nums text-tinta-600">{horario}</span>
           </li>
         ))}
       </ul>

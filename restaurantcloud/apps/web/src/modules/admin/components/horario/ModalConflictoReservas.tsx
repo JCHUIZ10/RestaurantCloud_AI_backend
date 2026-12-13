@@ -3,6 +3,7 @@ import { NotificacionContactoDTO, ReservaConflictoDTO } from '@/types/admin';
 import { AlertTriangle, MessageCircle, Phone, Armchair } from 'lucide-react';
 import { Button, Modal } from '@/components/ui';
 import { cn } from '@/shared/utils';
+import { horaEn12 } from '@/shared/utils/hora12';
 
 type MetodoAviso = NotificacionContactoDTO['metodo_notificacion'];
 
@@ -31,7 +32,7 @@ const OPCIONES: { valor: MetodoAviso; etiqueta: string }[] = [
 const fechaYHora = (iso: string) => {
   const [fecha, resto = ''] = iso.split('T');
   const [anio, mes, dia] = fecha.split('-');
-  return { fecha: anio && mes && dia ? `${dia}/${mes}` : fecha, hora: resto.slice(0, 5) };
+  return { fecha: anio && mes && dia ? `${dia}/${mes}` : fecha, hora: horaEn12(resto.slice(0, 5)) };
 };
 
 /**
