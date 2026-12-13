@@ -1,12 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
-  CheckCircle2,
-  AlertCircle,
-  AlertTriangle,
-  Info,
-  X,
-} from 'lucide-react';
-import {
   PromocionAdminDTO,
   PromocionKPIsDTO,
   FiltroEstadoPromocion,
@@ -14,6 +7,7 @@ import {
   CrearPromocionRequest,
   PromocionRendimientoDTO,
 } from '@/types/admin';
+import { ModalConfirmacion, useToast } from '@/components/ui';
 import { adminService } from '@/services/serviceAdapter';
 import { hoyServidorStr } from '@/shared/utils/fechaServidor';
 import { sumarDiasStr } from '@/shared/utils/fechaLocal';
@@ -53,35 +47,12 @@ export const AdminPromocionesPage: React.FC = () => {
     promo: PromocionAdminDTO | null;
   }>({ abierto: false, promo: null });
 
-  // Toast feedback
-  const [toastFeedback, setToastFeedback] = useState<{
-    tipo: 'exito' | 'error' | 'info';
-    texto: string;
-  } | null>(null);
+  const [eliminando, setEliminando] = useState(false);
 
-  // Un toast nuevo cancela el temporizador del anterior para que no lo cierre antes de tiempo
-  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const mostrarToast = useCallback((texto: string, tipo: 'exito' | 'error' | 'info' = 'exito') => {
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    setToastFeedback({ tipo, texto });
-    toastTimerRef.current = setTimeout(() => {
-      setToastFeedback(null);
-      toastTimerRef.current = null;
-    }, 4500);
-  }, []);
-
-  const cerrarToast = () => {
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = null;
-    setToastFeedback(null);
-  };
-
-  useEffect(
-    () => () => {
-      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    },
-    []
+  const { mostrar } = useToast();
+  const mostrarToast = useCallback(
+    (texto: string, tipo: 'exito' | 'error' | 'info' = 'exito') => mostrar(texto, tipo === 'exito' ? 'ok' : tipo),
+    [mostrar]
   );
 
   // Cada carga recibe un número; solo la más reciente puede actualizar la pantalla, así una
@@ -269,6 +240,7 @@ export const AdminPromocionesPage: React.FC = () => {
 
   const handleConfirmarEliminar = async () => {
     if (!modalEliminar.promo) return;
+    setEliminando(true);
     try {
       const resp = await adminService.eliminarPromocion(modalEliminar.promo.id);
       if (resp.exito) {
@@ -281,6 +253,8 @@ export const AdminPromocionesPage: React.FC = () => {
       }
     } catch {
       mostrarToast('Error de servidor al intentar eliminar la promoción', 'error');
+    } finally {
+      setEliminando(false);
     }
   };
 
@@ -291,7 +265,7 @@ export const AdminPromocionesPage: React.FC = () => {
       const hoy = hoyServidorStr();
 
       const resp = await adminService.crearPromocion({
-        nombre: '🎉 Descuento Inaugural - Gran Apertura',
+        nombre: 'Descuento Inaugural - Gran Apertura',
         descripcion:
           'Promoción de apertura del local: 15% de descuento en el total de la cuenta durante los primeros 30 días de atención.',
         tipo_descuento: 'porcentaje',
@@ -331,44 +305,6 @@ export const AdminPromocionesPage: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-16">
-      {/* Toast Feedback Flotante */}
-      {toastFeedback && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed top-5 right-5 z-50 animate-in fade-in slide-in-from-top-3 duration-200"
-        >
-          <div
-            className={`flex items-center gap-3 px-4 py-3 rounded-2xl shadow-xl border text-sm font-semibold max-w-md ${
-              toastFeedback.tipo === 'exito'
-                ? 'bg-emerald-900/95 text-emerald-100 border-emerald-500/50'
-                : toastFeedback.tipo === 'error'
-                ? 'bg-rose-900/95 text-rose-100 border-rose-500/50'
-                : 'bg-slate-900/95 text-slate-100 border-slate-700/50'
-            }`}
-          >
-            {toastFeedback.tipo === 'exito' && (
-              <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
-            )}
-            {toastFeedback.tipo === 'error' && (
-              <AlertCircle className="w-5 h-5 text-rose-400 shrink-0" />
-            )}
-            {toastFeedback.tipo === 'info' && (
-              <Info className="w-5 h-5 text-amber-400 shrink-0" />
-            )}
-            <span className="flex-1 leading-snug">{toastFeedback.texto}</span>
-            <button
-              type="button"
-              onClick={cerrarToast}
-              aria-label="Cerrar aviso"
-              className="p-1 rounded-lg hover:bg-white/10 text-white/70 hover:text-white transition-colors"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* Cabecera y KPIs (Vista 1) */}
       <PromocionesHeader kpis={kpis} onNuevaPromocion={handleNuevaPromocion} />
 
@@ -442,56 +378,19 @@ export const AdminPromocionesPage: React.FC = () => {
         onToggleEstado={handleToggleEstado}
       />
 
-      {/* Diálogo de Confirmación para Eliminar Promoción sin Historial */}
-      {modalEliminar.abierto && modalEliminar.promo && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-200 shrink-0">
-                <AlertTriangle className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-base font-bold text-slate-900">
-                  ¿Eliminar Promoción?
-                </h3>
-                <p className="text-xs text-slate-500">
-                  Esta acción eliminará la configuración de la sede.
-                </p>
-              </div>
-            </div>
-
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
-              <div>
-                <strong>Campaña:</strong> {modalEliminar.promo.nombre}
-              </div>
-              <div>
-                <strong>Código:</strong> {modalEliminar.promo.codigo}
-              </div>
-              <div className="text-slate-500 text-[11px]">
-                Usos registrados: 0 comprobantes (permite borrado físico seguro).
-              </div>
-            </div>
-
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => setModalEliminar({ abierto: false, promo: null })}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmarEliminar}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 transition-colors shadow-md shadow-rose-600/20"
-              >
-                Sí, Eliminar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
+      <ModalConfirmacion
+        abierto={modalEliminar.abierto && !!modalEliminar.promo}
+        onCerrar={() => setModalEliminar({ abierto: false, promo: null })}
+        onConfirmar={handleConfirmarEliminar}
+        cargando={eliminando}
+        titulo="Eliminar promoción"
+        mensaje={
+          <>
+            «{modalEliminar.promo?.nombre}» ({modalEliminar.promo?.codigo}) se eliminará de la sede. Todavía no se ha usado en ningún comprobante.
+          </>
+        }
+        textoConfirmar="Eliminar"
+      />
     </div>
   );
 };
