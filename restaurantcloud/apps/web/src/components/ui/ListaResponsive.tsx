@@ -57,7 +57,7 @@ export function DataTable<T>({ filas, columnas, claveFila, etiqueta, claseFila, 
 }
 
 interface ListaResponsiveProps<T> extends DataTableProps<T> {
-  /** Tarjeta que sustituye a la fila por debajo de md */
+  /** Tarjeta que sustituye a la fila por debajo de `tablaDesde` */
   tarjeta: (fila: T) => React.ReactNode;
   /** Barra superior dentro de la tarjeta (filtros, búsqueda) */
   cabecera?: React.ReactNode;
@@ -68,24 +68,36 @@ interface ListaResponsiveProps<T> extends DataTableProps<T> {
    * así un buscador conserva el foco aunque el filtro deje la lista vacía.
    */
   vacio?: React.ReactNode;
+  /** 'xl' para tablas anchas: hasta ahí se muestran tarjetas, en dos columnas desde md */
+  tablaDesde?: 'md' | 'xl';
 }
 
 /**
- * Patrón dual de la regla RS3: tabla desde md y lista de tarjetas en móvil,
+ * Patrón dual de la regla RS3: tabla desde md (o xl) y lista de tarjetas por debajo,
  * dentro de un mismo contenedor y sin scroll horizontal de página.
  */
-export function ListaResponsive<T>({ tarjeta, cabecera, pie, vacio, className, ...tabla }: ListaResponsiveProps<T>) {
+export function ListaResponsive<T>({ tarjeta, cabecera, pie, vacio, className, tablaDesde = 'md', ...tabla }: ListaResponsiveProps<T>) {
+  const ancha = tablaDesde === 'xl';
   return (
     <div className={cn('bg-white rounded-2xl border border-aurea-champagne/70 shadow-sm overflow-hidden', className)}>
       {cabecera && <div className="p-3 sm:p-4 border-b border-aurea-champagne/40 bg-aurea-ivory/40">{cabecera}</div>}
       {vacio ?? (
         <>
-          <div className="hidden md:block overflow-x-auto">
+          <div className={cn('hidden overflow-x-auto', ancha ? 'xl:block' : 'md:block')}>
             <DataTable {...tabla} />
           </div>
-          <ul aria-label={tabla.etiqueta} className="md:hidden divide-y divide-aurea-champagne/40">
+          <ul
+            aria-label={tabla.etiqueta}
+            className={cn(
+              'divide-y divide-aurea-champagne/40',
+              ancha ? 'md:grid md:grid-cols-2 md:gap-3 md:p-3 md:divide-y-0 xl:hidden' : 'md:hidden'
+            )}
+          >
             {tabla.filas.map((fila) => (
-              <li key={tabla.claveFila(fila)} className={cn('p-4', tabla.claseFila?.(fila))}>
+              <li
+                key={tabla.claveFila(fila)}
+                className={cn('p-4', ancha && 'md:rounded-xl md:border md:border-aurea-champagne/60', tabla.claseFila?.(fila))}
+              >
                 {tarjeta(fila)}
               </li>
             ))}

@@ -48,7 +48,7 @@ export const InsumosToolbar: React.FC<InsumosToolbarProps> = ({
   };
 
   return (
-    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+    <div className="flex flex-wrap items-center justify-between gap-3">
       <div
         role="group"
         aria-label="Filtrar por estado"
@@ -63,7 +63,7 @@ export const InsumosToolbar: React.FC<InsumosToolbarProps> = ({
               aria-pressed={isSelected}
               onClick={() => onCambiarFiltro(tab.id)}
               className={cn(
-                'min-h-tactil flex items-center gap-2 px-4 rounded-lg text-sm font-medium transition-colors whitespace-nowrap',
+                'min-h-tactil flex items-center gap-2 px-3 rounded-lg text-sm font-medium transition-colors whitespace-nowrap',
                 isSelected
                   ? 'bg-aurea-navy text-white shadow-sm font-semibold'
                   : 'text-aurea-navy/70 hover:text-aurea-navy hover:bg-aurea-champagne/20'
@@ -90,7 +90,7 @@ export const InsumosToolbar: React.FC<InsumosToolbarProps> = ({
       </div>
 
       {/* Búsqueda explícita: se consulta al pulsar Enter o «Buscar», no en cada tecla */}
-      <form onSubmit={handleBuscar} role="search" className="flex items-center gap-2 w-full lg:w-auto lg:min-w-[22rem]">
+      <form onSubmit={handleBuscar} role="search" className="flex items-center gap-2 flex-1 min-w-[18rem] lg:max-w-md">
         <div className="relative flex-1">
           <Search
             className="w-4 h-4 text-aurea-navy/40 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"

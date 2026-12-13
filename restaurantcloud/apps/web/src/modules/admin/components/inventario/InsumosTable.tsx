@@ -256,7 +256,7 @@ export const InsumosTable: React.FC<InsumosTableProps> = ({
   ];
 
   const tarjeta = (ins: InsumoAdminDTO) => (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-3 h-full">
       <div className="flex items-start justify-between gap-3">
         {nombreCelda(ins)}
         {estadoCelda(ins)}
@@ -269,7 +269,7 @@ export const InsumosTable: React.FC<InsumosTableProps> = ({
         </span>
       </div>
       <Recetas ins={ins} />
-      {acciones(ins, 'md')}
+      <div className="mt-auto">{acciones(ins, 'md')}</div>
     </div>
   );
 
@@ -312,7 +312,8 @@ export const InsumosTable: React.FC<InsumosTableProps> = ({
     <ListaResponsive
       etiqueta="Insumos de bodega"
       filas={insumos}
-      columnas={columnas}
+      columnas={columnas.map((c) => ({ ...c, className: 'max-2xl:px-3 max-2xl:first:pl-4 max-2xl:last:pr-3' }))}
+      tablaDesde="xl"
       claveFila={(i) => i.id}
       claseFila={(i) => (i.estado === 'agotado' ? 'bg-estado-error-50/40' : i.estado === 'inactivo' ? 'bg-aurea-ivory/70' : undefined)}
       cabecera={cabecera}
