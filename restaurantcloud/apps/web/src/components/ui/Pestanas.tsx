@@ -10,12 +10,14 @@ export interface OpcionPestana<V extends string> {
   punto?: string;
   /** Marca la opción con un punto de alerta (ej. platos agotados en la categoría) */
   alerta?: string;
-  /** Icono de la opción (solo variante 'tarjetas') */
+  /** Icono de la opción (en la segmentada solo se ve junto con `colorIcono`) */
   icono?: LucideIcon;
   /** Para qué sirve la vista (solo variante 'tarjetas') */
   detalle?: string;
   /** Tiñe de rojo la opción que trata de cierres o bloqueos (solo variante 'tarjetas') */
   tono?: 'error';
+  /** Fondo y color del icono en la variante segmentada (ej. 'bg-estado-ok-100 text-estado-ok-700') */
+  colorIcono?: string;
 }
 
 interface PestanasProps<V extends string> {
@@ -103,6 +105,8 @@ export function Pestanas<V extends string>({
     );
   }
 
+  const conColor = opciones.some((o) => o.colorIcono);
+
   return (
     <div
       role="group"
@@ -110,6 +114,7 @@ export function Pestanas<V extends string>({
       className={cn(
         'flex items-center gap-1 p-1 rounded-xl border overflow-x-auto max-w-full',
         oscuro ? 'bg-tinta-900 border-tinta-800' : 'bg-white border-aurea-champagne/70 shadow-sm',
+        conColor && 'w-full sm:w-auto',
         className
       )}
     >
@@ -129,7 +134,8 @@ export function Pestanas<V extends string>({
                   : 'bg-aurea-navy text-white font-semibold'
                 : oscuro
                   ? 'text-tinta-300 hover:bg-tinta-800 hover:text-white'
-                  : 'text-aurea-navy/70 hover:bg-aurea-champagne/30 hover:text-aurea-navy'
+                  : 'text-aurea-navy/70 hover:bg-aurea-champagne/30 hover:text-aurea-navy',
+              conColor && 'flex-1 sm:flex-none flex-col sm:flex-row justify-center gap-1 sm:gap-2 px-2 py-2 sm:py-0 sm:px-3'
             )}
           >
             {op.punto && (
@@ -138,23 +144,31 @@ export function Pestanas<V extends string>({
                 aria-hidden="true"
               />
             )}
-            <span>{op.etiqueta}</span>
-            {op.conteo !== undefined && (
-              <span
-                className={cn(
-                  'px-1.5 rounded-full text-xs font-semibold tabular-nums',
-                  activa
-                    ? oscuro
-                      ? 'bg-aurea-navy/15'
-                      : 'bg-white/20'
-                    : oscuro
-                      ? 'bg-tinta-800 text-tinta-300'
-                      : 'bg-aurea-champagne/40 text-aurea-navy'
-                )}
-              >
-                {op.conteo}
+            {op.icono && op.colorIcono && (
+              <span className={cn('w-7 h-7 rounded-lg flex items-center justify-center shrink-0', op.colorIcono)} aria-hidden="true">
+                <op.icono className="w-4 h-4" />
               </span>
             )}
+            {/* Con iconos, etiqueta y conteo van juntos bajo el icono en móvil */}
+            <span className={conColor ? 'flex items-center gap-1.5' : 'contents'}>
+              <span>{op.etiqueta}</span>
+              {op.conteo !== undefined && (
+                <span
+                  className={cn(
+                    'px-1.5 rounded-full text-xs font-semibold tabular-nums',
+                    activa
+                      ? oscuro
+                        ? 'bg-aurea-navy/15'
+                        : 'bg-white/20'
+                      : oscuro
+                        ? 'bg-tinta-800 text-tinta-300'
+                        : 'bg-aurea-champagne/40 text-aurea-navy'
+                  )}
+                >
+                  {op.conteo}
+                </span>
+              )}
+            </span>
             {op.alerta && (
               <>
                 <span className="w-2 h-2 rounded-full bg-estado-error-500" aria-hidden="true" />

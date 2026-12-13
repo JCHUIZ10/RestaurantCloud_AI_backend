@@ -1,4 +1,5 @@
 import React from 'react';
+import { Eye, EyeOff, Layers } from 'lucide-react';
 import { CampoBusqueda, Pestanas } from '@/components/ui';
 
 export type FiltroEstadoCategoria = 'todas' | 'activas' | 'ocultas';
@@ -23,15 +24,33 @@ export const CategoriasFiltrosTabs: React.FC<CategoriasFiltrosTabsProps> = ({
   onCambiarBusqueda,
   conteos,
 }) => (
-  <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+  <div className="flex flex-wrap items-center justify-between gap-3">
     <Pestanas
       etiqueta="Filtrar categorías por visibilidad"
       valor={filtroEstado}
       onCambiar={onCambiarFiltroEstado}
       opciones={[
-        { valor: 'todas', etiqueta: 'Todas', conteo: conteos.todas },
-        { valor: 'activas', etiqueta: 'Visibles', conteo: conteos.activas },
-        { valor: 'ocultas', etiqueta: 'Ocultas', conteo: conteos.ocultas },
+        {
+          valor: 'todas',
+          etiqueta: 'Todas',
+          conteo: conteos.todas,
+          icono: Layers,
+          colorIcono: 'bg-cobre-100 text-cobre-700',
+        },
+        {
+          valor: 'activas',
+          etiqueta: 'Visibles',
+          conteo: conteos.activas,
+          icono: Eye,
+          colorIcono: 'bg-estado-ok-100 text-estado-ok-700',
+        },
+        {
+          valor: 'ocultas',
+          etiqueta: 'Ocultas',
+          conteo: conteos.ocultas,
+          icono: EyeOff,
+          colorIcono: 'bg-estado-alerta-100 text-estado-alerta-700',
+        },
       ]}
     />
     <CampoBusqueda
@@ -39,7 +58,7 @@ export const CategoriasFiltrosTabs: React.FC<CategoriasFiltrosTabsProps> = ({
       onCambiar={onCambiarBusqueda}
       placeholder="Buscar categoría"
       etiqueta="Buscar categoría"
-      className="md:w-72"
+      className="w-full sm:w-72"
     />
   </div>
 );
