@@ -61,14 +61,9 @@ export const DashboardLayout: React.FC = () => {
   // Menú según rol (regla NV5); el propietario que entra a una sede ve el menú de administración
   const consolaSaas = rol === 'admin_saas';
   const consolaPropietario = rol === 'propietario' && !enAdminLocal;
-  const grupos = consolaSaas || consolaPropietario ? [] : GRUPOS_ADMIN;
+  const enConsolaSede = !consolaSaas && !consolaPropietario;
+  const grupos = enConsolaSede ? GRUPOS_ADMIN : [];
   const sueltos = consolaSaas ? LINKS_SAAS : consolaPropietario ? LINKS_PROPIETARIO : [];
-
-  const tituloConsola = consolaSaas
-    ? 'Consola SaaS'
-    : consolaPropietario
-      ? 'Consola de propietario'
-      : 'Administración de sede';
 
   // Administración y propietario tienen bandeja; el administrador SaaS no tiene empresa ni sede. Solo con la API real.
   const conBandeja = IS_REAL_API && (rol === 'admin_local' || rol === 'propietario');
@@ -304,9 +299,9 @@ export const DashboardLayout: React.FC = () => {
     </Link>
   );
 
-  // Contexto de la consola en una sola tarjeta: rótulo, sede y, para el propietario, la salida de la sede
+  // Tarjeta solo en administración de sede: rótulo, sede y, para el propietario, la salida de la sede
   const sede = enAdminLocal ? usuario?.local?.nombre : undefined;
-  const contexto = (
+  const contexto = enConsolaSede && (
     <div className="mx-3 my-3 rounded-xl border border-aurea-copper/30 bg-white/5 overflow-hidden shrink-0">
       <div className="px-3 py-2.5 flex items-center gap-3">
         {sede && (
@@ -315,7 +310,7 @@ export const DashboardLayout: React.FC = () => {
           </span>
         )}
         <div className="min-w-0">
-          <p className="text-xs font-medium text-aurea-copper truncate">{tituloConsola}</p>
+          <p className="text-xs font-medium text-aurea-copper truncate">Administración de sede</p>
           {sede && <p className="font-serif text-lg leading-tight text-aurea-champagne truncate">{sede}</p>}
         </div>
       </div>
@@ -345,7 +340,9 @@ export const DashboardLayout: React.FC = () => {
       title="Buscar sección (Ctrl K)"
       className={cn(
         'min-h-tactil flex items-center rounded-xl text-sm text-white/70 hover:bg-white/10 transition-colors shrink-0',
-        compacto ? 'mx-1.5 mt-2 justify-center' : 'mx-3 gap-2 px-3 border border-aurea-copper/30 bg-white/5'
+        compacto ? 'mx-1.5 mt-2 justify-center' : 'mx-3 gap-2 px-3 border border-aurea-copper/30 bg-white/5',
+        // Sin la tarjeta encima, el botón necesita su propio margen con la cabecera
+        !compacto && !enConsolaSede && 'mt-3'
       )}
     >
       <Search className={cn('text-aurea-copper', compacto ? 'w-5 h-5' : 'w-4 h-4')} aria-hidden="true" />
@@ -396,7 +393,7 @@ export const DashboardLayout: React.FC = () => {
   );
 
   const IconoContraer = contraido ? PanelLeftOpen : PanelLeftClose;
-  const seccionActual = secciones.find((e) => esActivo(e.href))?.label ?? tituloConsola;
+  const seccionActual = secciones.find((e) => esActivo(e.href))?.label;
 
   return (
     <div className="min-h-dvh flex bg-aurea-ivory text-aurea-navy">
