@@ -1,12 +1,14 @@
-import React from 'react';
-import { Scale, Edit2, Archive, RotateCcw, AlertTriangle, UtensilsCrossed, ChevronDown, Search } from 'lucide-react';
+import React, { useState } from 'react';
+import { Scale, Edit2, Archive, RotateCcw, AlertTriangle, UtensilsCrossed, ChevronDown, ChevronRight, Search } from 'lucide-react';
 import { InsumoAdminDTO, NivelSemaforoStock, UnidadInsumo, EstadoInsumo } from '@/types/admin';
 import {
   Button,
+  CampoBusqueda,
   EstadoBadge,
   EstadoVacio,
   IconButton,
   ListaResponsive,
+  Modal,
   Paginacion,
   Skeleton,
   type ColumnaTabla,
@@ -99,29 +101,83 @@ const Existencias: React.FC<{ ins: InsumoAdminDTO }> = ({ ins }) => {
   );
 };
 
-/** Platos que usan el insumo; se despliega en la propia fila para no quedar recortado por el scroll de la tabla. */
+/** Hasta esta cantidad de platos la lista se despliega en la fila; con más se abre en una ventana. */
+const MAX_PLATOS_EN_FILA = 5;
+const ESTILO_RECETAS =
+  'cursor-pointer inline-flex items-center gap-1.5 min-h-9 text-sm font-medium text-aurea-navy hover:text-aurea-copper';
+
+const ListaPlatos: React.FC<{ platos: string[]; className?: string }> = ({ platos, className }) => (
+  <ul className={className}>
+    {platos.map((plato, idx) => (
+      <li key={idx} className="flex items-start gap-1.5">
+        <span className="mt-1.5 w-1.5 h-1.5 shrink-0 rounded-full bg-aurea-copper" aria-hidden="true" />
+        <span className="min-w-0 break-words">{plato}</span>
+      </li>
+    ))}
+  </ul>
+);
+
+const ModalPlatos: React.FC<{ ins: InsumoAdminDTO; onCerrar: () => void }> = ({ ins, onCerrar }) => {
+  const [termino, setTermino] = useState('');
+  const normalizar = (t: string) => t.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+  const platos = ins.platos_detalle
+    .filter((p) => normalizar(p).includes(normalizar(termino.trim())))
+    .sort((x, y) => x.localeCompare(y, 'es'));
+  return (
+    <Modal
+      abierto
+      onCerrar={onCerrar}
+      icono={UtensilsCrossed}
+      etiqueta={`${ins.platos_detalle.length} platos usan este insumo`}
+      titulo={ins.nombre}
+      tamano="lg"
+      barra={
+        <div className="px-4 sm:px-6 py-3">
+          <CampoBusqueda valor={termino} onCambiar={setTermino} placeholder="Buscar plato" etiqueta="Buscar plato" />
+        </div>
+      }
+    >
+      {platos.length ? (
+        <ListaPlatos platos={platos} className="grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm text-aurea-navy" />
+      ) : (
+        <p className="text-sm text-aurea-navy/60">Ningún plato coincide con la búsqueda.</p>
+      )}
+    </Modal>
+  );
+};
+
+/** Platos que usan el insumo; la lista corta va en la propia fila para no quedar recortada por el scroll de la tabla. */
 const Recetas: React.FC<{ ins: InsumoAdminDTO }> = ({ ins }) => {
+  const [verTodos, setVerTodos] = useState(false);
   if (ins.platos_afectados_si_quiebra === 0) {
     return <span className="text-xs text-aurea-navy/40">Sin recetas</span>;
   }
   const n = ins.platos_afectados_si_quiebra;
+  const contenido = (
+    <>
+      <UtensilsCrossed className="w-4 h-4 text-aurea-copper" aria-hidden="true" />
+      {n} {n === 1 ? 'plato' : 'platos'}
+    </>
+  );
   return (
     <div className="space-y-1">
-      <details className="group">
-        <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer inline-flex items-center gap-1.5 min-h-9 text-sm font-medium text-aurea-navy hover:text-aurea-copper">
-          <UtensilsCrossed className="w-4 h-4 text-aurea-copper" aria-hidden="true" />
-          {n} {n === 1 ? 'plato' : 'platos'}
-          <ChevronDown className="w-3.5 h-3.5 opacity-60 transition-transform group-open:rotate-180" aria-hidden="true" />
-        </summary>
-        <ul className="mt-1 pl-1 space-y-0.5 text-xs text-aurea-navy/80">
-          {ins.platos_detalle.map((plato, idx) => (
-            <li key={idx} className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-aurea-copper" aria-hidden="true" />
-              {plato}
-            </li>
-          ))}
-        </ul>
-      </details>
+      {n > MAX_PLATOS_EN_FILA ? (
+        <>
+          <button type="button" aria-haspopup="dialog" onClick={() => setVerTodos(true)} className={ESTILO_RECETAS}>
+            {contenido}
+            <ChevronRight className="w-3.5 h-3.5 opacity-60" aria-hidden="true" />
+          </button>
+          {verTodos && <ModalPlatos ins={ins} onCerrar={() => setVerTodos(false)} />}
+        </>
+      ) : (
+        <details className="group">
+          <summary className={cn('list-none [&::-webkit-details-marker]:hidden', ESTILO_RECETAS)}>
+            {contenido}
+            <ChevronDown className="w-3.5 h-3.5 opacity-60 transition-transform group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <ListaPlatos platos={ins.platos_detalle} className="mt-1 pl-1 space-y-0.5 text-xs text-aurea-navy/80" />
+        </details>
+      )}
       {ins.estado === 'agotado' && (
         <EstadoBadge tono="error" icono={AlertTriangle}>
           Platos pausados
