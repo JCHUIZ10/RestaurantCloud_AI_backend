@@ -355,11 +355,7 @@ export const AdminCategoriasPage: React.FC = () => {
             <Skeleton className="h-9 w-72 max-w-full" />
             <Skeleton className="h-4 w-full max-w-xl" />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {[1, 2, 3, 4].map((i) => (
-              <Skeleton key={i} className="h-28 rounded-2xl" />
-            ))}
-          </div>
+          <Skeleton className="h-44 rounded-2xl" />
           <Skeleton className="h-96 rounded-2xl" />
         </div>
       )}
@@ -380,6 +376,7 @@ export const AdminCategoriasPage: React.FC = () => {
           {/* Cabecera y KPIs */}
           <CategoriasHeader
             resumen={datosResponse.resumen}
+            categorias={todasCategorias}
             onAbrirNuevaCategoria={handleAbrirNueva}
           />
 
