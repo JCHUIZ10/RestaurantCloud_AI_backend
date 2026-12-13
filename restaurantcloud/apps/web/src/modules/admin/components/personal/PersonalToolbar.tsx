@@ -15,10 +15,7 @@ interface PersonalToolbarProps {
   metricas?: MetricasPersonalDTO;
 }
 
-const CLASE_PESTANA =
-  'min-h-tactil inline-flex items-center gap-2 px-3.5 rounded-xl border text-sm font-semibold whitespace-nowrap transition-colors';
-
-/** Roles, estado y búsqueda; va dentro de la tarjeta de la tabla. */
+/** Roles como pestañas y, debajo, búsqueda y estado; va dentro de la tarjeta de la tabla. */
 export const PersonalToolbar: React.FC<PersonalToolbarProps> = ({
   busqueda,
   onBusquedaChange,
@@ -35,54 +32,59 @@ export const PersonalToolbar: React.FC<PersonalToolbarProps> = ({
     cajero: metricas?.cajeros_activos,
   };
 
-  const contador = (valor: string, activa: boolean, claseInactiva: string) =>
-    conteos[valor] !== undefined && (
-      <span className={cn('px-1.5 rounded-full text-xs font-bold tabular-nums', activa ? 'bg-white/20 text-white' : claseInactiva)}>
-        {conteos[valor]}
-      </span>
-    );
+  const roles = [
+    { valor: 'todos', etiqueta: 'Todo el equipo', Icono: Users, color: 'text-cobre-600' },
+    ...ORDEN_ROLES.map((rol) => ({
+      valor: rol as string,
+      etiqueta: ROLES_PERSONAL[rol].etiqueta,
+      Icono: ROLES_PERSONAL[rol].icono,
+      color: ROLES_PERSONAL[rol].iconoColor,
+    })),
+  ];
 
   return (
     <div className="space-y-3">
-      {/* Pestañas de Roles Operativos */}
-      <div role="group" aria-label="Filtrar por rol" className="flex items-center gap-2 overflow-x-auto pb-1 -mb-1">
-        <button
-          type="button"
-          aria-pressed={rolSeleccionado === 'todos'}
-          onClick={() => onRolChange('todos')}
-          className={cn(
-            CLASE_PESTANA,
-            rolSeleccionado === 'todos'
-              ? 'bg-aurea-copper text-white border-aurea-copper shadow-sm'
-              : 'bg-white text-aurea-navy/70 border-aurea-champagne hover:bg-aurea-champagne/30'
-          )}
-        >
-          <Users className="w-4 h-4" aria-hidden="true" />
-          Todos
-          {contador('todos', rolSeleccionado === 'todos', 'bg-aurea-champagne/50 text-aurea-navy')}
-        </button>
-
-        {ORDEN_ROLES.map((rol) => {
-          const r = ROLES_PERSONAL[rol];
-          const Icono = r.icono;
-          const activa = rolSeleccionado === rol;
+      <div role="group" aria-label="Filtrar por rol" className="flex gap-1 overflow-x-auto border-b border-cobre-200">
+        {roles.map(({ valor, etiqueta, Icono, color }) => {
+          const activa = rolSeleccionado === valor;
           return (
             <button
-              key={rol}
+              key={valor}
               type="button"
               aria-pressed={activa}
-              onClick={() => onRolChange(rol)}
-              className={cn(CLASE_PESTANA, activa ? cn(r.pestanaActiva, 'shadow-sm') : r.pestanaInactiva)}
+              onClick={() => onRolChange(valor)}
+              className={cn(
+                'min-h-12 inline-flex items-center gap-2 px-4 rounded-t-xl border-b-[3px] text-sm whitespace-nowrap transition-colors',
+                activa
+                  ? 'border-aurea-navy bg-cobre-50 text-aurea-navy font-bold'
+                  : 'border-transparent text-aurea-navy/60 font-medium hover:text-aurea-navy hover:bg-cobre-50/60'
+              )}
             >
-              <Icono className={cn('w-4 h-4', activa ? 'text-white' : r.iconoColor)} aria-hidden="true" />
-              {r.etiqueta}
-              {contador(rol, activa, r.conteoInactivo)}
+              <Icono className={cn('w-4 h-4', color)} aria-hidden="true" />
+              {etiqueta}
+              {conteos[valor] !== undefined && (
+                <span
+                  className={cn(
+                    'min-w-6 px-1.5 py-0.5 rounded-full text-xs font-bold tabular-nums',
+                    activa ? 'bg-aurea-navy text-aurea-champagne' : 'bg-aurea-champagne/40 text-aurea-navy'
+                  )}
+                >
+                  {conteos[valor]}
+                </span>
+              )}
             </button>
           );
         })}
       </div>
 
       <div className="flex flex-col lg:flex-row lg:items-center gap-3">
+        <CampoBusqueda
+          valor={busqueda}
+          onCambiar={onBusquedaChange}
+          placeholder="Buscar por nombre, correo o celular"
+          etiqueta="Buscar personal"
+          className="lg:flex-1"
+        />
         <Pestanas
           etiqueta="Filtrar por estado"
           valor={estadoSeleccionado}
@@ -92,14 +94,7 @@ export const PersonalToolbar: React.FC<PersonalToolbarProps> = ({
             { valor: 'activo', etiqueta: 'Activos', punto: 'bg-estado-ok-500' },
             { valor: 'inactivo', etiqueta: 'Inactivos', punto: 'bg-tinta-400' },
           ]}
-          className="self-start lg:self-auto"
-        />
-        <CampoBusqueda
-          valor={busqueda}
-          onCambiar={onBusquedaChange}
-          placeholder="Buscar por nombre, correo o celular"
-          etiqueta="Buscar personal"
-          className="lg:max-w-md lg:ml-auto"
+          className="self-start lg:self-auto shrink-0"
         />
       </div>
     </div>
