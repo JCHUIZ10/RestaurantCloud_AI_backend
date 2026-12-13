@@ -1,6 +1,6 @@
 import React from 'react';
 import { PisoAdminDTO } from '@/types/admin';
-import { Plus, Minus, Settings, Grid3x3 } from 'lucide-react';
+import { Plus, Minus, Pencil, Grid3x3 } from 'lucide-react';
 import { IconButton } from '@/components/ui';
 import { cn } from '@/shared/utils';
 
@@ -27,7 +27,7 @@ interface AjusteProps {
 
 /** Contador segmentado: [ − | 5 columnas | + ] en un solo bloque. */
 const Ajuste: React.FC<AjusteProps> = ({ rotulo, valor, min, max, ocupado, onCambiar }) => (
-  <div className="flex items-center rounded-xl border border-aurea-champagne bg-white shadow-sm">
+  <div className="flex items-center justify-between rounded-xl border border-aurea-champagne bg-white shadow-sm">
     <IconButton
       size="sm"
       icono={Minus}
@@ -51,7 +51,7 @@ const Ajuste: React.FC<AjusteProps> = ({ rotulo, valor, min, max, ocupado, onCam
   </div>
 );
 
-/** Barra superior de la tarjeta del plano: ambientes a la izquierda, tamaño de la cuadrícula a la derecha. */
+/** Cabecera del plano: una tarjeta por ambiente y, debajo, las opciones del ambiente seleccionado. */
 export const PisosTabs: React.FC<PisosTabsProps> = ({
   pisos,
   pisoActivoId,
@@ -65,92 +65,81 @@ export const PisosTabs: React.FC<PisosTabsProps> = ({
   const pisoActivo = pisos.find((p) => p.id === pisoActivoId);
 
   return (
-    <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 px-4 sm:px-5 py-4">
-      <div className="flex items-center gap-3 min-w-0">
-        <div
-          role="group"
-          aria-label="Ambientes del local"
-          className="flex items-center gap-1 p-1 rounded-2xl bg-aurea-champagne/25 border border-aurea-champagne/70 overflow-x-auto min-w-0"
+    <div>
+      <div
+        role="group"
+        aria-label="Ambientes del local"
+        className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5 px-4 sm:px-5 py-4"
+      >
+        {pisos.map((piso) => {
+          const activo = piso.id === pisoActivoId;
+          const mesasActivas = piso.mesas.filter((m) => m.estado !== 'inactiva').length;
+          return (
+            <button
+              key={piso.id}
+              type="button"
+              aria-pressed={activo}
+              onClick={() => onSeleccionarPiso(piso.id)}
+              className={cn(
+                'relative sm:min-w-[13rem] text-left px-4 py-3 rounded-2xl border transition-colors',
+                activo
+                  ? 'bg-aurea-navy border-aurea-navy text-white shadow-md'
+                  : 'bg-white border-aurea-champagne text-aurea-navy hover:border-aurea-copper hover:bg-aurea-champagne/20'
+              )}
+            >
+              {activo && (
+                <span aria-hidden="true" className="absolute left-4 right-4 bottom-0 h-1 rounded-t-full bg-aurea-copper" />
+              )}
+              <span className="block font-serif font-bold text-base leading-snug break-words">{piso.nombre}</span>
+              <span className={cn('block text-xs mt-0.5 tabular-nums', activo ? 'text-aurea-champagne' : 'text-aurea-navy/60')}>
+                {mesasActivas === 0
+                  ? 'Sin mesas'
+                  : `${mesasActivas} ${mesasActivas === 1 ? 'mesa' : 'mesas'} · ${piso.capacidad_total_personas} personas`}
+              </span>
+            </button>
+          );
+        })}
+        <button
+          type="button"
+          onClick={onAbrirNuevoPiso}
+          disabled={!puedeCrearPiso}
+          className="min-h-tactil sm:min-w-[11rem] flex items-center justify-center sm:justify-start gap-2.5 px-4 py-3 rounded-2xl border-2 border-dashed border-aurea-copper text-aurea-navy hover:bg-aurea-champagne/30 text-sm font-semibold text-left transition-colors disabled:border-aurea-champagne disabled:text-aurea-navy/60 disabled:cursor-not-allowed disabled:hover:bg-transparent"
         >
-          {pisos.map((piso) => {
-            const activo = piso.id === pisoActivoId;
-            const mesasActivas = piso.mesas.filter((m) => m.estado !== 'inactiva').length;
-            return (
-              <button
-                key={piso.id}
-                type="button"
-                aria-pressed={activo}
-                onClick={() => onSeleccionarPiso(piso.id)}
-                className={cn(
-                  'min-h-tactil flex items-center gap-2 px-4 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors',
-                  activo
-                    ? 'bg-aurea-navy text-white shadow-md'
-                    : 'text-aurea-navy/70 hover:bg-white hover:text-aurea-navy'
-                )}
-              >
-                {piso.nombre}
-                <span
-                  className={cn(
-                    'min-w-[1.5rem] px-1.5 py-0.5 rounded-full text-xs font-bold tabular-nums',
-                    activo ? 'bg-aurea-copper text-aurea-navy' : 'bg-white text-aurea-navy/70'
-                  )}
-                >
-                  {mesasActivas}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          {pisoActivo && onAbrirEditarPiso && (
-            <IconButton
-              variant="outline"
-              icono={Settings}
-              etiqueta={`Configurar ambiente ${pisoActivo.nombre}`}
-              onClick={() => onAbrirEditarPiso(pisoActivo)}
-            />
-          )}
-          <button
-            type="button"
-            onClick={onAbrirNuevoPiso}
-            disabled={!puedeCrearPiso}
-            title={puedeCrearPiso ? 'Nuevo ambiente' : 'Tu plan no admite más ambientes'}
-            className="min-h-tactil flex items-center gap-1.5 px-3.5 rounded-xl border border-dashed border-aurea-copper text-aurea-navy hover:bg-aurea-champagne/30 text-sm font-semibold whitespace-nowrap transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Plus className="w-4 h-4 text-aurea-copper" aria-hidden="true" />
-            <span className="hidden sm:inline">Ambiente</span>
-            <span className="sr-only sm:hidden">Nuevo ambiente</span>
-          </button>
-        </div>
+          <span className="w-7 h-7 shrink-0 rounded-full bg-aurea-champagne/60 flex items-center justify-center">
+            <Plus className="w-4 h-4" aria-hidden="true" />
+          </span>
+          <span>
+            Nuevo ambiente
+            {!puedeCrearPiso && <span className="block text-xs font-normal">Límite de tu plan</span>}
+          </span>
+        </button>
       </div>
 
       {pisoActivo && (
-        <div
-          role="group"
-          aria-label="Tamaño de la cuadrícula"
-          className="flex flex-wrap items-center gap-3"
-        >
-          <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-aurea-copper">
-            <Grid3x3 className="w-4 h-4" aria-hidden="true" />
-            Cuadrícula
-          </span>
-          <Ajuste
-            rotulo="Columnas"
-            valor={pisoActivo.columnas}
-            min={1}
-            max={12}
-            ocupado={isUpdatingDimensions}
-            onCambiar={(d) => onModificarDimensiones(d, 0)}
-          />
-          <Ajuste
-            rotulo="Filas"
-            valor={pisoActivo.filas}
-            min={1}
-            max={10}
-            ocupado={isUpdatingDimensions}
-            onCambiar={(d) => onModificarDimensiones(0, d)}
-          />
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 px-4 sm:px-5 py-3 bg-aurea-champagne/20 border-y border-aurea-champagne/70">
+          {onAbrirEditarPiso && (
+            <button
+              type="button"
+              onClick={() => onAbrirEditarPiso(pisoActivo)}
+              className="min-h-tactil flex items-center justify-center gap-2 px-4 rounded-xl border border-aurea-champagne bg-white text-sm font-semibold text-aurea-navy hover:border-aurea-copper transition-colors min-w-0"
+            >
+              <Pencil className="w-4 h-4 shrink-0 text-aurea-copper" aria-hidden="true" />
+              <span className="truncate">Editar {pisoActivo.nombre}</span>
+            </button>
+          )}
+          <div role="group" aria-label="Tamaño de la cuadrícula" className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+            <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-aurea-navy/70">
+              <Grid3x3 className="w-4 h-4 text-aurea-copper" aria-hidden="true" />
+              Tamaño del plano
+            </span>
+            <div className="flex flex-col min-[420px]:flex-row min-[420px]:items-center gap-2">
+              <Ajuste rotulo="Columnas" valor={pisoActivo.columnas} min={1} max={12}
+                ocupado={isUpdatingDimensions} onCambiar={(d) => onModificarDimensiones(d, 0)} />
+              <span aria-hidden="true" className="hidden min-[420px]:block text-aurea-navy/40">×</span>
+              <Ajuste rotulo="Filas" valor={pisoActivo.filas} min={1} max={10}
+                ocupado={isUpdatingDimensions} onCambiar={(d) => onModificarDimensiones(0, d)} />
+            </div>
+          </div>
         </div>
       )}
     </div>
