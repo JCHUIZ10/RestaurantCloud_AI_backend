@@ -1,16 +1,25 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { RefreshCw, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Building2, Plus, RefreshCw } from 'lucide-react';
 import { ROUTES } from '@/router/routes.constants';
 import { saasTenantsService } from '@/services/serviceAdapter';
-import { Paginacion } from '@/components/ui/Paginacion';
-import { ModalConfirmacion } from '@/components/ui/ModalConfirmacion';
+import {
+  Button,
+  EstadoError,
+  ListaResponsive,
+  ModalConfirmacion,
+  PageHeader,
+  Paginacion,
+  Skeleton,
+  useToast,
+} from '@/components/ui';
 import { KpisSupervisionSaas } from '@/modules/saas/components/tenants/KpisSupervisionSaas';
 import { FiltrosTenantsBar } from '@/modules/saas/components/tenants/FiltrosTenantsBar';
-import { TenantsTablaDesktop } from '@/modules/saas/components/tenants/TenantsTablaDesktop';
+import { columnasTenants } from '@/modules/saas/components/tenants/TenantsTablaDesktop';
 import { TenantCardMobile } from '@/modules/saas/components/tenants/TenantCardMobile';
 import { ModalExpedienteTenant } from '@/modules/saas/components/tenants/ModalExpedienteTenant';
 import { EstadoVacioTenants } from '@/modules/saas/components/tenants/EstadoVacioTenants';
+import { esEnGracia } from '@/modules/saas/components/tenants/tenantFormato';
 import type {
   TenantItemDTO,
   TenantDetailResponseDTO,
@@ -63,29 +72,7 @@ export const SaasTenantsPage: React.FC = () => {
   const [empresaASuspender, setEmpresaASuspender] = useState<string | null>(null);
   const [motivoSuspension, setMotivoSuspension] = useState('');
 
-  const [toastMensaje, setToastMensaje] = useState<{ texto: string; tipo: 'exito' | 'alerta' } | null>(
-    null
-  );
-
-  // Un toast nuevo cancela el temporizador del anterior para que no lo cierre antes de tiempo
-  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const mostrarToast = useCallback((texto: string, tipo: 'exito' | 'alerta' = 'exito') => {
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    setToastMensaje({ texto, tipo });
-    toastTimerRef.current = setTimeout(() => {
-      setToastMensaje(null);
-      toastTimerRef.current = null;
-    }, 4500);
-  }, []);
-
-  // Al salir de la página no debe quedar ningún temporizador pendiente
-  useEffect(
-    () => () => {
-      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    },
-    []
-  );
+  const { mostrar: mostrarToast } = useToast();
 
   // Carga de Datos desde el Servicio
   const cargarDatos = useCallback(async () => {
@@ -206,7 +193,7 @@ export const SaasTenantsPage: React.FC = () => {
     try {
       const res = await saasTenantsService.reenviarNotificacionCobro(empresaId);
       if (res.exito) {
-        mostrarToast(`✓ ${res.datos.mensaje}`);
+        mostrarToast(res.datos.mensaje);
       } else {
         mostrarToast(res.errores?.[0]?.mensaje || 'Error al despachar el correo de recordatorio.', 'alerta');
       }
@@ -242,7 +229,7 @@ export const SaasTenantsPage: React.FC = () => {
       if (res.exito) {
         setEmpresaASuspender(null);
         setMotivoSuspension('');
-        mostrarToast('✓ Empresa suspendida preventivamente. Sesiones revocadas.');
+        mostrarToast('Empresa suspendida preventivamente. Sesiones revocadas.');
         handleCerrarExpediente();
         cargarDatos();
       } else {
@@ -255,118 +242,103 @@ export const SaasTenantsPage: React.FC = () => {
     }
   };
 
+  const conFiltros =
+    filtros.tab_estado !== 'todos' || (filtros.plan_id ?? 'todos') !== 'todos' || Boolean(filtros.buscar);
+
+  // Sustituye a las filas sin desmontar los filtros (el buscador conserva el foco)
+  const sinFilas = errorRed ? (
+    <EstadoError mensaje={errorRed} onReintentar={cargarDatos} />
+  ) : tenants.length > 0 ? undefined : cargando ? (
+    <div className="p-4 space-y-3" role="status" aria-label="Cargando empresas">
+      {[1, 2, 3, 4, 5].map((i) => (
+        <Skeleton key={i} className="h-14" />
+      ))}
+    </div>
+  ) : (
+    <EstadoVacioTenants
+      tabActiva={filtros.tab_estado}
+      conFiltros={conFiltros}
+      onVerTodas={() => {
+        setTextoBusqueda('');
+        handleFiltrosChange({ tab_estado: 'todos', plan_id: 'todos', buscar: '' });
+      }}
+      onRecargar={cargarDatos}
+    />
+  );
+
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-6 pb-12">
-      {/* Toast Notification Flotante */}
-      {toastMensaje && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`fixed top-24 right-5 z-50 px-4 py-3 rounded-2xl shadow-xl border flex items-center gap-2.5 text-xs font-semibold animate-in fade-in slide-in-from-top-4 duration-300 ${
-            toastMensaje.tipo === 'exito'
-              ? 'bg-emerald-900 text-white border-emerald-500/40'
-              : 'bg-amber-900 text-white border-amber-500/40'
-          }`}
-        >
-          {toastMensaje.tipo === 'exito' ? (
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-          ) : (
-            <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
-          )}
-          <span>{toastMensaje.texto}</span>
-        </div>
-      )}
-
-      {/* Cabecera Principal de la Consola SaaS */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-aurea-copper/20">
-        <div>
-          <div className="flex items-center gap-2 text-xs text-aurea-navy/60 font-medium">
-            <span>Consola Global SaaS</span>
-            <span>›</span>
-            <span>Tenancy & Suscripciones</span>
-            <span>›</span>
-            <span className="text-aurea-navy font-bold">Supervisión de Empresas</span>
-          </div>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-aurea-navy mt-1 tracking-tight">
-            Supervisión de Empresas y Suscripciones SaaS
-          </h1>
-          <p className="text-xs sm:text-sm text-aurea-navy/70 mt-1 max-w-3xl">
-            Monitoreo en tiempo real del ciclo de vida de clientes gastronómicos, períodos de gracia
-            por reintento de cobro en Stripe y altas manuales corporativas B2B con pago verificado.
-          </p>
-        </div>
-
-        <button
-          onClick={cargarDatos}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-aurea-navy border border-aurea-copper/30 hover:bg-aurea-champagne/30 transition-colors shadow-sm self-start sm:self-auto cursor-pointer"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 text-aurea-copper ${cargando ? 'animate-spin' : ''}`} />
-          <span>Actualizar</span>
-        </button>
-      </div>
-
-      {/* 4 KPIs Superiores de Plataforma */}
-      <KpisSupervisionSaas metricas={metricas} cargando={cargando} />
-
-      {/* Barra de Pestañas y Filtros */}
-      <FiltrosTenantsBar
-        filtros={filtros}
-        onFiltrosChange={handleFiltrosChange}
-        valorBusqueda={textoBusqueda}
-        onBusquedaChange={setTextoBusqueda}
-        onAbrirModalAlta={() => navigate(ROUTES.SAAS_TENANT_NUEVO)}
-        metricas={metricas}
+    <div className="w-full space-y-5">
+      <PageHeader
+        titulo="Empresas y suscripciones"
+        icono={Building2}
+        descripcion="Estado de cobro de los restaurantes clientes y altas corporativas."
+        acciones={
+          <>
+            <Button
+              variant="outline"
+              className="hover:bg-cobre-100 hover:border-cobre-500"
+              onClick={cargarDatos}
+              leftIcon={
+                <RefreshCw
+                  className={`w-4 h-4 text-cobre-600 ${cargando ? 'motion-safe:animate-spin' : ''}`}
+                  aria-hidden="true"
+                />
+              }
+            >
+              Actualizar
+            </Button>
+            <Button
+              onClick={() => navigate(ROUTES.SAAS_TENANT_NUEVO)}
+              className="hover:bg-tinta-700 hover:shadow-lg hover:shadow-aurea-navy/30 transition-all motion-safe:hover:-translate-y-0.5"
+              leftIcon={<Plus className="w-4 h-4 text-aurea-copper" aria-hidden="true" />}
+            >
+              Nueva alta manual
+            </Button>
+          </>
+        }
       />
 
-      {/* Estado de Error de Red */}
-      {errorRed && (
-        <div className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-            <span>{errorRed}</span>
-          </div>
-          <button
-            onClick={cargarDatos}
-            className="px-3 py-1 rounded-lg bg-rose-600 text-white font-semibold hover:bg-rose-700 cursor-pointer"
-          >
-            Reintentar
-          </button>
-        </div>
-      )}
+      <KpisSupervisionSaas metricas={metricas} cargando={cargando} />
 
-      {/* Contenido Principal: Grilla / Cards / Estado Vacío */}
-      {!cargando && !errorRed && tenants.length === 0 ? (
-        <EstadoVacioTenants
-          tabActiva={filtros.tab_estado}
-          onVerTodas={() => {
-            setTextoBusqueda('');
-            handleFiltrosChange({ tab_estado: 'todos', buscar: '' });
-          }}
-          onRecargar={cargarDatos}
-        />
-      ) : (
-        <>
-          {/* Vista Tabla Desktop >= 1024px */}
-          <TenantsTablaDesktop tenants={tenants} onVerExpediente={handleVerExpediente} />
-
-          {/* Vista Cards Móvil < 1024px */}
-          <TenantCardMobile tenants={tenants} onVerExpediente={handleVerExpediente} />
-
-          {/* Paginación (el backend devuelve total_filas / total_paginas) */}
-          {!errorRed && totalFilas > 0 && (
-            <Paginacion
-              pagina={filtros.pagina ?? 1}
-              totalPaginas={totalPaginas}
-              totalRegistros={totalFilas}
-              limite={filtros.por_pagina ?? 15}
-              onCambiarPagina={(pagina) => handleFiltrosChange({ pagina })}
-              onCambiarLimite={(por_pagina) => handleFiltrosChange({ por_pagina })}
-              unidad="empresas"
-              opcionesLimite={[15, 30, 50]}
-            />
-          )}
-        </>
-      )}
+      <ListaResponsive
+        etiqueta="Empresas clientes"
+        tablaDesde="xl"
+        filas={tenants}
+        columnas={columnasTenants(handleVerExpediente)}
+        claveFila={(t) => t.empresa_id}
+        claseFila={(t) =>
+          esEnGracia(t)
+            ? 'bg-estado-alerta-50/60 hover:bg-estado-alerta-100/80 shadow-[inset_4px_0_0_theme(colors.amber.500)] xl:shadow-none [&>td:first-child]:shadow-[inset_4px_0_0_theme(colors.amber.500)]'
+            : 'hover:bg-champan-100 [&:hover>td:first-child]:shadow-[inset_4px_0_0_theme(colors.cobre.500)]'
+        }
+        tarjeta={(t) => <TenantCardMobile tenant={t} onVerExpediente={handleVerExpediente} />}
+        cabecera={
+          <FiltrosTenantsBar
+            filtros={filtros}
+            onFiltrosChange={handleFiltrosChange}
+            valorBusqueda={textoBusqueda}
+            onBusquedaChange={setTextoBusqueda}
+            metricas={metricas}
+          />
+        }
+        vacio={sinFilas}
+        pie={
+          totalFilas > 0 ? (
+            <div className="[&_button:enabled:hover]:bg-cobre-100 [&_button:enabled:hover]:border-cobre-500">
+              <Paginacion
+                pagina={filtros.pagina ?? 1}
+                totalPaginas={totalPaginas}
+                totalRegistros={totalFilas}
+                limite={filtros.por_pagina ?? 15}
+                onCambiarPagina={(pagina) => handleFiltrosChange({ pagina })}
+                onCambiarLimite={(por_pagina) => handleFiltrosChange({ por_pagina })}
+                unidad="empresas"
+                opcionesLimite={[15, 30, 50]}
+              />
+            </div>
+          ) : undefined
+        }
+      />
 
       {/* Modal Expediente 360° (Vista 2) */}
       {empresaSeleccionadaId && (
@@ -411,7 +383,7 @@ export const SaasTenantsPage: React.FC = () => {
                 placeholder="Ej.: Riesgo de fraude detectado en el último cobro"
                 className="w-full px-3 py-2 rounded-xl bg-white border border-aurea-copper/25 text-sm text-aurea-navy placeholder:text-aurea-navy/40 focus:outline-none focus:ring-2 focus:ring-aurea-copper/50 resize-none disabled:opacity-60"
               />
-              <p className="mt-1 text-[11px] text-aurea-navy/50 text-right font-mono">
+              <p className="mt-1 text-xs text-aurea-navy/50 text-right tabular-nums">
                 {motivoSuspension.length}/{MOTIVO_SUSPENSION_MAX}
               </p>
             </div>

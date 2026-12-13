@@ -1,5 +1,7 @@
 import React from 'react';
-import { Building2, CheckCircle2, AlertTriangle, Store } from 'lucide-react';
+import { AlertTriangle, Building2, CheckCircle2, Clock, Store, TrendingUp, type LucideIcon } from 'lucide-react';
+import { Skeleton } from '@/components/ui';
+import { cn } from '@/shared/utils';
 import type { MetricasSaaSResumenDTO } from '@/types/saasTenants';
 
 interface KpisSupervisionSaasProps {
@@ -7,22 +9,77 @@ interface KpisSupervisionSaasProps {
   cargando?: boolean;
 }
 
+const GRILLA = 'grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-[1.35fr_repeat(4,minmax(0,1fr))] gap-3 sm:gap-4';
+
+const soles = (monto: number) =>
+  monto.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+// Elevación al pasar el cursor; la comparten las cinco tarjetas
+const ELEVA = 'transition-all duration-200 hover:shadow-xl hover:shadow-aurea-navy/15 motion-safe:hover:-translate-y-1';
+
+const TONOS = {
+  navy: {
+    caja: 'border-aurea-champagne/70 hover:border-cobre-400 hover:bg-cobre-50',
+    etiqueta: 'text-aurea-navy/70',
+    icono: 'bg-cobre-100 text-cobre-600 group-hover:bg-aurea-navy group-hover:text-aurea-champagne',
+    valor: 'text-aurea-navy',
+  },
+  ok: {
+    caja: 'border-estado-ok-100 hover:border-estado-ok-400 hover:bg-estado-ok-50',
+    etiqueta: 'text-estado-ok-700',
+    icono: 'bg-estado-ok-100 text-estado-ok-700 group-hover:bg-estado-ok-600 group-hover:text-white',
+    valor: 'text-estado-ok-700',
+  },
+  alerta: {
+    caja: 'border-estado-alerta-300 border-l-4 border-l-estado-alerta-500 hover:border-estado-alerta-500 hover:bg-estado-alerta-50',
+    etiqueta: 'text-estado-alerta-700',
+    icono: 'bg-estado-alerta-500 text-white group-hover:bg-estado-alerta-600',
+    valor: 'text-estado-alerta-700',
+  },
+};
+
+interface IndicadorProps {
+  icono: LucideIcon;
+  etiqueta: string;
+  valor: number;
+  unidad?: string;
+  detalle: string;
+  tono?: keyof typeof TONOS;
+}
+
+const Indicador: React.FC<IndicadorProps> = ({ icono: Icono, etiqueta, valor, unidad, detalle, tono = 'navy' }) => {
+  const t = TONOS[tono];
+  return (
+    <div className={cn('group bg-white rounded-2xl border p-4 shadow-sm flex flex-col justify-between gap-1 min-w-0', ELEVA, t.caja)}>
+      <div className="flex items-center justify-between gap-2">
+        <p className={cn('text-xs font-semibold uppercase tracking-wider truncate', t.etiqueta)}>{etiqueta}</p>
+        <span
+          className={cn('w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-colors', t.icono)}
+          aria-hidden="true"
+        >
+          <Icono className="w-5 h-5" />
+        </span>
+      </div>
+      <p className="flex items-baseline gap-2 min-w-0">
+        <span className={cn('font-serif text-3xl 2xl:text-4xl tabular-nums', t.valor)}>{valor}</span>
+        {unidad && <span className="text-xs text-aurea-navy/60 truncate">{unidad}</span>}
+      </p>
+      <p className="text-xs text-aurea-navy/70 truncate">{detalle}</p>
+    </div>
+  );
+};
+
 export const KpisSupervisionSaas: React.FC<KpisSupervisionSaasProps> = ({
   metricas,
   cargando = false,
 }) => {
-  if (cargando || !metricas) {
+  if (!metricas) {
+    if (!cargando) return null;
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className={GRILLA}>
+        <Skeleton className="h-32 col-span-2 lg:col-span-4 xl:col-span-1" />
         {[1, 2, 3, 4].map((i) => (
-          <div
-            key={i}
-            className="p-5 rounded-2xl bg-white border border-aurea-copper/20 animate-pulse space-y-3"
-          >
-            <div className="h-4 bg-aurea-copper/10 rounded w-1/2" />
-            <div className="h-8 bg-aurea-copper/20 rounded w-3/4" />
-            <div className="h-4 bg-aurea-copper/10 rounded w-2/3" />
-          </div>
+          <Skeleton key={i} className="h-32" />
         ))}
       </div>
     );
@@ -32,113 +89,72 @@ export const KpisSupervisionSaas: React.FC<KpisSupervisionSaasProps> = ({
     metricas.total_empresas > 0
       ? ((metricas.suscripciones_activas / metricas.total_empresas) * 100).toFixed(1)
       : '0.0';
+  const enGracia = metricas.suscripciones_en_gracia;
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      {/* KPI 1: Total Empresas Registradas */}
-      <div className="p-5 rounded-2xl bg-white border border-aurea-copper/25 shadow-sm hover:border-aurea-copper/50 transition-all flex flex-col justify-between">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-aurea-navy/70 uppercase tracking-wider">
-            Total Empresas
-          </span>
-          <div className="w-8 h-8 rounded-lg bg-aurea-champagne/40 border border-aurea-copper/30 flex items-center justify-center text-aurea-navy">
-            <Building2 className="w-4 h-4 text-aurea-navy" />
-          </div>
-        </div>
-        <div className="mt-3">
-          <div className="font-serif text-2xl lg:text-3xl font-bold text-aurea-navy">
-            {metricas.total_empresas}{' '}
-            <span className="text-sm font-sans font-normal text-aurea-navy/60">Empresas</span>
-          </div>
-          <p className="text-xs text-emerald-700 font-medium mt-1 flex items-center gap-1">
-            <span>▲ +{metricas.nuevas_empresas_este_mes} este mes</span>
-            <span className="text-aurea-navy/50 font-normal">
-              (MRR: S/ {metricas.mrr_total_pen.toLocaleString('es-PE', { minimumFractionDigits: 2 })})
-            </span>
-          </p>
-        </div>
-      </div>
-
-      {/* KPI 2: Suscripciones Activas & Al Día */}
-      <div className="p-5 rounded-2xl bg-white border border-aurea-copper/25 shadow-sm hover:border-aurea-copper/50 transition-all flex flex-col justify-between">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-aurea-navy/70 uppercase tracking-wider">
-            Suscripciones Activas
-          </span>
-          <div className="w-8 h-8 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-700">
-            <CheckCircle2 className="w-4 h-4" />
-          </div>
-        </div>
-        <div className="mt-3">
-          <div className="font-serif text-2xl lg:text-3xl font-bold text-aurea-navy">
-            {metricas.suscripciones_activas}{' '}
-            <span className="text-sm font-sans font-normal text-emerald-700">
-              ({porcentajeActivas}%)
-            </span>
-          </div>
-          <p className="text-xs text-aurea-navy/70 font-medium mt-1">
-            ● Facturación al día en pasarela Stripe
-          </p>
-        </div>
-      </div>
-
-      {/* KPI 3: En Período de Gracia (Dunning) */}
+    <div className={GRILLA}>
+      {/* Cifra protagonista: único bloque oscuro de la pantalla */}
       <div
-        className={`p-5 rounded-2xl border shadow-sm transition-all flex flex-col justify-between ${
-          metricas.suscripciones_en_gracia > 0
-            ? 'bg-amber-50/50 border-amber-300'
-            : 'bg-white border-aurea-copper/25'
-        }`}
+        className={cn(
+          'col-span-2 lg:col-span-4 xl:col-span-1 bg-marino rounded-2xl p-5 text-aurea-ivory shadow-lg flex flex-col justify-between gap-2 min-w-0 ring-aurea-copper hover:ring-2',
+          ELEVA
+        )}
       >
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-aurea-navy/70 uppercase tracking-wider">
-            En Período de Gracia
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs font-semibold uppercase tracking-wider text-aurea-champagne">Ingreso mensual</p>
+          <span className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-aurea-champagne shrink-0" aria-hidden="true">
+            <TrendingUp className="w-4 h-4" />
           </span>
-          <div
-            className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-              metricas.suscripciones_en_gracia > 0
-                ? 'bg-amber-100 text-amber-800 border border-amber-300 animate-pulse'
-                : 'bg-aurea-champagne/30 text-aurea-navy/50'
-            }`}
-          >
-            <AlertTriangle className="w-4 h-4" />
-          </div>
         </div>
-        <div className="mt-3">
-          <div className="font-serif text-2xl lg:text-3xl font-bold text-amber-900">
-            {metricas.suscripciones_en_gracia}{' '}
-            <span className="text-sm font-sans font-normal text-amber-800">
-              {metricas.suscripciones_en_gracia === 1 ? 'en Gracia' : 'en Gracia (Día 1-5)'}
-            </span>
-          </div>
-          <p className="text-xs text-amber-800 font-medium mt-1">
-            {metricas.suscripciones_en_gracia > 0
-              ? `⚠️ S/ ${metricas.mrr_en_riesgo_pen.toFixed(2)} MRR en riesgo`
-              : '✓ Sin cobros pendientes de pago'}
-          </p>
-        </div>
+        <p className="font-serif text-3xl 2xl:text-4xl text-aurea-champagne tabular-nums">
+          <span className="text-lg">S/ </span>
+          {soles(metricas.mrr_total_pen)}
+        </p>
+        <p className="text-xs flex items-center gap-1.5 text-aurea-ivory/80">
+          {metricas.mrr_en_riesgo_pen > 0 ? (
+            <>
+              <AlertTriangle className="w-3.5 h-3.5 text-estado-alerta-300 shrink-0" aria-hidden="true" />
+              S/ {soles(metricas.mrr_en_riesgo_pen)} en riesgo
+            </>
+          ) : (
+            <>
+              <CheckCircle2 className="w-3.5 h-3.5 text-estado-ok-300 shrink-0" aria-hidden="true" />
+              Sin montos en riesgo
+            </>
+          )}
+        </p>
       </div>
 
-      {/* KPI 4: Sedes Operativas Conectadas */}
-      <div className="p-5 rounded-2xl bg-white border border-aurea-copper/25 shadow-sm hover:border-aurea-copper/50 transition-all flex flex-col justify-between">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold text-aurea-navy/70 uppercase tracking-wider">
-            Sedes Operativas Conectadas
-          </span>
-          <div className="w-8 h-8 rounded-lg bg-aurea-champagne/40 border border-aurea-copper/30 flex items-center justify-center text-aurea-navy">
-            <Store className="w-4 h-4 text-aurea-navy" />
-          </div>
-        </div>
-        <div className="mt-3">
-          <div className="font-serif text-2xl lg:text-3xl font-bold text-aurea-navy">
-            {metricas.sedes_operativas_totales}{' '}
-            <span className="text-sm font-sans font-normal text-aurea-navy/60">Locales Activos</span>
-          </div>
-          <p className="text-xs text-aurea-navy/70 font-medium mt-1">
-            Promedio: {metricas.promedio_sedes_por_tenant} sedes por cliente
-          </p>
-        </div>
-      </div>
+      <Indicador
+        icono={Building2}
+        etiqueta="Empresas"
+        valor={metricas.total_empresas}
+        unidad="registradas"
+        detalle={`+${metricas.nuevas_empresas_este_mes} este mes`}
+      />
+      <Indicador
+        icono={CheckCircle2}
+        etiqueta="Activas"
+        valor={metricas.suscripciones_activas}
+        unidad={`${porcentajeActivas} %`}
+        detalle="Facturación al día"
+        tono="ok"
+      />
+      <Indicador
+        icono={Clock}
+        etiqueta="En gracia"
+        valor={enGracia}
+        unidad={enGracia > 0 ? 'por cobrar' : undefined}
+        detalle={enGracia > 0 ? 'Plazo de 5 días' : 'Sin cobros pendientes'}
+        tono={enGracia > 0 ? 'alerta' : 'navy'}
+      />
+      <Indicador
+        icono={Store}
+        etiqueta="Sedes"
+        valor={metricas.sedes_operativas_totales}
+        unidad="activas"
+        detalle={`${metricas.promedio_sedes_por_tenant} por empresa`}
+      />
     </div>
   );
 };

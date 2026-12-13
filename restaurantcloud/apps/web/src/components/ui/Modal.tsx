@@ -14,6 +14,10 @@ export interface ModalProps {
   etiqueta?: string;
   descripcion?: React.ReactNode;
   icono?: LucideIcon;
+  /** Contenido propio en lugar del icono (ej. inicial de la empresa) */
+  emblema?: React.ReactNode;
+  /** Cabecera con el degradado «marino» (fichas de detalle) */
+  cabeceraMarina?: boolean;
   /** Tono del icono de cabecera para diálogos de alerta o bloqueo */
   tono?: 'neutro' | 'alerta' | 'error';
   tamano?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
@@ -59,6 +63,8 @@ export const Modal: React.FC<ModalProps> = ({
   etiqueta,
   descripcion,
   icono: Icono,
+  emblema,
+  cabeceraMarina = false,
   tono = 'neutro',
   tamano = 'md',
   pie,
@@ -70,6 +76,7 @@ export const Modal: React.FC<ModalProps> = ({
   const idTitulo = useId();
   const panelRef = useCapaModal<HTMLDivElement>(abierto, onCerrar, cerrable);
   const oscuro = tema === 'oscuro';
+  const cabeceraOscura = oscuro || cabeceraMarina;
 
   if (!abierto) return null;
 
@@ -95,9 +102,14 @@ export const Modal: React.FC<ModalProps> = ({
         <header
           className={cn(
             'shrink-0 flex items-start gap-3 px-4 sm:px-6 py-4 border-b',
-            oscuro ? 'border-tinta-800 bg-tinta-950' : 'border-aurea-champagne/40 bg-aurea-ivory/60'
+            oscuro
+              ? 'border-tinta-800 bg-tinta-950'
+              : cabeceraMarina
+                ? 'border-aurea-copper/30 bg-marino'
+                : 'border-aurea-champagne/40 bg-aurea-ivory/60'
           )}
         >
+          {emblema}
           {Icono && (
             <span
               className={cn('w-10 h-10 rounded-xl border flex items-center justify-center shrink-0', ICONO_TONO[tema][tono])}
@@ -108,21 +120,25 @@ export const Modal: React.FC<ModalProps> = ({
           )}
           <div className="flex-1 min-w-0">
             {etiqueta && (
-              <p className={cn('text-xs font-semibold uppercase tracking-wide', oscuro ? 'text-aurea-copper' : 'text-aurea-navy/60')}>
+              <p className={cn('text-xs font-semibold uppercase tracking-wide', cabeceraOscura ? 'text-aurea-copper' : 'text-aurea-navy/60')}>
                 {etiqueta}
               </p>
             )}
             <h2
               id={idTitulo}
-              className={cn('text-lg leading-snug', oscuro ? 'font-semibold text-white' : 'font-serif font-bold text-xl text-aurea-navy')}
+              className={cn(
+                'text-lg leading-snug',
+                oscuro ? 'font-semibold text-white' : 'font-serif font-bold text-xl',
+                !oscuro && (cabeceraMarina ? 'text-aurea-ivory' : 'text-aurea-navy')
+              )}
             >
               {titulo}
             </h2>
             {descripcion && (
-              <p className={cn('mt-0.5 text-sm', oscuro ? 'text-tinta-300' : 'text-aurea-navy/70')}>{descripcion}</p>
+              <p className={cn('mt-0.5 text-sm', oscuro ? 'text-tinta-300' : cabeceraMarina ? 'text-aurea-ivory/75' : 'text-aurea-navy/70')}>{descripcion}</p>
             )}
           </div>
-          <IconButton etiqueta="Cerrar" icono={X} tema={tema} onClick={onCerrar} disabled={!cerrable} className="-mr-2 -mt-1" />
+          <IconButton etiqueta="Cerrar" icono={X} tema={cabeceraOscura ? 'oscuro' : 'claro'} onClick={onCerrar} disabled={!cerrable} className="-mr-2 -mt-1" />
         </header>
 
         {barra && (

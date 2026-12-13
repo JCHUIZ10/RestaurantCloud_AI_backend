@@ -1,25 +1,260 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import {
-  X,
+  Ban,
   Building2,
+  CalendarDays,
+  CheckCircle2,
+  Clock,
   CreditCard,
+  FileText,
+  Gauge,
   History,
-  Activity,
+  LayoutGrid,
   Mail,
+  MapPin,
+  Package,
+  Phone,
+  RotateCcw,
   ShieldAlert,
-  Loader2,
+  Store,
+  User,
+  UserCheck,
+  UserX,
+  Users,
+  XCircle,
+  Archive,
+  type LucideIcon,
 } from 'lucide-react';
-import type { TenantDetailResponseDTO } from '@/types/saasTenants';
+import { Button, EstadoBadge, Modal, Skeleton, type TonoEstado } from '@/components/ui';
+import { cn } from '@/shared/utils';
+import type { EstadoPagoSaaS, TenantDetailResponseDTO } from '@/types/saasTenants';
+import { NOTA_COBRO, formatearFecha } from './tenantFormato';
 
 interface ModalExpedienteTenantProps {
   expediente: TenantDetailResponseDTO | null;
-  /** true mientras se obtiene el expediente: muestra un indicador en lugar de nada */
+  /** true mientras se obtiene el expediente: muestra la forma del contenido */
   cargando?: boolean;
   onClose: () => void;
   onReenviarNotificacion: (empresaId: string) => void;
   onSuspenderPreventivo: (empresaId: string) => void;
   cargandoAccion?: boolean;
 }
+
+const DIAS_GRACIA = 5;
+
+const ESTADO_PAGO: Record<EstadoPagoSaaS, { texto: string; tono: TonoEstado; icono: LucideIcon }> = {
+  exitoso: { texto: 'Exitoso', tono: 'ok', icono: CheckCircle2 },
+  fallido: { texto: 'Fallido', tono: 'error', icono: XCircle },
+  reembolsado: { texto: 'Reembolsado', tono: 'alerta', icono: RotateCcw },
+};
+
+const fecha = (iso?: string | null) => (iso ? formatearFecha(iso) : '—');
+
+const PagoBadge: React.FC<{ estado: EstadoPagoSaaS }> = ({ estado }) => {
+  const { texto, tono, icono } = ESTADO_PAGO[estado];
+  return (
+    <EstadoBadge tono={tono} icono={icono}>
+      {texto}
+    </EstadoBadge>
+  );
+};
+
+/** Aviso fijo bajo la cabecera; una cuenta al día no muestra ninguno. */
+const AvisoSuscripcion: React.FC<{ expediente: TenantDetailResponseDTO }> = ({ expediente }) => {
+  const { estado_suscripcion: estado, dias_gracia_restantes: restantes } = expediente;
+
+  if (estado === 'periodo_gracia') {
+    const dia = expediente.dia_gracia_actual ?? DIAS_GRACIA + 1 - restantes;
+    return (
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 sm:px-6 py-3 bg-estado-alerta-50 border-l-4 border-l-estado-alerta-500">
+        <span className="w-9 h-9 rounded-full bg-estado-alerta-500 text-white flex items-center justify-center shrink-0" aria-hidden="true">
+          <Clock className="w-4 h-4" />
+        </span>
+        <div className="flex-1 min-w-[180px] text-estado-alerta-800">
+          <p className="font-bold text-sm">
+            En período de gracia · día {dia} de {DIAS_GRACIA}
+          </p>
+          <p className="text-xs">
+            {restantes === 1 ? 'Queda 1 día.' : `Quedan ${restantes} días.`}
+            {expediente.fecha_corte_gracia && ` El acceso se corta el ${fecha(expediente.fecha_corte_gracia)}.`}
+          </p>
+        </div>
+        <span className="flex gap-1" aria-hidden="true">
+          {Array.from({ length: DIAS_GRACIA }, (_, i) => (
+            <span key={i} className={cn('h-2 w-8 rounded-full', i < dia ? 'bg-estado-alerta-500' : 'bg-estado-alerta-100')} />
+          ))}
+        </span>
+      </div>
+    );
+  }
+
+  if (estado === 'activa') return null;
+
+  const suspendida = estado === 'suspendida';
+  const Icono = suspendida ? Ban : Archive;
+  return (
+    <div
+      className={cn(
+        'flex items-center gap-4 px-4 sm:px-6 py-3 border-l-4',
+        suspendida ? 'bg-estado-error-50 border-l-estado-error-600 text-estado-error-800' : 'bg-tinta-50 border-l-tinta-400 text-tinta-700'
+      )}
+    >
+      <Icono className="w-6 h-6 shrink-0" aria-hidden="true" />
+      <div>
+        <p className="font-bold text-sm">
+          {suspendida ? 'Cuenta suspendida' : estado === 'eliminada' ? 'Cuenta eliminada' : 'Baja solicitada'}
+        </p>
+        <p className="text-xs">
+          {suspendida ? 'El acceso del restaurante está cortado.' : 'La suscripción no se renovará.'}
+        </p>
+      </div>
+    </div>
+  );
+};
+
+const Dato: React.FC<{ icono: LucideIcon; etiqueta: string; valor: React.ReactNode; detalle: React.ReactNode }> = ({
+  icono: Icono,
+  etiqueta,
+  valor,
+  detalle,
+}) => (
+  <div className="rounded-xl border border-aurea-champagne/70 p-3 min-w-0">
+    <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-aurea-navy/60">
+      <Icono className="w-3.5 h-3.5 text-cobre-500" aria-hidden="true" />
+      {etiqueta}
+    </p>
+    <p className="mt-1 font-serif text-xl leading-tight break-words">{valor}</p>
+    <p className="text-xs text-aurea-navy/65">{detalle}</p>
+  </div>
+);
+
+const TituloSeccion: React.FC<{ icono: LucideIcon; children: React.ReactNode; extra?: React.ReactNode }> = ({
+  icono: Icono,
+  children,
+  extra,
+}) => (
+  <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+    <h3 className="flex items-center gap-2.5 font-serif text-lg">
+      <span className="w-9 h-9 rounded-full bg-cobre-100 text-cobre-600 flex items-center justify-center shrink-0" aria-hidden="true">
+        <Icono className="w-4 h-4" />
+      </span>
+      {children}
+    </h3>
+    {extra}
+  </div>
+);
+
+const Linea: React.FC<{ icono: LucideIcon; etiqueta: string; children: React.ReactNode }> = ({
+  icono: Icono,
+  etiqueta,
+  children,
+}) => (
+  <div className="flex gap-2.5">
+    <Icono className="w-4 h-4 mt-0.5 text-cobre-500 shrink-0" aria-hidden="true" />
+    <div className="min-w-0">
+      <dt className="text-xs text-aurea-navy/60">{etiqueta}</dt>
+      <dd className="text-sm font-semibold break-words">{children}</dd>
+    </div>
+  </div>
+);
+
+/** Barra de cupo: ámbar desde el 80 % y roja al llegar al límite. */
+const Uso: React.FC<{ icono: LucideIcon; etiqueta: string; actual: number; limite: number }> = ({
+  icono: Icono,
+  etiqueta,
+  actual,
+  limite,
+}) => {
+  const porcentaje = limite > 0 ? Math.min(100, Math.round((actual / limite) * 100)) : 0;
+  const lleno = porcentaje >= 100;
+  const cerca = !lleno && porcentaje >= 80;
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-2">
+        <p className="flex items-center gap-2 text-sm font-semibold">
+          <Icono className="w-4 h-4 text-cobre-500" aria-hidden="true" />
+          {etiqueta}
+        </p>
+        <p className="tabular-nums">
+          <span className="font-serif text-xl">{actual}</span>
+          <span className="text-xs text-aurea-navy/60"> de {limite}</span>
+        </p>
+      </div>
+      <div className="mt-1 h-2.5 rounded-full bg-champan-100 overflow-hidden" aria-hidden="true">
+        <div
+          className={cn('h-full rounded-full', lleno ? 'bg-estado-error-500' : cerca ? 'bg-estado-alerta-500' : 'bg-aurea-navy')}
+          style={{ width: `${porcentaje}%` }}
+        />
+      </div>
+      <p
+        className={cn(
+          'mt-1 text-xs',
+          lleno ? 'text-estado-error-700 font-semibold' : cerca ? 'text-estado-alerta-700 font-semibold' : 'text-aurea-navy/60'
+        )}
+      >
+        {lleno ? 'Límite alcanzado' : cerca ? 'Cerca del límite' : `${porcentaje} % usado`}
+      </p>
+    </div>
+  );
+};
+
+const HistorialPagos: React.FC<{ pagos: TenantDetailResponseDTO['historial_pagos'] }> = ({ pagos }) => (
+  <section className="rounded-xl border border-aurea-champagne/70 overflow-hidden">
+    <div className="px-4 pt-4">
+      <TituloSeccion icono={History}>Historial de pagos</TituloSeccion>
+    </div>
+    {pagos.length === 0 ? (
+      <p className="px-4 pb-4 text-sm text-aurea-navy/70">Aún no hay pagos registrados.</p>
+    ) : (
+      <>
+        <div className="hidden md:block overflow-x-auto">
+          <table aria-label="Historial de pagos" className="w-full text-sm text-left">
+            <thead>
+              <tr className="bg-champan-100/60 text-xs font-bold uppercase tracking-wider text-aurea-navy/70">
+                {['Fecha', 'Comprobante', 'Monto', 'Medio', 'Estado', 'Nota'].map((titulo) => (
+                  <th key={titulo} scope="col" className="py-2.5 px-3 first:pl-4">
+                    {titulo}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-aurea-champagne/50">
+              {pagos.map((pago) => (
+                <tr
+                  key={pago.id}
+                  className={pago.estado === 'fallido' ? 'bg-estado-error-50/60 hover:bg-estado-error-100/60' : 'hover:bg-champan-100/60'}
+                >
+                  <td className="py-2.5 px-3 pl-4 tabular-nums">{fecha(pago.fecha)}</td>
+                  <td className="py-2.5 px-3 font-mono text-xs">{pago.comprobante_codigo}</td>
+                  <td className="py-2.5 px-3 font-bold tabular-nums whitespace-nowrap">S/ {pago.monto_pen.toFixed(2)}</td>
+                  <td className="py-2.5 px-3">{pago.medio_detalle}</td>
+                  <td className="py-2.5 px-3">
+                    <PagoBadge estado={pago.estado} />
+                  </td>
+                  <td className="py-2.5 px-3 text-xs text-aurea-navy/70">{pago.nota || 'Sin observaciones'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <ul aria-label="Historial de pagos" className="md:hidden divide-y divide-aurea-champagne/50">
+          {pagos.map((pago) => (
+            <li key={pago.id} className="px-4 py-3 flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="font-bold text-sm tabular-nums">S/ {pago.monto_pen.toFixed(2)}</p>
+                <p className="text-xs text-aurea-navy/60">
+                  {fecha(pago.fecha)} · {pago.medio_detalle}
+                </p>
+                {pago.nota && <p className="text-xs text-aurea-navy/70">{pago.nota}</p>}
+              </div>
+              <PagoBadge estado={pago.estado} />
+            </li>
+          ))}
+        </ul>
+      </>
+    )}
+  </section>
+);
 
 export const ModalExpedienteTenant: React.FC<ModalExpedienteTenantProps> = ({
   expediente,
@@ -29,398 +264,138 @@ export const ModalExpedienteTenant: React.FC<ModalExpedienteTenantProps> = ({
   onSuspenderPreventivo,
   cargandoAccion = false,
 }) => {
-  // Manejo de cierre con tecla Escape
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
-
   if (!expediente) {
-    if (!cargando) return null;
     return (
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-busy="true"
-        aria-label="Cargando expediente"
-        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
-      >
-        <div className="flex items-center gap-3 px-5 py-4 rounded-2xl bg-aurea-navy text-aurea-ivory border border-aurea-copper/40 shadow-2xl text-sm font-semibold">
-          <Loader2 className="w-5 h-5 text-aurea-copper animate-spin" />
-          <span>Cargando expediente 360°...</span>
+      <Modal abierto={cargando} onCerrar={onClose} titulo="Cargando expediente" tamano="xl" cabeceraMarina>
+        <div role="status" aria-label="Cargando expediente" className="space-y-4">
+          <Skeleton className="h-20" />
+          <Skeleton className="h-56" />
+          <Skeleton className="h-32" />
         </div>
-      </div>
+      </Modal>
     );
   }
 
+  const { plan, consumo, propietario_titular: titular } = expediente;
   const esGracia = expediente.estado_suscripcion === 'periodo_gracia';
   const esSuspendida = expediente.estado_suscripcion === 'suspendida';
-
-  const formatearFecha = (iso?: string | null) => {
-    if (!iso) return '—';
-    try {
-      const d = new Date(iso);
-      return d.toLocaleDateString('es-PE', {
-        day: '2-digit',
-        month: '2-digit',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    } catch {
-      return iso;
-    }
-  };
-
-  const calcPorcentaje = (actual: number, max: number) => {
-    if (max <= 0) return 0;
-    return Math.min(100, Math.round((actual / max) * 100));
-  };
+  const altaManual = expediente.origen_alta === 'manual_admin';
+  const notaCobro = NOTA_COBRO[expediente.estado_suscripcion];
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="modal-expediente-titulo"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto bg-black/60 backdrop-blur-sm"
-    >
-      <div className="relative w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-aurea-copper/30 overflow-hidden my-6 flex flex-col max-h-[90vh]">
-        {/* Cabecera del Modal */}
-        <div className="p-5 sm:p-6 bg-aurea-navy text-aurea-ivory border-b border-aurea-copper/30 flex items-start justify-between shrink-0">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-mono tracking-wider uppercase px-2 py-0.5 rounded bg-aurea-copper/20 text-aurea-champagne border border-aurea-copper/30">
-                Expediente Corporativo 360°
-              </span>
-              {esGracia && (
-                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500 text-white animate-pulse">
-                  ⚠️ En Período de Gracia (Día {expediente.dia_gracia_actual ?? 2} de 5)
-                </span>
-              )}
-              {esSuspendida && (
-                <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-600 text-white">
-                  🚫 Cuenta Suspendida por Impago
-                </span>
-              )}
-            </div>
-            <h2
-              id="modal-expediente-titulo"
-              className="font-serif text-xl sm:text-2xl font-bold text-white mt-1.5"
-            >
-              {expediente.razon_social}
-            </h2>
-            <p className="text-xs text-white/70 font-mono mt-0.5">
-              ID: {expediente.empresa_id} • Código: {expediente.codigo_display} • Registro:{' '}
-              {formatearFecha(expediente.fecha_registro)}
-            </p>
-          </div>
-
-          <button
-            onClick={onClose}
-            aria-label="Cerrar expediente"
-            className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-aurea-copper hover:text-white transition-all shrink-0"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Cuerpo Scrollable con los 4 Bloques Canónicos */}
-        <div className="p-5 sm:p-6 overflow-y-auto space-y-6 text-sm text-aurea-navy font-sans">
-          {/* BLOQUE 1: Identidad de Empresa & Titular Propietario */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-aurea-ivory/60 border border-aurea-copper/20 space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-aurea-copper/15">
-              <div className="flex items-center gap-2 font-serif font-bold text-base text-aurea-navy">
-                <Building2 className="w-4 h-4 text-aurea-copper" />
-                <span>1. Identidad de Empresa & Titular Propietario</span>
-              </div>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
-                <span>Cuenta Activa & Operativa</span>
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-              <div>
-                <span className="text-aurea-navy/60 block font-medium">Razón Social Registrada:</span>
-                <span className="font-semibold text-sm text-aurea-navy">{expediente.razon_social}</span>
-              </div>
-              <div>
-                <span className="text-aurea-navy/60 block font-medium">RUC & Clasificación Fiscal:</span>
-                <span className="font-mono font-bold text-sm text-aurea-navy">
-                  {expediente.ruc}{' '}
-                  <span className="text-xs font-sans font-normal text-aurea-navy/70">
-                    ({expediente.tipo_contribuyente_label})
-                  </span>
-                </span>
-              </div>
-              <div>
-                <span className="text-aurea-navy/60 block font-medium">Sede Principal / Dirección:</span>
-                <span className="font-semibold text-aurea-navy">
-                  {expediente.direccion_sede_principal}
-                </span>
-              </div>
-              <div>
-                <span className="text-aurea-navy/60 block font-medium">Teléfono de Contacto:</span>
-                <span className="font-semibold text-aurea-navy">{expediente.telefono_contacto}</span>
-              </div>
-              <div>
-                <span className="text-aurea-navy/60 block font-medium">Titular Propietario:</span>
-                <span className="font-semibold text-aurea-navy">
-                  {expediente.propietario_titular.nombre}{' '}
-                  <span className="text-[10px] text-aurea-copper font-mono font-bold">(rol: propietario)</span>
-                </span>
-              </div>
-              <div>
-                <span className="text-aurea-navy/60 block font-medium">Correo Electrónico Oficial:</span>
-                <span className="font-semibold text-aurea-navy">
-                  {expediente.propietario_titular.correo}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* BLOQUE 2: Contrato SaaS & Pasarela Stripe */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-white border border-aurea-copper/25 shadow-sm space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-aurea-copper/15">
-              <div className="flex items-center gap-2 font-serif font-bold text-base text-aurea-navy">
-                <CreditCard className="w-4 h-4 text-aurea-copper" />
-                <span>2. Contrato SaaS & Pasarela de Pagos</span>
-              </div>
-              <span className="text-xs text-aurea-navy/60">
-                Origen:{' '}
-                {expediente.origen_alta === 'manual_admin'
-                  ? 'B2B Manual Directo'
-                  : 'Autoservicio Stripe (CU-PROP-01)'}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-              <div>
-                <span className="text-aurea-navy/60 block font-medium">Plan Contratado:</span>
-                <span className="font-bold text-sm text-aurea-navy">
-                  {expediente.plan.nombre} — S/ {expediente.plan.precio_mensual.toFixed(2)} / mes
-                </span>
-              </div>
-              <div>
-                <span className="text-aurea-navy/60 block font-medium">Próximo Cobro / Vencimiento:</span>
-                <span className="font-semibold text-aurea-navy">
-                  {formatearFecha(expediente.fecha_proximo_cobro)}{' '}
-                  {esGracia && (
-                    <span className="text-amber-700 font-bold">(En reintento Stripe)</span>
-                  )}
-                </span>
-              </div>
-              <div>
-                <span className="text-aurea-navy/60 block font-medium">Método de Pago Vinculado:</span>
-                <span className="font-semibold text-aurea-navy flex items-center gap-1.5 mt-0.5">
-                  <CreditCard className="w-4 h-4 text-aurea-copper" />
-                  <span>{expediente.metodo_pago_detalle}</span>
-                </span>
-              </div>
-              <div>
-                <span className="text-aurea-navy/60 block font-medium">Estado de Cobro / Dunning:</span>
-                {esGracia ? (
-                  <span className="text-amber-800 font-bold">
-                    3 días restantes de gracia (Corte definitivo:{' '}
-                    {formatearFecha(expediente.fecha_corte_gracia)})
-                  </span>
-                ) : esSuspendida ? (
-                  <span className="text-rose-700 font-bold">Servicio suspendido por impago</span>
-                ) : (
-                  <span className="text-emerald-700 font-bold">Al día con facturación periódica</span>
-                )}
-              </div>
-            </div>
-
-            {expediente.stripe_customer_id && (
-              <div className="pt-2 border-t border-aurea-copper/10 flex items-center gap-4 text-xs font-mono text-aurea-navy/70">
-                <span>Stripe Customer: {expediente.stripe_customer_id}</span>
-              </div>
-            )}
-          </div>
-
-          {/* BLOQUE 3: Historial de Transacciones (Tabla 'pago') */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-white border border-aurea-copper/25 shadow-sm space-y-3">
-            <div className="flex items-center justify-between pb-2 border-b border-aurea-copper/15">
-              <div className="flex items-center gap-2 font-serif font-bold text-base text-aurea-navy">
-                <History className="w-4 h-4 text-aurea-copper" />
-                <span>3. Historial de Transacciones (Tabla pago)</span>
-              </div>
-              <span className="text-xs text-aurea-navy/60">Sincronizado vía Webhooks / Depósitos</span>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs border-collapse">
-                <thead>
-                  <tr className="bg-aurea-champagne/20 text-aurea-navy/70 font-semibold border-b border-aurea-copper/20">
-                    <th className="py-2.5 px-3">Fecha</th>
-                    <th className="py-2.5 px-3">Comprobante</th>
-                    <th className="py-2.5 px-3">Monto (PEN)</th>
-                    <th className="py-2.5 px-3">Medio / Origen</th>
-                    <th className="py-2.5 px-3">Estado</th>
-                    <th className="py-2.5 px-3">Referencia / Nota</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-aurea-copper/10 font-sans">
-                  {expediente.historial_pagos.map((pago) => {
-                    const esFallido = pago.estado === 'fallido';
-                    return (
-                      <tr
-                        key={pago.id}
-                        className={esFallido ? 'bg-rose-50/70 text-rose-900' : 'hover:bg-slate-50'}
-                      >
-                        <td className="py-2.5 px-3 whitespace-nowrap">{formatearFecha(pago.fecha)}</td>
-                        <td className="py-2.5 px-3 font-mono font-semibold">{pago.comprobante_codigo}</td>
-                        <td className="py-2.5 px-3 font-bold">
-                          S/ {pago.monto_pen.toFixed(2)}
-                        </td>
-                        <td className="py-2.5 px-3 capitalize">{pago.medio_detalle}</td>
-                        <td className="py-2.5 px-3">
-                          {pago.estado === 'exitoso' ? (
-                            <span className="font-semibold text-emerald-700">✓ Exitoso</span>
-                          ) : (
-                            <span className="font-semibold text-rose-700">❌ Fallido</span>
-                          )}
-                        </td>
-                        <td className="py-2.5 px-3 text-aurea-navy/70 text-[11px]">
-                          {pago.nota || pago.stripe_payment_id || 'Sin observaciones'}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* BLOQUE 4: Uso de Recursos vs Límites del Plan */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-aurea-ivory/60 border border-aurea-copper/20 space-y-4">
-            <div className="flex items-center gap-2 font-serif font-bold text-base text-aurea-navy pb-2 border-b border-aurea-copper/15">
-              <Activity className="w-4 h-4 text-aurea-copper" />
-              <span>4. Uso de Recursos vs Límites del {expediente.plan.nombre}</span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              {/* Sedes */}
-              <div className="p-3.5 bg-white rounded-xl border border-aurea-copper/20 space-y-2">
-                <div className="flex justify-between text-xs font-semibold">
-                  <span className="text-aurea-navy/70">Sedes / Locales</span>
-                  <span className="text-aurea-navy">
-                    {expediente.consumo.locales_actuales} / {expediente.consumo.locales_limite} (
-                    {calcPorcentaje(
-                      expediente.consumo.locales_actuales,
-                      expediente.consumo.locales_limite
-                    )}
-                    %)
-                  </span>
-                </div>
-                <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-                  <div
-                    className="bg-aurea-copper h-2.5 rounded-full transition-all"
-                    style={{
-                      width: `${calcPorcentaje(
-                        expediente.consumo.locales_actuales,
-                        expediente.consumo.locales_limite
-                      )}%`,
-                    }}
-                  />
-                </div>
-              </div>
-
-              {/* Mesas */}
-              <div className="p-3.5 bg-white rounded-xl border border-aurea-copper/20 space-y-2">
-                <div className="flex justify-between text-xs font-semibold">
-                  <span className="text-aurea-navy/70">Mesas Activas</span>
-                  <span className="text-aurea-navy">
-                    {expediente.consumo.mesas_actuales} / {expediente.consumo.mesas_limite} (
-                    {calcPorcentaje(
-                      expediente.consumo.mesas_actuales,
-                      expediente.consumo.mesas_limite
-                    )}
-                    %)
-                  </span>
-                </div>
-                <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-                  <div
-                    className="bg-aurea-navy h-2.5 rounded-full transition-all"
-                    style={{
-                      width: `${calcPorcentaje(
-                        expediente.consumo.mesas_actuales,
-                        expediente.consumo.mesas_limite
-                      )}%`,
-                    }}
-                  />
-                </div>
-              </div>
-
-              {/* Personal */}
-              <div className="p-3.5 bg-white rounded-xl border border-aurea-copper/20 space-y-2">
-                <div className="flex justify-between text-xs font-semibold">
-                  <span className="text-aurea-navy/70">Cuentas de Personal</span>
-                  <span className="text-aurea-navy">
-                    {expediente.consumo.usuarios_actuales} / {expediente.consumo.usuarios_limite} (
-                    {calcPorcentaje(
-                      expediente.consumo.usuarios_actuales,
-                      expediente.consumo.usuarios_limite
-                    )}
-                    %)
-                  </span>
-                </div>
-                <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-                  <div
-                    className="bg-emerald-600 h-2.5 rounded-full transition-all"
-                    style={{
-                      width: `${calcPorcentaje(
-                        expediente.consumo.usuarios_actuales,
-                        expediente.consumo.usuarios_limite
-                      )}%`,
-                    }}
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Footer con Acciones */}
-        <div className="p-4 sm:p-5 bg-slate-50 border-t border-aurea-copper/20 flex flex-wrap items-center justify-between gap-3 shrink-0">
-          <div>
+    <Modal
+      abierto
+      onCerrar={onClose}
+      cerrable={!cargandoAccion}
+      tamano="xl"
+      cabeceraMarina
+      etiqueta="Expediente"
+      titulo={expediente.razon_social}
+      descripcion={`${expediente.codigo_display} · Cliente desde ${fecha(expediente.fecha_registro)} · ${
+        altaManual ? 'Alta manual B2B' : 'Alta por autoservicio'
+      }`}
+      emblema={
+        <span
+          aria-hidden="true"
+          className="w-12 h-12 rounded-2xl bg-white/10 ring-1 ring-aurea-copper/50 text-aurea-champagne flex items-center justify-center font-serif text-2xl shrink-0"
+        >
+          {expediente.razon_social.charAt(0)}
+        </span>
+      }
+      barra={expediente.estado_suscripcion === 'activa' ? undefined : <AvisoSuscripcion expediente={expediente} />}
+      pie={
+        esSuspendida ? undefined : (
+          <>
             {!esSuspendida && (
-              <button
+              <Button
+                variant="outline"
+                className="sm:mr-auto border-estado-error-200 text-estado-error-700 hover:bg-estado-error-50 hover:border-estado-error-400"
                 disabled={cargandoAccion}
                 onClick={() => onSuspenderPreventivo(expediente.empresa_id)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                leftIcon={<ShieldAlert className="w-4 h-4" aria-hidden="true" />}
               >
-                <ShieldAlert className="w-4 h-4 text-rose-600" />
-                <span>Suspender Preventivamente</span>
-              </button>
+                Suspender preventivamente
+              </Button>
             )}
-          </div>
-
-          <div className="flex items-center gap-2.5">
             {esGracia && (
-              <button
-                disabled={cargandoAccion}
+              <Button
+                loading={cargandoAccion}
                 onClick={() => onReenviarNotificacion(expediente.empresa_id)}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-amber-600 text-white hover:bg-amber-700 shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                className="hover:bg-tinta-700"
+                leftIcon={<Mail className="w-4 h-4 text-aurea-copper" aria-hidden="true" />}
               >
-                <Mail className="w-4 h-4" />
-                <span>Reenviar Notificación de Cobro</span>
-              </button>
+                Reenviar aviso de cobro
+              </Button>
             )}
-
-            <button
-              onClick={onClose}
-              className="px-4 py-2 rounded-xl text-xs font-semibold bg-aurea-navy text-white hover:bg-opacity-90 shadow-sm"
-            >
-              Cerrar Expediente
-            </button>
-          </div>
+          </>
+        )
+      }
+    >
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <Dato
+            icono={Package}
+            etiqueta="Plan"
+            valor={plan.nombre}
+            detalle={`S/ ${plan.precio_mensual.toFixed(2)} al mes${plan.ciclo === 'anual' ? ' · ciclo anual' : ''}`}
+          />
+          <Dato
+            icono={CalendarDays}
+            etiqueta="Próximo cobro"
+            valor={fecha(expediente.fecha_proximo_cobro)}
+            detalle={<span className={notaCobro?.clase}>{notaCobro?.texto}</span>}
+          />
+          <Dato
+            icono={CreditCard}
+            etiqueta="Medio de pago"
+            valor={expediente.metodo_pago_detalle}
+            detalle={altaManual ? 'Cobro registrado a mano' : 'Pasarela Stripe'}
+          />
         </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <section className="rounded-xl border border-aurea-champagne/70 p-4">
+            <TituloSeccion
+              icono={Building2}
+              extra={
+                <EstadoBadge tono={titular.activo ? 'ok' : 'neutro'} icono={titular.activo ? UserCheck : UserX}>
+                  {titular.activo ? 'Titular activo' : 'Titular inactivo'}
+                </EstadoBadge>
+              }
+            >
+              Empresa y propietario
+            </TituloSeccion>
+            <dl className="space-y-3">
+              <Linea icono={FileText} etiqueta={expediente.tipo_contribuyente_label}>
+                <span className="font-mono">{expediente.ruc}</span>
+              </Linea>
+              <Linea icono={MapPin} etiqueta="Sede principal">
+                {expediente.direccion_sede_principal}
+              </Linea>
+              <Linea icono={User} etiqueta="Propietario">
+                {titular.nombre}
+              </Linea>
+              <Linea icono={Mail} etiqueta="Correo">
+                {titular.correo}
+              </Linea>
+              <Linea icono={Phone} etiqueta="Teléfono">
+                {expediente.telefono_contacto}
+              </Linea>
+            </dl>
+          </section>
+
+          <section className="rounded-xl border border-aurea-champagne/70 p-4">
+            <TituloSeccion icono={Gauge}>Uso del plan {plan.nombre}</TituloSeccion>
+            <div className="space-y-4">
+              <Uso icono={Store} etiqueta="Sedes" actual={consumo.locales_actuales} limite={consumo.locales_limite} />
+              <Uso icono={LayoutGrid} etiqueta="Mesas" actual={consumo.mesas_actuales} limite={consumo.mesas_limite} />
+              <Uso icono={Users} etiqueta="Cuentas de personal" actual={consumo.usuarios_actuales} limite={consumo.usuarios_limite} />
+            </div>
+          </section>
+        </div>
+
+        <HistorialPagos pagos={expediente.historial_pagos} />
       </div>
-    </div>
+    </Modal>
   );
 };
