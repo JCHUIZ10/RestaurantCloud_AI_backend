@@ -14,6 +14,8 @@ export interface OpcionPestana<V extends string> {
   icono?: LucideIcon;
   /** Para qué sirve la vista (solo variante 'tarjetas') */
   detalle?: string;
+  /** Tiñe de rojo la opción que trata de cierres o bloqueos (solo variante 'tarjetas') */
+  tono?: 'error';
 }
 
 interface PestanasProps<V extends string> {
@@ -43,8 +45,9 @@ export function Pestanas<V extends string>({
   if (variante === 'tarjetas') {
     return (
       <div role="group" aria-label={etiqueta} className={cn('grid gap-3 sm:grid-cols-2 max-w-2xl', className)}>
-        {opciones.map(({ valor: opcion, etiqueta: titulo, detalle, icono: Icono }) => {
+        {opciones.map(({ valor: opcion, etiqueta: titulo, detalle, icono: Icono, tono }) => {
           const activa = opcion === valor;
+          const rojo = tono === 'error';
           return (
             <button
               key={opcion}
@@ -54,15 +57,28 @@ export function Pestanas<V extends string>({
               className={cn(
                 'flex items-center gap-3 p-3 rounded-xl border text-left transition-all duration-200',
                 activa
-                  ? 'bg-aurea-navy border-aurea-navy shadow-lg shadow-aurea-navy/25'
-                  : 'bg-white border-aurea-champagne/70 hover:border-aurea-copper hover:bg-cobre-50 hover:shadow-md motion-safe:hover:-translate-y-0.5'
+                  ? rojo
+                    ? 'bg-red-800 border-red-800 shadow-lg shadow-red-900/25'
+                    : 'bg-aurea-navy border-aurea-navy shadow-lg shadow-aurea-navy/25'
+                  : cn(
+                      'hover:shadow-md motion-safe:hover:-translate-y-0.5',
+                      rojo
+                        ? 'bg-red-50 border-red-200 hover:border-red-400 hover:bg-red-100'
+                        : 'bg-white border-aurea-champagne/70 hover:border-aurea-copper hover:bg-cobre-50'
+                    )
               )}
             >
               {Icono && (
                 <span
                   className={cn(
                     'w-10 h-10 rounded-full flex items-center justify-center shrink-0',
-                    activa ? 'bg-aurea-copper text-aurea-navy' : 'bg-cobre-100 text-cobre-600'
+                    activa
+                      ? rojo
+                        ? 'bg-red-100 text-red-800'
+                        : 'bg-aurea-copper text-aurea-navy'
+                      : rojo
+                        ? 'bg-red-100 text-red-700'
+                        : 'bg-cobre-100 text-cobre-600'
                   )}
                   aria-hidden="true"
                 >
@@ -70,7 +86,7 @@ export function Pestanas<V extends string>({
                 </span>
               )}
               <span className="flex-1 min-w-0">
-                <span className={cn('block text-sm font-bold', activa ? 'text-aurea-champagne' : 'text-aurea-navy')}>
+                <span className={cn('block text-sm font-bold', activa ? (rojo ? 'text-white' : 'text-aurea-champagne') : rojo ? 'text-red-800' : 'text-aurea-navy')}>
                   {titulo}
                 </span>
                 {detalle && (
@@ -79,7 +95,7 @@ export function Pestanas<V extends string>({
                   </span>
                 )}
               </span>
-              {activa && <CheckCircle2 className="w-5 h-5 shrink-0 text-aurea-copper" aria-hidden="true" />}
+              {activa && <CheckCircle2 className={cn('w-5 h-5 shrink-0', rojo ? 'text-red-100' : 'text-aurea-copper')} aria-hidden="true" />}
             </button>
           );
         })}
