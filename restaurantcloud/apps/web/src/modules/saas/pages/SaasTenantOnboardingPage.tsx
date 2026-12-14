@@ -66,6 +66,7 @@ const crearFormularioInicial = (): AltaManualTenantRequestDTO => {
     fecha_operacion: hoy,
     // Vacía a propósito: la nota la redacta quien verificó el abono, no se presupone
     nota_administrativa: '',
+    tipo_alta: 'pagada',
   };
 };
 
@@ -222,7 +223,7 @@ export const SaasTenantOnboardingPage: React.FC = () => {
       <PageHeader
         titulo="Alta manual de empresa"
         icono={Building2}
-        descripcion="Registra una empresa que ya pagó y entrega su enlace de activación"
+        descripcion="Registra una empresa con pago verificado o en prueba gratuita y entrega su enlace"
         acciones={
           <Button variant="outline" leftIcon={<ArrowLeft className="w-4 h-4" aria-hidden="true" />} onClick={handleVolverBandeja}>
             Volver a la bandeja
@@ -323,6 +324,11 @@ export const SaasTenantOnboardingPage: React.FC = () => {
 
             {pasoActual === 4 && (
               <Paso4PagoBancario
+                tipoAlta={formData.tipo_alta ?? 'pagada'}
+                razonSocial={formData.razon_social}
+                nombrePlan={nombrePlanSeleccionado}
+                fechaFinPeriodo={formData.fecha_fin_periodo}
+                onIrAPlan={() => avanzarPaso(3)}
                 montoCobrado={formData.monto_cobrado_pen}
                 montoSugerido={montoSugerido}
                 origenPago={formData.origen_pago}
@@ -332,6 +338,7 @@ export const SaasTenantOnboardingPage: React.FC = () => {
                 propietarioNombre={formData.propietario_nombre}
                 cargando={cargando}
                 onChange={({
+                  tipoAlta,
                   montoCobrado,
                   origenPago,
                   numeroOperacion,
@@ -339,6 +346,7 @@ export const SaasTenantOnboardingPage: React.FC = () => {
                   notaAdministrativa,
                 }) => {
                   actualizarCampos({
+                    ...(tipoAlta !== undefined && { tipo_alta: tipoAlta }),
                     ...(montoCobrado !== undefined && { monto_cobrado_pen: montoCobrado }),
                     ...(origenPago !== undefined && { origen_pago: origenPago as OrigenPagoSaaS }),
                     ...(numeroOperacion !== undefined && { numero_operacion: numeroOperacion }),

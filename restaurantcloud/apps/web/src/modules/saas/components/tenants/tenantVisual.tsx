@@ -1,8 +1,9 @@
 import React from 'react';
-import { Archive, Ban, CheckCircle2, Clock } from 'lucide-react';
+import { Archive, Ban, CheckCircle2, Clock, Gift } from 'lucide-react';
 import { EstadoBadge } from '@/components/ui';
 import { cn } from '@/shared/utils';
 import type { TenantItemDTO } from '@/types/saasTenants';
+import { diasHasta, textoDias } from '../prueba';
 
 /** Piezas visuales que comparten la tabla y las tarjetas de tenants. */
 
@@ -33,10 +34,24 @@ export const PlanChip: React.FC<{ nombre: string }> = ({ nombre }) => {
   );
 };
 
+/** Con esta antelación la prueba pasa a ámbar para que el equipo la siga. */
+const DIAS_AVISO_PRUEBA = 7;
+
+export const InsigniaPrueba: React.FC<{ fin: string }> = ({ fin }) => {
+  const dias = diasHasta(fin);
+  const porVencer = dias <= DIAS_AVISO_PRUEBA;
+  return (
+    <EstadoBadge tono={porVencer ? 'alerta' : 'info'} icono={porVencer ? Clock : Gift}>
+      {dias > 0 ? `Prueba · quedan ${textoDias(dias)}` : 'Prueba · termina hoy'}
+    </EstadoBadge>
+  );
+};
+
 /** Estado de la suscripción; en gracia añade el avance de los 5 días de plazo. */
 export const EstadoSuscripcion: React.FC<{ tenant: TenantItemDTO }> = ({ tenant }) => {
   switch (tenant.estado_suscripcion) {
     case 'activa':
+      if (tenant.es_prueba) return <InsigniaPrueba fin={tenant.fecha_proximo_cobro} />;
       return (
         <EstadoBadge tono="ok" icono={CheckCircle2}>
           Activa

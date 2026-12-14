@@ -6,7 +6,7 @@ const PASOS: PasoOnboarding[] = [
   { titulo: 'Empresa', icono: Building2 },
   { titulo: 'Propietario', icono: User },
   { titulo: 'Plan', icono: CreditCard },
-  { titulo: 'Pago', icono: ShieldCheck },
+  { titulo: 'Acceso', icono: ShieldCheck },
 ];
 
 interface OnboardingStepperProps {

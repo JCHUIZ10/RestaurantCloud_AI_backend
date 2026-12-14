@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Building2, User, CreditCard, ShieldCheck, Check, ChevronDown, FileText, Lock, type LucideIcon } from 'lucide-react';
+import { Building2, User, CreditCard, ShieldCheck, Check, ChevronDown, FileText, Gift, Lock, type LucideIcon } from 'lucide-react';
 import { cn } from '@/shared/utils';
 import type { AltaManualTenantRequestDTO } from '@/types/saasTenants';
-import { validarPaso1, validarPaso2, validarPaso3, validarPaso4 } from './validacionPasos';
+import { esFinDePruebaValido, validarPaso1, validarPaso2, validarPaso3, validarPaso4 } from './validacionPasos';
+import { diasHasta, textoDias } from '../prueba';
 
 interface ResumenExpedienteStickyProps {
   pasoActual: number;
@@ -29,7 +30,9 @@ export const ResumenExpedienteSticky: React.FC<ResumenExpedienteStickyProps> = (
   nombrePlan,
 }) => {
   const [abierto, setAbierto] = useState(false);
-  const monto = `S/ ${Number(formData.monto_cobrado_pen || 0).toLocaleString('es-PE', { minimumFractionDigits: 2 })}`;
+  const esPrueba = formData.tipo_alta === 'prueba';
+  const total = esPrueba ? 0 : Number(formData.monto_cobrado_pen || 0);
+  const monto = `S/ ${total.toLocaleString('es-PE', { minimumFractionDigits: 2 })}`;
 
   const bloques: { icono: LucideIcon; titulo: string; valido: boolean; dato: string; detalle: string }[] = [
     {
@@ -53,15 +56,25 @@ export const ResumenExpedienteSticky: React.FC<ResumenExpedienteStickyProps> = (
       dato: `${nombrePlan ?? 'Plan sin confirmar'} · ${formData.ciclo_facturacion}`,
       detalle: `${fecha(formData.fecha_inicio)} al ${fecha(formData.fecha_fin_periodo)}`,
     },
-    {
-      icono: ShieldCheck,
-      titulo: 'Pago',
-      valido: validarPaso4(formData),
-      dato: formData.numero_operacion,
-      detalle: formData.numero_operacion
-        ? `${MEDIOS[formData.origen_pago] ?? formData.origen_pago} · ${fecha(formData.fecha_operacion)}`
-        : '',
-    },
+    esPrueba
+      ? {
+          icono: Gift,
+          titulo: 'Prueba',
+          valido: validarPaso4(formData),
+          dato: 'Sin pago',
+          detalle: esFinDePruebaValido(formData.fecha_fin_periodo)
+            ? `Hasta el ${fecha(formData.fecha_fin_periodo)} inclusive`
+            : 'La fecha de fin debe ser posterior a hoy',
+        }
+      : {
+          icono: ShieldCheck,
+          titulo: 'Pago',
+          valido: validarPaso4(formData),
+          dato: formData.numero_operacion,
+          detalle: formData.numero_operacion
+            ? `${MEDIOS[formData.origen_pago] ?? formData.origen_pago} · ${fecha(formData.fecha_operacion)}`
+            : '',
+        },
   ];
 
   return (
@@ -85,6 +98,9 @@ export const ResumenExpedienteSticky: React.FC<ResumenExpedienteStickyProps> = (
           <p className="text-xs font-semibold uppercase tracking-wide text-aurea-copper">Resumen del alta</p>
           <p className="mt-1 text-xs text-aurea-ivory/75">Total a registrar</p>
           <p className="font-serif text-3xl tabular-nums">{monto}</p>
+          {esPrueba && esFinDePruebaValido(formData.fecha_fin_periodo) && (
+            <p className="text-xs text-aurea-ivory/75">Prueba gratuita · {textoDias(diasHasta(formData.fecha_fin_periodo))}</p>
+          )}
         </div>
 
         <ul className="divide-y divide-aurea-champagne/50">

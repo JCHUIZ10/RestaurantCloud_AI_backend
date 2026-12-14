@@ -33,6 +33,12 @@
         {{ $mensajeIntro }}
     </p>
 
+    @if($notaAcceso)
+        <p style="margin: 0 0 24px 0; padding: 12px 16px; background-color: #FFF9F0; border: 1px solid #F4D7B0; border-radius: 8px; font-size: 15px; font-weight: 700; color: #0B2340;">
+            {{ $notaAcceso }}
+        </p>
+    @endif
+
     {{-- Resumen visual en 3 pasos --}}
     <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #F5F6F8; border-radius: 10px; border: 1px solid #E7EAEF; margin-bottom: 26px;">
         <tr>

@@ -30,6 +30,9 @@ export type OrigenPagoSaaS =
   | 'yape_empresa'
   | 'efectivo';
 
+/** Cómo entra una empresa dada de alta a mano: con un pago ya verificado o probando gratis. */
+export type TipoAltaSaaS = 'pagada' | 'prueba';
+
 export type EstadoPagoSaaS = 'exitoso' | 'fallido' | 'reembolsado';
 
 export interface ParametrosFiltroTenants {
@@ -74,7 +77,8 @@ export interface TenantItemDTO {
   dia_gracia_actual?: number; // Derivado: 6 - dias_gracia_restantes (Día 1 a 5)
   fecha_proximo_cobro: string; // suscripcion.fecha_fin_periodo (ISO 8601)
   fecha_corte_gracia?: string | null; // suscripcion.fecha_corte_gracia
-  origen_pago_tipo: OrigenPagoSaaS; // pago.origen_pago
+  es_prueba?: boolean; // suscripcion.es_prueba
+  origen_pago_tipo: OrigenPagoSaaS | null; // pago.origen_pago (null en una prueba sin pagos)
   metodo_pago_detalle: string; // "Visa •••• 4242" o "BCP Cta. Cte."
   origen_alta: OrigenAltaEmpresa; // empresa.origen_alta
   fecha_registro: string; // empresa.fecha_registro
@@ -140,6 +144,7 @@ export interface TenantDetailResponseDTO {
   fecha_corte_gracia?: string | null;
   stripe_customer_id?: string | null;
   metodo_pago_detalle: string;
+  es_prueba?: boolean;
   origen_alta: OrigenAltaEmpresa;
   historial_pagos: PagoHistorialItemDTO[];
   consumo: ConsumoRecursosTenantDTO;
@@ -178,6 +183,8 @@ export interface AltaManualTenantRequestDTO {
   numero_operacion: string;
   fecha_operacion: string;
   nota_administrativa: string;
+  /** Sin valor equivale a 'pagada'. En 'prueba' la API ignora los datos de pago. */
+  tipo_alta?: TipoAltaSaaS;
 }
 
 /**
@@ -187,8 +194,9 @@ export interface AltaManualTenantResponseDTO {
   empresa_id: string;
   codigo_display: string;
   usuario_id: string;
-  pago_id: string;
+  pago_id: string | null; // null en una prueba gratuita
   mensaje: string;
+  correo_enviado?: boolean;
   invitacion_token?: string;
   invitacion_url?: string;
 }

@@ -9,6 +9,10 @@ Hola, {{ $nombreDestinatario }}
 @endif
 
 {{ $mensajeIntro }}
+@if($notaAcceso)
+
+{{ $notaAcceso }}
+@endif
 
 Activa tu cuenta ingresando al siguiente enlace (disponible hasta el {{ $fechaLimite }}, hora de Lima · {{ $horasExpiracion }} {{ $horasExpiracion === 1 ? 'hora' : 'horas' }}):
 {{ $urlActivacion }}

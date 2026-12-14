@@ -65,6 +65,7 @@ class SuscripcionPropietarioService
                 ] : null,
             ],
             'suscripcion_estado' => $estado,
+            'es_prueba' => (bool) ($suscripcion->es_prueba ?? false),
             'metodo_pago' => $this->metodoPago($empresa, $estado),
             'uso_recursos' => $this->usoRecursos($empresaId, $plan),
             'estado_cobro' => $this->estadoCobro($suscripcion, $plan, $estado),

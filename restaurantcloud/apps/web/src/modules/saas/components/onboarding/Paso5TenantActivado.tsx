@@ -10,10 +10,16 @@ import {
   ExternalLink,
   Clock,
   AlertTriangle,
+  MailCheck,
+  MailX,
+  RefreshCw,
 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import type { AltaManualTenantResponseDTO, AltaManualTenantRequestDTO } from '@/types/saasTenants';
-import { generarEnlaceWhatsApp } from '@/shared/utils';
+import { cn, generarEnlaceWhatsApp } from '@/shared/utils';
+import { saasTenantsService } from '@/services/serviceAdapter';
+import { mensajeDeErrorApi } from '@/shared/utils/errorApi';
+import { fechaCorta } from '../prueba';
 
 interface Paso5TenantActivadoProps {
   resultado: AltaManualTenantResponseDTO;
@@ -35,8 +41,32 @@ export const Paso5TenantActivado: React.FC<Paso5TenantActivadoProps> = ({
   const [errorCopia, setErrorCopia] = useState(false);
   const nombrePlanTexto = nombrePlan ?? `Plan #${formData.plan_id}`;
 
+  const esPrueba = formData.tipo_alta === 'prueba';
+
   // Solo el enlace emitido por el backend es válido: nunca se construye uno en el cliente
-  const urlActivacion = resultado.invitacion_url?.trim() || null;
+  const [urlActivacion, setUrlActivacion] = useState(resultado.invitacion_url?.trim() || null);
+  const [correoEnviado, setCorreoEnviado] = useState(resultado.correo_enviado);
+  const [reenviando, setReenviando] = useState(false);
+  const [errorReenvio, setErrorReenvio] = useState<string | null>(null);
+
+  // El reenvío genera un enlace nuevo: a partir de entonces se comparte ese
+  const handleReenviar = async () => {
+    setReenviando(true);
+    setErrorReenvio(null);
+    try {
+      const res = await saasTenantsService.reenviarNotificacionCobro(resultado.empresa_id);
+      if (res.exito) {
+        setCorreoEnviado(res.datos.correo_enviado);
+        if (res.datos.invitacion_url) setUrlActivacion(res.datos.invitacion_url);
+      } else {
+        setErrorReenvio(res.errores?.[0]?.mensaje ?? 'No se pudo reenviar el correo.');
+      }
+    } catch (err) {
+      setErrorReenvio(mensajeDeErrorApi(err, 'No se pudo reenviar el correo. Revisa tu conexión.'));
+    } finally {
+      setReenviando(false);
+    }
+  };
 
   const handleCopiar = async () => {
     if (!urlActivacion) return;
@@ -84,7 +114,7 @@ DATOS DEL PROPIETARIO TITULAR
 Nombre:           ${formData.propietario_nombre}
 Correo:           ${formData.propietario_email}
 Teléfono:         ${formData.propietario_telefono}
-Activación:       Enlace entregado por el administrador (no se envió correo; vigencia 72 horas)
+Activación:       ${correoEnviado ? `Enlace enviado por correo a ${formData.propietario_email}` : 'Enlace entregado por el administrador'} (vigencia 72 horas)
 
 --------------------------------------------------------------------------------
 ACCESO Y ACTIVACIÓN DIGITAL DE CUENTA
@@ -96,10 +126,18 @@ Protocolo:          Sin contraseñas provisionales. El titular fija su propia cl
 --------------------------------------------------------------------------------
 CONTRATO SAAS Y CONDICIONES
 --------------------------------------------------------------------------------
-Plan Contratado:  ${nombrePlanTexto} (${formData.ciclo_facturacion.toUpperCase()})
-Vigencia:         ${formData.fecha_inicio} hasta ${formData.fecha_fin_periodo}
+${esPrueba ? 'Plan en prueba:   ' : 'Plan Contratado:  '}${nombrePlanTexto} (${formData.ciclo_facturacion.toUpperCase()})
+Vigencia:         ${esPrueba ? `Prueba gratuita hasta el ${fechaCorta(formData.fecha_fin_periodo)} inclusive` : `${formData.fecha_inicio} hasta ${formData.fecha_fin_periodo}`}
 
+${
+  esPrueba
+    ? `--------------------------------------------------------------------------------
+PRUEBA GRATUITA
 --------------------------------------------------------------------------------
+Importe:          Sin pago
+Motivo:           ${formData.nota_administrativa}
+`
+    : `--------------------------------------------------------------------------------
 DETALLE DEL PAGO VERIFICADO
 --------------------------------------------------------------------------------
 ID Pago:          ${resultado.pago_id}
@@ -109,7 +147,8 @@ N° Operación:     ${formData.numero_operacion}
 Fecha Abono:      ${formData.fecha_operacion}
 Estado Contable:  EXITOSO (Conforme por tesorería)
 Observaciones:    ${formData.nota_administrativa}
-
+`
+}
 ================================================================================
 ÁUREA — Plataforma SaaS Multitenant Gastronómica
 ================================================================================
@@ -127,10 +166,16 @@ Observaciones:    ${formData.nota_administrativa}
     { etiqueta: 'Código', valor: resultado.codigo_display },
     { etiqueta: 'RUC', valor: formData.ruc },
     { etiqueta: 'Plan', valor: `${nombrePlanTexto} · ${formData.ciclo_facturacion}` },
-    { etiqueta: 'Monto', valor: `S/ ${formData.monto_cobrado_pen.toLocaleString('es-PE', { minimumFractionDigits: 2 })}` },
-    { etiqueta: 'Operación', valor: formData.numero_operacion },
-    // AAAA-MM-DD se reordena sin pasar por Date, que restaría un día en Perú
-    { etiqueta: 'Vigencia', valor: `hasta ${formData.fecha_fin_periodo.split('-').reverse().join('/')}` },
+    ...(esPrueba
+      ? [
+          { etiqueta: 'Acceso', valor: 'Prueba gratuita' },
+          { etiqueta: 'Gratis hasta', valor: fechaCorta(formData.fecha_fin_periodo) },
+        ]
+      : [
+          { etiqueta: 'Monto', valor: `S/ ${formData.monto_cobrado_pen.toLocaleString('es-PE', { minimumFractionDigits: 2 })}` },
+          { etiqueta: 'Operación', valor: formData.numero_operacion },
+          { etiqueta: 'Vigencia', valor: `hasta ${fechaCorta(formData.fecha_fin_periodo)}` },
+        ]),
   ];
 
   return (
@@ -140,17 +185,48 @@ Observaciones:    ${formData.nota_administrativa}
           <Check className="w-7 h-7" />
         </span>
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wide text-aurea-copper">Empresa activada · pago registrado</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-aurea-copper">Empresa activada · {esPrueba ? 'prueba gratuita' : 'pago registrado'}</p>
           <h2 className="font-serif text-xl sm:text-2xl break-words">{formData.razon_social}</h2>
         </div>
       </div>
 
       <div className="space-y-5 p-4 sm:p-6">
+        {correoEnviado !== undefined && (
+          <div
+            role="status"
+            className={cn(
+              'flex flex-wrap items-center gap-3 rounded-xl border-l-4 px-4 py-3 text-sm',
+              correoEnviado ? 'border-l-estado-ok-500 bg-estado-ok-50 text-aurea-navy' : 'border-l-estado-alerta-500 bg-estado-alerta-50 text-estado-alerta-800'
+            )}
+          >
+            {correoEnviado ? (
+              <MailCheck className="w-5 h-5 shrink-0 text-estado-ok-800" aria-hidden="true" />
+            ) : (
+              <MailX className="w-5 h-5 shrink-0" aria-hidden="true" />
+            )}
+            <p className="flex-1 basis-52 min-w-0 break-words">
+              <strong className="block">{correoEnviado ? 'Correo enviado' : 'No se pudo enviar el correo'}</strong>
+              {correoEnviado
+                ? `a ${formData.propietario_email}`
+                : 'La empresa sí quedó registrada. Reintenta o comparte el enlace.'}
+              {errorReenvio && <span className="mt-1 block font-semibold text-estado-error-700">{errorReenvio}</span>}
+            </p>
+            <Button
+              variant="outline"
+              loading={reenviando}
+              leftIcon={<RefreshCw className="w-4 h-4 text-cobre-500" aria-hidden="true" />}
+              onClick={handleReenviar}
+            >
+              {correoEnviado ? 'Reenviar' : 'Reintentar'}
+            </Button>
+          </div>
+        )}
+
         <div className="rounded-2xl border-2 border-aurea-copper bg-champan-100/50 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="flex items-center gap-2 font-serif text-lg text-aurea-navy">
               <Link2 className="w-5 h-5 text-cobre-500" aria-hidden="true" />
-              Falta entregar el enlace
+              Enlace de activación
             </h3>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-estado-alerta-100 px-2.5 py-0.5 text-xs font-semibold text-estado-alerta-800">
               <Clock className="w-3.5 h-3.5" aria-hidden="true" />
@@ -158,8 +234,7 @@ Observaciones:    ${formData.nota_administrativa}
             </span>
           </div>
           <p className="mt-1 text-sm text-aurea-navy/70 break-words">
-            No se envía correo automático. Compártelo con {formData.propietario_nombre} ({formData.propietario_email}) para
-            que cree su contraseña.
+            Compártelo con {formData.propietario_nombre} para que cree su contraseña.
           </p>
 
           {!urlActivacion && (

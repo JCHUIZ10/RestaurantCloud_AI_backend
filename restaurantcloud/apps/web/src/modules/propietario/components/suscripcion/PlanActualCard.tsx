@@ -17,6 +17,7 @@ interface PlanActualCardProps {
   cancelandoCambio: boolean;
   onCancelarCambio: () => void;
   onElegirConservar: () => void;
+  esPrueba?: boolean;
 }
 
 export const PlanActualCard: React.FC<PlanActualCardProps> = ({
@@ -25,6 +26,7 @@ export const PlanActualCard: React.FC<PlanActualCardProps> = ({
   cancelandoCambio,
   onCancelarCambio,
   onElegirConservar,
+  esPrueba = false,
 }) => {
   const esAnual = plan.periodicidad === 'anual';
 
@@ -86,7 +88,7 @@ export const PlanActualCard: React.FC<PlanActualCardProps> = ({
             <div className="flex items-center gap-2 text-xs font-medium text-slate-600 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200">
               <Calendar className="w-4 h-4 text-aurea-copper shrink-0" />
               <span>
-                Próximo cobro:{' '}
+                {esPrueba ? 'Fin de la prueba:' : 'Próximo cobro:'}{' '}
                 <strong className="text-aurea-navy font-semibold">{fechaProximoCobro}</strong>
               </span>
             </div>

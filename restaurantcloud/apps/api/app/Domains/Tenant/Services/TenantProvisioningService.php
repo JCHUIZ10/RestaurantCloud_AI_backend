@@ -256,6 +256,7 @@ class TenantProvisioningService
      * Aprovisiona atómicamente una nueva empresa por Alta Manual B2B (CU-SAAS-01).
      * Alcance: Empresa, Local (Sede Principal), Suscripción, Usuario Propietario (pendiente_activacion),
      * Registro de Pago y Capability Token de 72 horas en Redis.
+     * Con `tipo_alta = prueba` la suscripción queda marcada como prueba y no se registra ningún pago.
      */
     public function provisionarAltaManual(array $datos): array
     {
@@ -273,11 +274,15 @@ class TenantProvisioningService
         // Móvil peruano de 9 dígitos que inicia con 9 (mismo estándar que el wizard); se guarda como "+51 9XX XXX XXX"
         $telefono = $this->localProvisioning->normalizarTelefonoPeru($datos['propietario_telefono'] ?? null);
 
+        $esPrueba = ($datos['tipo_alta'] ?? 'pagada') === 'prueba';
+
         // 2. Transacción ACID para asegurar integridad referencial completa
         $expiraEn = null;
+        $finPrueba = null;
+        $planNombre = '';
 
         // Como sistema ante RLS: el RUC y el correo se validan entre todas las empresas.
-        $resultado = ContextoBd::comoSistema(function () use ($datos, $ruc, $correo, $telefono, &$expiraEn) {
+        $resultado = ContextoBd::comoSistema(function () use ($datos, $ruc, $correo, $telefono, $esPrueba, &$expiraEn, &$finPrueba, &$planNombre) {
             // Unicidad de RUC en empresa
             $existeRuc = DB::table('empresa')->where('ruc', $ruc)->exists();
             if ($existeRuc) {
@@ -296,21 +301,24 @@ class TenantProvisioningService
             if (! $plan) {
                 throw new \OutOfBoundsException("El plan seleccionado (ID {$planId}) no existe o está inactivo.");
             }
+            $planNombre = $plan->nombre;
 
-            // Validar monto y respaldo económico
-            $montoCobrado = (float) ($datos['monto_cobrado_pen'] ?? 0);
-            if ($montoCobrado <= 0) {
-                throw new \InvalidArgumentException('No se admiten altas manuales sin respaldo económico. El monto debe ser mayor a 0.');
+            if (! $esPrueba) {
+                // Validar monto y respaldo económico
+                $montoCobrado = (float) ($datos['monto_cobrado_pen'] ?? 0);
+                if ($montoCobrado <= 0) {
+                    throw new \InvalidArgumentException('No se admiten altas manuales sin respaldo económico. El monto debe ser mayor a 0.');
+                }
+
+                $numeroOperacion = trim((string) ($datos['numero_operacion'] ?? ''));
+                if (empty($numeroOperacion)) {
+                    throw new \InvalidArgumentException('El número de operación bancaria es obligatorio para asentar el pago.');
+                }
+
+                // Un mismo voucher no puede respaldar dos pagos exitosos del mismo medio
+                $origenPago = $datos['origen_pago'] ?? 'transferencia_bancaria';
+                $this->asegurarVoucherNoUsado($origenPago, $numeroOperacion);
             }
-
-            $numeroOperacion = trim((string) ($datos['numero_operacion'] ?? ''));
-            if (empty($numeroOperacion)) {
-                throw new \InvalidArgumentException('El número de operación bancaria es obligatorio para asentar el pago.');
-            }
-
-            // Un mismo voucher no puede respaldar dos pagos exitosos del mismo medio
-            $origenPago = $datos['origen_pago'] ?? 'transferencia_bancaria';
-            $this->asegurarVoucherNoUsado($origenPago, $numeroOperacion);
 
             // A. Crear Empresa
             $empresaId = Identificador::ordenado();
@@ -343,6 +351,11 @@ class TenantProvisioningService
                 ? Carbon::parse($datos['fecha_fin_periodo'])
                 : ($ciclo === 'anual' ? (clone $fechaInicio)->addYear() : (clone $fechaInicio)->addMonth());
 
+            // La prueba se ofrece «hasta el día X»: ese día cuenta completo
+            if ($esPrueba) {
+                $fechaFin = $fechaFin->copy()->endOfDay();
+            }
+
             DB::table('suscripcion')->insert([
                 'id' => $suscripcionId,
                 'empresa_id' => $empresaId,
@@ -352,9 +365,11 @@ class TenantProvisioningService
                 'estado' => 'activa',
                 'dias_gracia_restantes' => 5,
                 'ciclo_facturacion' => $ciclo,
+                'es_prueba' => $esPrueba,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
+            $finPrueba = $esPrueba ? $fechaFin : null;
 
             DB::table('empresa')->where('id', $empresaId)->update([
                 'ultima_suscripcion_id' => $suscripcionId,
@@ -380,23 +395,27 @@ class TenantProvisioningService
                 'updated_at' => now(),
             ]);
 
-            // E. Registrar Pago Inicial Verificado (PostgreSQL 16)
-            $pagoId = Identificador::ordenado();
-            $fechaOperacion = ! empty($datos['fecha_operacion']) ? Carbon::parse($datos['fecha_operacion']) : now();
+            $pagoId = null;
 
-            DB::table('pago')->insert([
-                'id' => $pagoId,
-                'empresa_id' => $empresaId,
-                'suscripcion_id' => $suscripcionId,
-                'plan_id' => $planId,
-                'monto' => $montoCobrado,
-                'fecha' => $fechaOperacion,
-                'estado' => 'exitoso',
-                'origen_pago' => $origenPago,
-                'numero_operacion' => $numeroOperacion,
-                'nota' => $datos['nota_administrativa'] ?? 'Alta manual corporativa B2B (sin nota de respaldo)',
-                'created_at' => now(),
-            ]);
+            if (! $esPrueba) {
+                // E. Registrar Pago Inicial Verificado (PostgreSQL 16)
+                $pagoId = Identificador::ordenado();
+                $fechaOperacion = ! empty($datos['fecha_operacion']) ? Carbon::parse($datos['fecha_operacion']) : now();
+
+                DB::table('pago')->insert([
+                    'id' => $pagoId,
+                    'empresa_id' => $empresaId,
+                    'suscripcion_id' => $suscripcionId,
+                    'plan_id' => $planId,
+                    'monto' => $montoCobrado,
+                    'fecha' => $fechaOperacion,
+                    'estado' => 'exitoso',
+                    'origen_pago' => $origenPago,
+                    'numero_operacion' => $numeroOperacion,
+                    'nota' => $datos['nota_administrativa'] ?? 'Alta manual corporativa B2B (sin nota de respaldo)',
+                    'created_at' => now(),
+                ]);
+            }
 
             // F. Inicializar Espacio en MinIO S3
             $this->tenantStorage->inicializarEspacioTenant($empresaId, [
@@ -442,13 +461,21 @@ class TenantProvisioningService
                 'codigo_display' => $codigoDisplay,
                 'usuario_id' => $usuarioId,
                 'pago_id' => $pagoId,
-                'mensaje' => "Empresa {$datos['razon_social']} registrada con éxito. Pago asentado bajo operación {$numeroOperacion}.",
+                'mensaje' => "Empresa {$datos['razon_social']} registrada con éxito. ".($esPrueba
+                    ? "Prueba gratuita hasta el {$fechaFin->format('d/m/Y')}."
+                    : "Pago asentado bajo operación {$numeroOperacion}."),
                 'invitacion_token' => $token,
                 'invitacion_url' => $urlActivacion,
             ];
         });
 
-        CorreoTransaccional::enviarSeguro(
+        if ($finPrueba) {
+            $otorgante = $datos['otorgado_por'] ?? 'sistema';
+            Log::info("Prueba gratuita concedida a la empresa {$resultado['empresa_id']} hasta {$finPrueba->toDateString()} por el usuario {$otorgante}.");
+        }
+
+        // Si el envío falla el alta sigue en pie: la pantalla ofrece reintentar o compartir el enlace
+        $resultado['correo_enviado'] = CorreoTransaccional::enviarSeguro(
             $correo,
             ActivacionCuentaMail::paraAltaEmpresa(
                 nombreDestinatario: trim($datos['propietario_nombre']),
@@ -456,6 +483,7 @@ class TenantProvisioningService
                 urlActivacion: $resultado['invitacion_url'],
                 horasExpiracion: 72,
                 expiraEn: $expiraEn,
+                notaAcceso: $finPrueba ? ActivacionCuentaMail::notaPrueba($planNombre, $finPrueba) : null,
             ),
             ['flujo' => 'alta_manual_empresa', 'empresa_id' => $resultado['empresa_id'], 'usuario_id' => $resultado['usuario_id']],
         );

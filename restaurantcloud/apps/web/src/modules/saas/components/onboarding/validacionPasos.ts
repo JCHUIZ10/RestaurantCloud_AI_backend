@@ -54,17 +54,31 @@ export function esFechaOperacionValida(fechaOperacion: string): boolean {
   return Boolean(fechaOperacion) && fechaOperacion <= hoyLocalStr();
 }
 
+/** Una prueba necesita terminar después de hoy: ya vencida se suspendería de inmediato. */
+export function esFinDePruebaValido(fechaFinPeriodo: string): boolean {
+  return Boolean(fechaFinPeriodo) && fechaFinPeriodo > hoyLocalStr();
+}
+
 export function validarPaso4(
   datos: Pick<
     AltaManualTenantRequestDTO,
-    'monto_cobrado_pen' | 'numero_operacion' | 'fecha_operacion' | 'nota_administrativa'
+    | 'tipo_alta'
+    | 'fecha_fin_periodo'
+    | 'monto_cobrado_pen'
+    | 'numero_operacion'
+    | 'fecha_operacion'
+    | 'nota_administrativa'
   >
 ): boolean {
+  const notaValida = datos.nota_administrativa.trim().length >= MIN_NOTA_ADMINISTRATIVA;
+  if (datos.tipo_alta === 'prueba') {
+    return notaValida && esFinDePruebaValido(datos.fecha_fin_periodo);
+  }
   return (
     datos.monto_cobrado_pen > 0 &&
     datos.numero_operacion.trim().length >= MIN_NUMERO_OPERACION &&
     esFechaOperacionValida(datos.fecha_operacion) &&
-    datos.nota_administrativa.trim().length >= MIN_NOTA_ADMINISTRATIVA
+    notaValida
   );
 }
 

@@ -68,7 +68,7 @@ export interface SaasTenantsService {
   ): Promise<ApiResponse<{ empresa_id?: string; estado: string }>>;
   reenviarNotificacionCobro(
     empresaId: string
-  ): Promise<ApiResponse<{ mensaje: string; correo: string; invitacion_token?: string; invitacion_url?: string }>>;
+  ): Promise<ApiResponse<{ mensaje: string; correo: string; correo_enviado?: boolean; invitacion_token?: string; invitacion_url?: string }>>;
 }
 
 export const realSaasTenantsService: SaasTenantsService = {
@@ -132,9 +132,9 @@ export const realSaasTenantsService: SaasTenantsService = {
    */
   async reenviarNotificacionCobro(
     empresaId: string
-  ): Promise<ApiResponse<{ mensaje: string; correo: string; invitacion_token?: string; invitacion_url?: string }>> {
+  ): Promise<ApiResponse<{ mensaje: string; correo: string; correo_enviado?: boolean; invitacion_token?: string; invitacion_url?: string }>> {
     return safeResponse(
-      apiPost<{ mensaje: string; correo: string; invitacion_token?: string; invitacion_url?: string }>(
+      apiPost<{ mensaje: string; correo: string; correo_enviado?: boolean; invitacion_token?: string; invitacion_url?: string }>(
         `/saas/tenants/${empresaId}/notificar-cobro`
       )
     );

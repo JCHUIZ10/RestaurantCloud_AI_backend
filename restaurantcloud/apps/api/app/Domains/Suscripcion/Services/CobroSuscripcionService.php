@@ -44,13 +44,26 @@ class CobroSuscripcionService
             'suspendidas' => 0, 'omitidas' => 0,
         ];
 
-        // 1. Periodos vencidos: primer intento de renovación
+        // 1. Periodos vencidos: primer intento de renovación, o suspensión si era una prueba gratuita
         $vencidas = DB::table('suscripcion')
             ->where('estado', 'activa')
             ->where('fecha_fin_periodo', '<=', now())
-            ->pluck('id');
+            ->get(['id', 'es_prueba']);
 
-        foreach ($vencidas as $id) {
+        foreach ($vencidas as $vencida) {
+            $id = $vencida->id;
+
+            if ($vencida->es_prueba) {
+                $aviso("Prueba gratuita vencida: suscripción {$id} → suspender");
+
+                if (! $simular) {
+                    $this->suspender($id);
+                    $resumen['suspendidas']++;
+                }
+
+                continue;
+            }
+
             $aviso("Renovación pendiente: suscripción {$id}");
 
             if ($simular) {
@@ -176,7 +189,8 @@ class CobroSuscripcionService
             ]);
 
             self::olvidarEstadoEmpresa($suscripcion->empresa_id);
-            Log::warning("Empresa {$suscripcion->empresa_id} suspendida por falta de pago (suscripción {$suscripcionId}).");
+            $motivo = $suscripcion->es_prueba ? 'fin de la prueba gratuita' : 'falta de pago';
+            Log::warning("Empresa {$suscripcion->empresa_id} suspendida por {$motivo} (suscripción {$suscripcionId}).");
         });
     }
 
@@ -324,6 +338,7 @@ class CobroSuscripcionService
             'fecha_corte_gracia' => null,
             'ultimo_error_cobro' => null,
             'reintentos_stripe_conteo' => 0,
+            'es_prueba' => false,
             'updated_at' => now(),
         ]);
 
@@ -353,12 +368,13 @@ class CobroSuscripcionService
             'created_at' => now(),
         ]);
 
-        // Una suscripción ya suspendida sigue suspendida aunque falle otro intento manual.
-        $estado = $suscripcion->estado === 'suspendida' ? 'suspendida' : 'en_gracia';
+        // Una suscripción ya suspendida sigue suspendida aunque falle otro intento manual. Una prueba
+        // tampoco gana días de gracia: se queda como está hasta que el proceso de cobro la suspenda.
+        $estado = $suscripcion->estado === 'suspendida' || $suscripcion->es_prueba ? $suscripcion->estado : 'en_gracia';
 
         DB::table('suscripcion')->where('id', $suscripcion->id)->update([
             'estado' => $estado,
-            'fecha_corte_gracia' => $corte,
+            'fecha_corte_gracia' => $suscripcion->es_prueba ? null : $corte,
             'dias_gracia_restantes' => $estado === 'suspendida' ? 0 : $this->diasGracia($corte),
             'ultimo_error_cobro' => Str::limit($error, 250),
             'reintentos_stripe_conteo' => (int) $suscripcion->reintentos_stripe_conteo + ($automatico ? 1 : 0),

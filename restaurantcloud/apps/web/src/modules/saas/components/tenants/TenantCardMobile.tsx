@@ -33,7 +33,7 @@ export const TenantCardMobile: React.FC<TenantCardMobileProps> = ({ tenant, onVe
     <div className="grid grid-cols-2 gap-2 text-xs text-aurea-navy/80 pt-2 border-t border-aurea-champagne/50">
       <span className="flex items-center gap-1.5">
         <Calendar className="w-3.5 h-3.5 text-cobre-500 shrink-0" aria-hidden="true" />
-        Cobro: {formatearFecha(tenant.fecha_proximo_cobro)}
+        {tenant.es_prueba ? 'Prueba hasta' : 'Cobro'}: {formatearFecha(tenant.fecha_proximo_cobro)}
       </span>
       <span className="flex items-center gap-1.5">
         <Store className="w-3.5 h-3.5 text-cobre-500 shrink-0" aria-hidden="true" />

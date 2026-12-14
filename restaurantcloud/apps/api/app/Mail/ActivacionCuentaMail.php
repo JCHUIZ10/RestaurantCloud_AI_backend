@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -29,6 +30,7 @@ class ActivacionCuentaMail extends Mailable
         public readonly ?string $nombreEmpresa = null,
         public readonly ?string $rolEtiqueta = null,
         ?string $expiraEn = null,
+        public readonly ?string $notaAcceso = null,
     ) {
         $instanteLimite = $expiraEn
             ? Carbon::parse($expiraEn)->timezone('America/Lima')
@@ -74,6 +76,12 @@ class ActivacionCuentaMail extends Mailable
         );
     }
 
+    /** Aviso destacado para una empresa que entra con prueba gratuita. */
+    public static function notaPrueba(string $planNombre, CarbonInterface $fin): string
+    {
+        return "Tienes acceso gratuito al Plan {$planNombre} hasta el {$fin->format('d/m/Y')}.";
+    }
+
     /**
      * Construye el correo inicial para el propietario en un alta manual B2B.
      */
@@ -83,6 +91,7 @@ class ActivacionCuentaMail extends Mailable
         string $urlActivacion,
         int $horasExpiracion = 72,
         ?string $expiraEn = null,
+        ?string $notaAcceso = null,
     ): self {
         return new self(
             nombreDestinatario: $nombreDestinatario,
@@ -95,6 +104,7 @@ class ActivacionCuentaMail extends Mailable
             nombreEmpresa: $nombreEmpresa,
             rolEtiqueta: 'Propietario',
             expiraEn: $expiraEn,
+            notaAcceso: $notaAcceso,
         );
     }
 
@@ -107,6 +117,7 @@ class ActivacionCuentaMail extends Mailable
         string $urlActivacion,
         int $horasExpiracion = 72,
         ?string $expiraEn = null,
+        ?string $notaAcceso = null,
     ): self {
         return new self(
             nombreDestinatario: $nombreDestinatario,
@@ -119,6 +130,7 @@ class ActivacionCuentaMail extends Mailable
             nombreEmpresa: $nombreEmpresa,
             rolEtiqueta: 'Propietario',
             expiraEn: $expiraEn,
+            notaAcceso: $notaAcceso,
         );
     }
 

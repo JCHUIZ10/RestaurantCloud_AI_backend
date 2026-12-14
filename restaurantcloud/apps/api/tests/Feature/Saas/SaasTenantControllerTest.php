@@ -2,9 +2,17 @@
 
 namespace Tests\Feature\Saas;
 
+use App\Domains\Suscripcion\Services\CobroSuscripcionService;
+use App\Domains\Suscripcion\Services\ReciboSuscripcionService;
+use App\Domains\Suscripcion\Services\StripeGatewayService;
+use App\Mail\ActivacionCuentaMail;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Str;
+use Mockery\MockInterface;
+use Stripe\PaymentIntent;
 use Tests\TestCase;
 
 class SaasTenantControllerTest extends TestCase
@@ -190,6 +198,171 @@ class SaasTenantControllerTest extends TestCase
         $payload['numero_operacion'] = 'OP1';
 
         $this->assertAltaRechazadaSinCrearEmpresa($payload);
+    }
+
+    /** @return array<string, mixed> Alta de prueba gratuita: sin ningún dato de pago. */
+    private function payloadPrueba(): array
+    {
+        return [
+            ...array_diff_key($this->payloadAltaValido(), array_flip(['monto_cobrado_pen', 'origen_pago', 'numero_operacion', 'fecha_operacion'])),
+            'tipo_alta' => 'prueba',
+            'nota_administrativa' => 'Prueba acordada en la demostración comercial.',
+        ];
+    }
+
+    /** @return string Id de la empresa creada. */
+    private function altaDePrueba(): string
+    {
+        return $this->postJson('/api/v1/saas/tenants/alta-manual', $this->payloadPrueba(), $this->headersSaas())
+            ->assertStatus(201)
+            ->assertJsonPath('datos.pago_id', null)
+            ->json('datos.empresa_id');
+    }
+
+    /** @return array<string, string> */
+    private function headersPropietarioDe(string $empresaId): array
+    {
+        $token = 'test_token_prueba_'.Str::random(32);
+        Redis::setex('auth:session:'.hash('sha256', $token), 3600, json_encode([
+            'id' => DB::table('usuario')->where('empresa_id', $empresaId)->value('id'),
+            'nombre' => 'Jorge Medina Castro',
+            'correo' => $this->testEmail,
+            'rol' => 'propietario',
+            'empresa_id' => $empresaId,
+            'local_id' => null,
+            'estado' => 'activo',
+        ]));
+
+        return ['Authorization' => "Bearer {$token}", 'Accept' => 'application/json'];
+    }
+
+    public function test_alta_de_prueba_no_registra_pago_ni_suma_al_mrr(): void
+    {
+        $mrrAntes = $this->getJson('/api/v1/saas/tenants', $this->headersSaas())->json('datos.metricas.mrr_total_pen');
+
+        $empresaId = $this->altaDePrueba();
+
+        $this->assertSame(0, DB::table('pago')->where('empresa_id', $empresaId)->count());
+        $this->assertTrue((bool) DB::table('suscripcion')->where('empresa_id', $empresaId)->value('es_prueba'));
+
+        $listado = $this->getJson("/api/v1/saas/tenants?buscar={$this->testRuc}", $this->headersSaas())
+            ->assertOk()
+            ->assertJsonPath('datos.tenants.0.es_prueba', true)
+            ->assertJsonPath('datos.tenants.0.origen_pago_tipo', null)
+            ->assertJsonPath('datos.tenants.0.metodo_pago_detalle', 'Sin pagos');
+        $this->assertEquals($mrrAntes, $listado->json('datos.metricas.mrr_total_pen'));
+
+        $this->getJson("/api/v1/saas/tenants/{$empresaId}", $this->headersSaas())
+            ->assertOk()
+            ->assertJsonPath('datos.es_prueba', true)
+            ->assertJsonPath('datos.metodo_pago_detalle', 'Sin pagos');
+    }
+
+    public function test_alta_de_prueba_exige_motivo_y_un_fin_futuro(): void
+    {
+        $this->assertAltaRechazadaSinCrearEmpresa([...$this->payloadPrueba(), 'nota_administrativa' => 'corta']);
+        $this->assertAltaRechazadaSinCrearEmpresa([
+            ...$this->payloadPrueba(),
+            'fecha_inicio' => now()->subMonths(2)->toDateString(),
+            'fecha_fin_periodo' => now()->subMonth()->toDateString(),
+        ]);
+        $this->assertAltaRechazadaSinCrearEmpresa([...$this->payloadPrueba(), 'tipo_alta' => 'gratis']);
+    }
+
+    public function test_alta_de_prueba_dura_hasta_fin_del_dia_y_lo_avisa_por_correo(): void
+    {
+        Mail::fake();
+        $fin = now()->addDays(15);
+
+        $respuesta = $this->postJson('/api/v1/saas/tenants/alta-manual', [
+            ...$this->payloadPrueba(),
+            'fecha_fin_periodo' => $fin->toDateString(),
+        ], $this->headersSaas())
+            ->assertStatus(201)
+            ->assertJsonPath('datos.correo_enviado', true);
+
+        $guardado = DB::table('suscripcion')->where('empresa_id', $respuesta->json('datos.empresa_id'))->value('fecha_fin_periodo');
+        $this->assertSame($fin->format('Y-m-d').' 23:59:59', Carbon::parse($guardado)->timezone(config('app.timezone'))->format('Y-m-d H:i:s'));
+
+        $nota = "Tienes acceso gratuito al Plan Pro hasta el {$fin->format('d/m/Y')}.";
+        Mail::assertSent(ActivacionCuentaMail::class, function (ActivacionCuentaMail $correo) use ($nota): bool {
+            $correo->assertSeeInHtml($nota);
+            $correo->assertSeeInText($nota);
+
+            return true;
+        });
+
+        $this->postJson("/api/v1/saas/tenants/{$respuesta->json('datos.empresa_id')}/notificar-cobro", [], $this->headersSaas())
+            ->assertOk()
+            ->assertJsonPath('datos.correo_enviado', true);
+        Mail::assertSent(ActivacionCuentaMail::class, fn (ActivacionCuentaMail $correo): bool => $correo->notaAcceso === $nota
+            && str_contains($correo->asunto, 'renovado'));
+    }
+
+    public function test_si_el_correo_falla_el_alta_sigue_en_pie(): void
+    {
+        Mail::shouldReceive('to')->andThrow(new \RuntimeException('SMTP simulado caído'));
+
+        $this->postJson('/api/v1/saas/tenants/alta-manual', $this->payloadAltaValido(), $this->headersSaas())
+            ->assertStatus(201)
+            ->assertJsonPath('datos.correo_enviado', false);
+
+        $this->assertTrue(DB::table('empresa')->where('ruc', $this->testRuc)->exists());
+    }
+
+    public function test_prueba_vencida_se_suspende_sin_intentar_cobrar(): void
+    {
+        $empresaId = $this->altaDePrueba();
+        DB::table('suscripcion')->where('empresa_id', $empresaId)->update(['fecha_fin_periodo' => now()->subHour()]);
+
+        app(CobroSuscripcionService::class)->procesarVencimientos();
+
+        $this->assertSame('suspendida', DB::table('suscripcion')->where('empresa_id', $empresaId)->value('estado'));
+        $this->assertSame('suspendida', DB::table('empresa')->where('id', $empresaId)->value('estado'));
+        $this->assertSame(0, DB::table('pago')->where('empresa_id', $empresaId)->count());
+    }
+
+    public function test_pagar_convierte_la_prueba_en_suscripcion(): void
+    {
+        $empresaId = $this->altaDePrueba();
+        DB::table('empresa')->where('id', $empresaId)->update(['stripe_customer_id' => 'cus_test_prueba']);
+        DB::table('suscripcion')->where('empresa_id', $empresaId)->update(['estado' => 'suspendida']);
+        $this->mock(StripeGatewayService::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('cobrarRenovacion')->once()
+                ->andReturn(PaymentIntent::constructFrom(['id' => 'pi_fin_prueba', 'status' => 'succeeded']));
+        });
+        $this->mock(ReciboSuscripcionService::class)->shouldReceive('generarPdf');
+
+        $this->assertTrue(app(CobroSuscripcionService::class)->regularizarPendiente($empresaId)['exito']);
+
+        $suscripcion = DB::table('suscripcion')->where('empresa_id', $empresaId)->first();
+        $this->assertSame('activa', $suscripcion->estado);
+        $this->assertFalse((bool) $suscripcion->es_prueba);
+    }
+
+    public function test_cobro_rechazado_tras_la_prueba_no_concede_dias_de_gracia(): void
+    {
+        $empresaId = $this->altaDePrueba();
+        DB::table('suscripcion')->where('empresa_id', $empresaId)->update(['fecha_fin_periodo' => now()->subHour()]);
+
+        $this->assertFalse(app(CobroSuscripcionService::class)->regularizarPendiente($empresaId)['exito']);
+
+        $suscripcion = DB::table('suscripcion')->where('empresa_id', $empresaId)->first();
+        $this->assertSame('activa', $suscripcion->estado);
+        $this->assertNull($suscripcion->fecha_corte_gracia);
+    }
+
+    public function test_no_se_puede_cambiar_de_plan_durante_la_prueba(): void
+    {
+        $headers = $this->headersPropietarioDe($this->altaDePrueba());
+
+        $this->postJson('/api/v1/propietario/suscripcion/simular-upgrade', ['nuevo_plan_id' => 3], $headers)
+            ->assertStatus(409)
+            ->assertJsonPath('errores.0.codigo', 'SUSCRIPCION_EN_PRUEBA');
+
+        $this->getJson('/api/v1/propietario/suscripcion', $headers)
+            ->assertOk()
+            ->assertJsonPath('datos.es_prueba', true);
     }
 
     /**

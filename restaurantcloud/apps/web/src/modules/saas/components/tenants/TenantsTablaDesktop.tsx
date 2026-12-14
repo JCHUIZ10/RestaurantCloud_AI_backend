@@ -59,7 +59,7 @@ export const columnasTenants = (
       <>
         <div className="font-semibold tabular-nums">{formatearFecha(t.fecha_proximo_cobro)}</div>
         <div className={cn('text-xs', NOTA_COBRO[t.estado_suscripcion]?.clase)}>
-          {NOTA_COBRO[t.estado_suscripcion]?.texto}
+          {t.es_prueba && t.estado_suscripcion === 'activa' ? 'Fin de la prueba' : NOTA_COBRO[t.estado_suscripcion]?.texto}
         </div>
       </>
     ),

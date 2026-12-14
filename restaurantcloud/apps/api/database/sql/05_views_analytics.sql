@@ -25,7 +25,8 @@ SELECT
     pg.origen_pago AS ultimo_origen_pago,
     pg.monto AS ultimo_pago_monto,
     pg.fecha AS ultimo_pago_fecha,
-    e.fecha_registro
+    e.fecha_registro,
+    s.es_prueba
 FROM empresa e
 JOIN plan p ON p.id = e.plan_id
 LEFT JOIN suscripcion s ON s.id = e.ultima_suscripcion_id

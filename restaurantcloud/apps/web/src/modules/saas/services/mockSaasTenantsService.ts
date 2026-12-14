@@ -345,7 +345,7 @@ export class MockSaasTenantsService {
         comprobante_codigo: 'REC-RENOV-02',
         fecha: t.estado_suscripcion === 'periodo_gracia' ? '2026-10-09T22:30:00Z' : '2026-10-01T10:00:00Z',
         monto_pen: t.plan_id === 1 ? 40.0 : t.plan_id === 2 ? 80.0 : 160.0,
-        origen_pago: t.origen_pago_tipo,
+        origen_pago: t.origen_pago_tipo ?? 'transferencia_bancaria',
         medio_detalle: t.metodo_pago_detalle,
         estado: t.estado_suscripcion === 'periodo_gracia' ? 'fallido' : 'exitoso',
         stripe_payment_id: 'ch_3MzaBc2eZvKYlo2C99',
@@ -360,7 +360,7 @@ export class MockSaasTenantsService {
         comprobante_codigo: 'REC-ALTA-01',
         fecha: t.fecha_registro,
         monto_pen: t.plan_id === 1 ? 40.0 : t.plan_id === 2 ? 80.0 : 160.0,
-        origen_pago: t.origen_pago_tipo,
+        origen_pago: t.origen_pago_tipo ?? 'transferencia_bancaria',
         medio_detalle: t.metodo_pago_detalle,
         estado: 'exitoso',
         stripe_payment_id: 'ch_3MxyZ82eZvKYlo1A00',
@@ -430,7 +430,7 @@ export class MockSaasTenantsService {
    */
   public async reenviarNotificacionCobro(
     empresaId: string
-  ): Promise<ApiResponse<{ mensaje: string; correo: string }>> {
+  ): Promise<ApiResponse<{ mensaje: string; correo: string; correo_enviado?: boolean; invitacion_url?: string }>> {
     await new Promise((r) => setTimeout(r, 200));
     const todos = this.getTenantsFromStorage();
     const t = todos.find((x) => x.empresa_id === empresaId);

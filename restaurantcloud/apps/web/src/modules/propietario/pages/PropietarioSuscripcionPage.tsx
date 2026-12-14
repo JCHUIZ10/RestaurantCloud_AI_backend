@@ -164,6 +164,7 @@ export const PropietarioSuscripcionPage: React.FC = () => {
         plan={dashboard.plan}
         estadoSuscripcion={dashboard.suscripcion_estado}
         estadoCobro={dashboard.estado_cobro}
+        esPrueba={dashboard.es_prueba}
       />
 
       <DunningBannerAlerta
@@ -180,6 +181,7 @@ export const PropietarioSuscripcionPage: React.FC = () => {
           <PlanActualCard
             plan={dashboard.plan}
             usoRecursos={dashboard.uso_recursos}
+            esPrueba={dashboard.es_prueba}
             cancelandoCambio={cancelandoCambio}
             onCancelarCambio={handleCancelarCambio}
             onElegirConservar={() => navigate(ROUTES.PROPIETARIO_CONSERVAR_RECURSOS)}

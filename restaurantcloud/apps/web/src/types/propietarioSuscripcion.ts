@@ -110,6 +110,7 @@ export interface SuscripcionDashboardDTO {
   empresa: EmpresaFacturacionDTO;
   plan: PlanSuscripcionDTO;
   suscripcion_estado: EstadoSuscripcion;
+  es_prueba?: boolean;
   metodo_pago: MetodoPagoDTO | null;
   uso_recursos: UsoRecursosDTO;
   estado_cobro: EstadoCobroDunningDTO;

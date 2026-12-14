@@ -31,6 +31,7 @@ const esquemaDatos = z.object({
   numero_operacion: z.string(),
   fecha_operacion: FECHA_ISO,
   nota_administrativa: z.string(),
+  tipo_alta: z.enum(['pagada', 'prueba']).optional(),
 }) satisfies z.ZodType<AltaManualTenantRequestDTO>;
 
 const esquemaBorrador = z.object({

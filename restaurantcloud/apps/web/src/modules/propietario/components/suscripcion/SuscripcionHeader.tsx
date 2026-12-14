@@ -1,18 +1,20 @@
 import React from 'react';
 import { PlanSuscripcionDTO, EstadoSuscripcion, EstadoCobroDunningDTO } from '@/types/propietarioSuscripcion';
 import { PageHeader } from '@/components/ui';
-import { ShieldCheck, AlertTriangle, CreditCard } from 'lucide-react';
+import { ShieldCheck, AlertTriangle, CreditCard, Gift } from 'lucide-react';
 
 interface SuscripcionHeaderProps {
   plan: PlanSuscripcionDTO | null;
   estadoSuscripcion: EstadoSuscripcion;
   estadoCobro: EstadoCobroDunningDTO | null;
+  esPrueba?: boolean;
 }
 
 export const SuscripcionHeader: React.FC<SuscripcionHeaderProps> = ({
   plan,
   estadoSuscripcion,
   estadoCobro,
+  esPrueba = false,
 }) => {
   const renderBadgeEstado = () => {
     if (estadoSuscripcion === 'suspendida') {
@@ -33,6 +35,17 @@ export const SuscripcionHeader: React.FC<SuscripcionHeaderProps> = ({
       );
     }
 
+    if (esPrueba) {
+      // AAAA-MM-DD se reordena sin pasar por Date, que cambiaría el día según la zona horaria
+      const fin = plan?.proximo_cobro?.slice(0, 10).split('-').reverse().join('/');
+      return (
+        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-aurea-copper text-aurea-navy shadow-sm">
+          <Gift className="w-3.5 h-3.5" aria-hidden="true" />
+          Prueba gratuita{fin ? ` hasta el ${fin}` : ''}
+        </span>
+      );
+    }
+
     return (
       <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 shadow-sm">
         <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
@@ -45,7 +58,11 @@ export const SuscripcionHeader: React.FC<SuscripcionHeaderProps> = ({
     <PageHeader
       icono={CreditCard}
       titulo="Suscripción y facturación"
-      descripcion="Plan contratado, método de pago registrado en Stripe y tus facturas electrónicas."
+      descripcion={
+        esPrueba && estadoSuscripcion === 'activa'
+          ? 'No se te cobrará nada durante la prueba. Al terminar, registra una tarjeta para continuar.'
+          : 'Plan contratado, método de pago registrado en Stripe y tus facturas electrónicas.'
+      }
       meta={
         <div className="flex flex-wrap items-center gap-2">
           {plan && (

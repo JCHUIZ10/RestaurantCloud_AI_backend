@@ -234,6 +234,11 @@ class CambioPlanService
         if ($suscripcion->estado !== 'activa' || Carbon::parse($suscripcion->fecha_fin_periodo)->lte(now())) {
             throw new CambioPlanException('SUSCRIPCION_NO_ACTIVA', 'Regulariza el cobro pendiente de tu suscripción antes de cambiar de plan.', 409);
         }
+
+        // En una prueba no hay periodo pagado que prorratear: un upgrade cobraría en pleno periodo gratuito
+        if ($suscripcion->es_prueba) {
+            throw new CambioPlanException('SUSCRIPCION_EN_PRUEBA', 'No puedes cambiar de plan durante la prueba gratuita.', 409);
+        }
     }
 
     /**

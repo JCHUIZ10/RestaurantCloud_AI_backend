@@ -71,6 +71,7 @@ CREATE TABLE IF NOT EXISTS suscripcion (
     recursos_conciliados BOOL NOT NULL DEFAULT false,
     config_downgrade JSONB,
     ciclo_facturacion VARCHAR(10) NOT NULL DEFAULT 'mensual' CHECK (ciclo_facturacion IN ('mensual', 'anual')),
+    es_prueba BOOLEAN NOT NULL DEFAULT false, -- Prueba gratuita del alta manual: al vencer se suspende sin cobrar
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

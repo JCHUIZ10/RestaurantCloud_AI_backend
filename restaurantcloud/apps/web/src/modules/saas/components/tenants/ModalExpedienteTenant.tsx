@@ -29,6 +29,7 @@ import { Button, EstadoBadge, Modal, Skeleton, type TonoEstado } from '@/compone
 import { cn } from '@/shared/utils';
 import type { EstadoPagoSaaS, TenantDetailResponseDTO } from '@/types/saasTenants';
 import { NOTA_COBRO, formatearFecha } from './tenantFormato';
+import { InsigniaPrueba } from './tenantVisual';
 
 interface ModalExpedienteTenantProps {
   expediente: TenantDetailResponseDTO | null;
@@ -281,6 +282,7 @@ export const ModalExpedienteTenant: React.FC<ModalExpedienteTenantProps> = ({
   const esSuspendida = expediente.estado_suscripcion === 'suspendida';
   const altaManual = expediente.origen_alta === 'manual_admin';
   const notaCobro = NOTA_COBRO[expediente.estado_suscripcion];
+  const pruebaVigente = Boolean(expediente.es_prueba) && expediente.estado_suscripcion === 'activa';
 
   return (
     <Modal
@@ -302,7 +304,15 @@ export const ModalExpedienteTenant: React.FC<ModalExpedienteTenantProps> = ({
           {expediente.razon_social.charAt(0)}
         </span>
       }
-      barra={expediente.estado_suscripcion === 'activa' ? undefined : <AvisoSuscripcion expediente={expediente} />}
+      barra={
+        pruebaVigente ? (
+          <div className="px-4 sm:px-6 py-2.5">
+            <InsigniaPrueba fin={expediente.fecha_proximo_cobro} />
+          </div>
+        ) : expediente.estado_suscripcion === 'activa' ? undefined : (
+          <AvisoSuscripcion expediente={expediente} />
+        )
+      }
       pie={
         esSuspendida ? undefined : (
           <>
@@ -341,15 +351,15 @@ export const ModalExpedienteTenant: React.FC<ModalExpedienteTenantProps> = ({
           />
           <Dato
             icono={CalendarDays}
-            etiqueta="Próximo cobro"
+            etiqueta={expediente.es_prueba ? 'Fin de la prueba' : 'Próximo cobro'}
             valor={fecha(expediente.fecha_proximo_cobro)}
-            detalle={<span className={notaCobro?.clase}>{notaCobro?.texto}</span>}
+            detalle={<span className={notaCobro?.clase}>{pruebaVigente ? 'Sin cobro automático' : notaCobro?.texto}</span>}
           />
           <Dato
             icono={CreditCard}
             etiqueta="Medio de pago"
             valor={expediente.metodo_pago_detalle}
-            detalle={altaManual ? 'Cobro registrado a mano' : 'Pasarela Stripe'}
+            detalle={expediente.es_prueba ? 'Prueba gratuita' : altaManual ? 'Cobro registrado a mano' : 'Pasarela Stripe'}
           />
         </div>
 

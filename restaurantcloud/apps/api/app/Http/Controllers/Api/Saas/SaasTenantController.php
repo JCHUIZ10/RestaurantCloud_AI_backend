@@ -21,17 +21,40 @@ use Illuminate\Support\Str;
 
 class SaasTenantController extends Controller
 {
+    /** Medio de pago que se muestra en una empresa en prueba que aún no pagó nada. */
+    private const SIN_PAGOS = 'Sin pagos';
+
     public function __construct(
         private TenantProvisioningService $provisioningService
     ) {}
 
     /**
      * POST /api/v1/saas/tenants/alta-manual
-     * Registra un nuevo tenant por alta manual B2B con validación sintáctica y pago verificado (CU-SAAS-01).
+     * Registra un nuevo tenant por alta manual B2B (CU-SAAS-01): con pago verificado, o como prueba
+     * gratuita (`tipo_alta = prueba`) que no lleva pago pero exige justificarla en la nota.
      */
     public function altaManual(Request $request): JsonResponse
     {
+        $esPrueba = $request->input('tipo_alta') === 'prueba';
+
+        $reglasFin = ['nullable', 'date', $request->filled('fecha_inicio') ? 'after:fecha_inicio' : 'after:today'];
+        if ($esPrueba) {
+            // Una prueba que ya venció se suspendería en la siguiente corrida del cobro
+            $reglasFin[] = 'after:today';
+        }
+
+        $reglasPago = $esPrueba ? [
+            'nota_administrativa' => ['required', 'string', 'min:10', 'max:500'],
+        ] : [
+            'monto_cobrado_pen' => ['required', 'numeric', 'min:0.01'],
+            'origen_pago' => ['required', 'string', 'in:stripe,transferencia_bancaria,deposito_bancario,yape_empresa,efectivo'],
+            'numero_operacion' => ['required', 'string', 'min:4', 'max:100'],
+            'fecha_operacion' => ['nullable', 'date', 'before_or_equal:today'],
+            'nota_administrativa' => ['nullable', 'string', 'max:500'],
+        ];
+
         $validator = Validator::make($request->all(), [
+            'tipo_alta' => ['nullable', 'string', 'in:pagada,prueba'],
             'ruc' => ['required', 'string', 'size:11'],
             'razon_social' => ['required', 'string', 'min:3', 'max:150'],
             'direccion_sede' => ['nullable', 'string', 'max:200'],
@@ -42,14 +65,8 @@ class SaasTenantController extends Controller
             'ciclo_facturacion' => ['required', 'string', 'in:mensual,anual'],
             'fecha_inicio' => ['nullable', 'date'],
             // Sin fecha_inicio el servicio usa hoy; con ella, el fin debe ser posterior
-            'fecha_fin_periodo' => $request->filled('fecha_inicio')
-                ? ['nullable', 'date', 'after:fecha_inicio']
-                : ['nullable', 'date', 'after:today'],
-            'monto_cobrado_pen' => ['required', 'numeric', 'min:0.01'],
-            'origen_pago' => ['required', 'string', 'in:stripe,transferencia_bancaria,deposito_bancario,yape_empresa,efectivo'],
-            'numero_operacion' => ['required', 'string', 'min:4', 'max:100'],
-            'fecha_operacion' => ['nullable', 'date', 'before_or_equal:today'],
-            'nota_administrativa' => ['nullable', 'string', 'max:500'],
+            'fecha_fin_periodo' => $reglasFin,
+            ...$reglasPago,
         ]);
 
         if ($validator->fails()) {
@@ -62,6 +79,7 @@ class SaasTenantController extends Controller
         }
 
         $validated = $validator->validated();
+        $validated['otorgado_por'] = $request->user()->id;
 
         try {
             $resultado = $this->provisioningService->provisionarAltaManual($validated);
@@ -127,7 +145,8 @@ class SaasTenantController extends Controller
         foreach ($todas as $t) {
             $sedesTotales += (int) ($t->locales_activos_conteo ?? 0);
 
-            $precioMensual = (float) ($preciosMensuales[(int) $t->plan_id] ?? 0);
+            // Una prueba gratuita no es ingreso recurrente
+            $precioMensual = $t->es_prueba ? 0.0 : (float) ($preciosMensuales[(int) $t->plan_id] ?? 0);
 
             $mrrTotal += $precioMensual;
 
@@ -189,6 +208,8 @@ class SaasTenantController extends Controller
         $items = $filas->map(function ($row) {
             $codigoDisplay = 'EMP-'.strtoupper(substr($row->ruc, 2, 6));
             $diasGracia = (int) ($row->dias_gracia_restantes ?? 5);
+            $esPrueba = (bool) $row->es_prueba;
+            $origenPago = $row->ultimo_origen_pago ?? ($esPrueba ? null : 'transferencia_bancaria');
 
             return [
                 'empresa_id' => $row->empresa_id,
@@ -205,8 +226,9 @@ class SaasTenantController extends Controller
                 'dia_gracia_actual' => max(1, 6 - $diasGracia),
                 'fecha_proximo_cobro' => $row->fecha_fin_periodo ? Carbon::parse($row->fecha_fin_periodo)->toIso8601String() : now()->addMonth()->toIso8601String(),
                 'fecha_corte_gracia' => $row->fecha_corte_gracia,
-                'origen_pago_tipo' => $row->ultimo_origen_pago ?? 'transferencia_bancaria',
-                'metodo_pago_detalle' => strtoupper(str_replace('_', ' ', $row->ultimo_origen_pago ?? 'transferencia_bancaria')),
+                'es_prueba' => $esPrueba,
+                'origen_pago_tipo' => $origenPago,
+                'metodo_pago_detalle' => $origenPago ? strtoupper(str_replace('_', ' ', $origenPago)) : self::SIN_PAGOS,
                 'origen_alta' => 'manual_admin',
                 'fecha_registro' => $row->fecha_registro ? Carbon::parse($row->fecha_registro)->toIso8601String() : now()->toIso8601String(),
             ];
@@ -323,7 +345,9 @@ class SaasTenantController extends Controller
             'fecha_proximo_cobro' => $suscripcion ? Carbon::parse($suscripcion->fecha_fin_periodo)->toIso8601String() : now()->addMonth()->toIso8601String(),
             'fecha_corte_gracia' => $suscripcion->fecha_corte_gracia ?? null,
             'stripe_customer_id' => $empresa->stripe_customer_id ?? null,
-            'metodo_pago_detalle' => $pagos->first()['medio_detalle'] ?? 'Transferencia Bancaria',
+            'es_prueba' => (bool) ($suscripcion->es_prueba ?? false),
+            'metodo_pago_detalle' => $pagos->first()['medio_detalle']
+                ?? (($suscripcion->es_prueba ?? false) ? self::SIN_PAGOS : 'Transferencia Bancaria'),
             'origen_alta' => $empresa->origen_alta ?? 'manual_admin',
             'historial_pagos' => $pagos,
             'consumo' => $consumo,
@@ -475,7 +499,16 @@ class SaasTenantController extends Controller
         $destinatarioCorreo = $propietario ? $propietario->correo : $empresa->correo_contacto;
         $destinatarioNombre = $propietario ? $propietario->nombre : $empresa->razon_social;
 
-        CorreoTransaccional::enviarSeguro(
+        // En una prueba vigente el reenvío repite hasta cuándo es gratis
+        $prueba = DB::table('suscripcion')
+            ->join('plan', 'plan.id', '=', 'suscripcion.plan_id')
+            ->where('suscripcion.empresa_id', $id)
+            ->where('suscripcion.es_prueba', true)
+            ->where('suscripcion.estado', 'activa')
+            ->where('suscripcion.fecha_fin_periodo', '>', now())
+            ->first(['plan.nombre', 'suscripcion.fecha_fin_periodo']);
+
+        $correoEnviado = CorreoTransaccional::enviarSeguro(
             (string) $destinatarioCorreo,
             ActivacionCuentaMail::paraRecordatorioTitular(
                 nombreDestinatario: (string) $destinatarioNombre,
@@ -483,6 +516,9 @@ class SaasTenantController extends Controller
                 urlActivacion: $urlActivacion,
                 horasExpiracion: 72,
                 expiraEn: $expiraEn,
+                notaAcceso: $prueba
+                    ? ActivacionCuentaMail::notaPrueba($prueba->nombre, Carbon::parse($prueba->fecha_fin_periodo))
+                    : null,
             ),
             ['flujo' => 'notificar_cobro_saas', 'empresa_id' => $id],
         );
@@ -490,6 +526,7 @@ class SaasTenantController extends Controller
         return ApiResponse::ok([
             'empresa_id' => $id,
             'correo' => $destinatarioCorreo,
+            'correo_enviado' => $correoEnviado,
             'invitacion_token' => $token,
             'invitacion_url' => $urlActivacion,
             'mensaje' => 'Recordatorio y capability token renovado por 72 horas despachado al titular.',
