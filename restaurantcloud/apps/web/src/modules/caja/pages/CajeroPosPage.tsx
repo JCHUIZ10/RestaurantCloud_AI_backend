@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle2, AlertCircle, RefreshCw } from 'lucide-react';
+import { EstadoError, Skeleton, useToast } from '@/components/ui';
 import { useAuthStore } from '@/stores/authStore';
 import { ROUTES } from '@/router/routes.constants';
 import {
@@ -46,15 +46,11 @@ export const CajeroPosPage: React.FC = () => {
   const [subcuentaCobroFiscalActiva, setSubcuentaCobroFiscalActiva] = useState<SubcuentaComandaDTO | null>(null);
   const [precuentaFiscalActiva, setPrecuentaFiscalActiva] = useState<PrecuentaResponseDTO | null>(null);
 
-  // Toast de feedback
-  const [toast, setToast] = useState<{ tipo: 'success' | 'error' | 'info'; mensaje: string } | null>(null);
-
-  const showToast = (tipo: 'success' | 'error' | 'info', mensaje: string) => {
-    setToast({ tipo, mensaje });
-    setTimeout(() => {
-      setToast(null);
-    }, 4500);
-  };
+  const { mostrar } = useToast();
+  const showToast = useCallback(
+    (tipo: 'success' | 'error' | 'info', mensaje: string) => mostrar(mensaje, tipo === 'success' ? 'ok' : tipo),
+    [mostrar]
+  );
 
   // Polling de mesas y métricas cada 3,5 s: sin solapar consultas, pausado con la pestaña oculta y
   // descartando respuestas anteriores a una recarga propia (ver `cargarDatos`).
@@ -130,7 +126,7 @@ export const CajeroPosPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [invalidarMesas, invalidarSesion]);
+  }, [invalidarMesas, invalidarSesion, showToast]);
 
   useEffect(() => {
     cargarDatos();
@@ -286,13 +282,22 @@ export const CajeroPosPage: React.FC = () => {
     return false;
   };
 
-  if (loading || !session || !metricas) {
+  if (loading) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center p-6 text-slate-500">
-        <RefreshCw className="w-8 h-8 animate-spin text-aurea-copper mb-3" />
-        <p className="text-sm font-medium">Verificando estado de la terminal de caja...</p>
+      <div className="space-y-4" role="status" aria-label="Cargando la caja">
+        <Skeleton className="h-20" />
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+          {[0, 1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-40" />
+          ))}
+        </div>
+        <Skeleton className="h-64" />
       </div>
     );
+  }
+
+  if (!session || !metricas) {
+    return <EstadoError mensaje="No pudimos consultar el estado de la caja." onReintentar={cargarDatos} />;
   }
 
   // Determinación de la Vista Canónica
@@ -305,27 +310,7 @@ export const CajeroPosPage: React.FC = () => {
 
 
   return (
-    <div className="relative min-h-full pb-20">
-      {/* Toast Flotante */}
-      {toast && (
-        <div
-          className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-2xl shadow-xl border text-xs font-medium flex items-center gap-2.5 animate-in slide-in-from-top-3 max-w-md ${
-            toast.tipo === 'success'
-              ? 'bg-emerald-900/90 text-emerald-100 border-emerald-600'
-              : toast.tipo === 'error'
-              ? 'bg-rose-900/90 text-rose-100 border-rose-600'
-              : 'bg-slate-900/90 text-slate-100 border-slate-700'
-          }`}
-        >
-          {toast.tipo === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-          ) : (
-            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
-          )}
-          <span>{toast.mensaje}</span>
-        </div>
-      )}
-
+    <div className="relative -m-3 sm:-m-4 p-3 sm:p-4 pb-20 min-h-[calc(100%+1.5rem)] sm:min-h-[calc(100%+2rem)] bg-aurea-ivory text-aurea-navy">
       {sinConexion && <BannerSinConexion onReintentar={pollingMesas.refrescar} />}
 
       {/* Contenido Base del Monitor POS (Atenuado si está bloqueado, plenamente interactivo si está desbloqueado) */}
@@ -340,13 +325,13 @@ export const CajeroPosPage: React.FC = () => {
           onEmitirComprobante={handleAbrirEmitirComprobante}
           onAbrirHistorialComprobantes={() => navigate(ROUTES.CAJERO_COMPROBANTES)}
           onProcederCierre={() => {
-            showToast('info', 'Redirigiendo a Arqueo y Cierre Z (CU-CAJA-05)...');
+            showToast('info', 'Abriendo el arqueo y cierre de caja...');
             navigate(ROUTES.CAJERO_TURNO);
           }}
         />
         ) : (
           // Sin turno abierto no hay monitor que mostrar: solo se ve el modal de apertura
-          <div className="min-h-[60vh]" />
+          <div className="min-h-[60dvh]" />
         )}
       </div>
 

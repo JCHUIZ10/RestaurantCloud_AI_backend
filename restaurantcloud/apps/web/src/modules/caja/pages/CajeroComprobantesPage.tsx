@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, CheckCircle2, Receipt, RefreshCw } from 'lucide-react';
+import { ArrowLeft, Receipt, RefreshCw } from 'lucide-react';
+import { Button, EstadoBadge, EstadoError, EstadoVacio, Skeleton, useToast } from '@/components/ui';
 import { ROUTES } from '@/router/routes.constants';
 import { cajaService } from '@/services/serviceAdapter';
 import { mensajeDeErrorApi } from '@/shared/utils/errorApi';
@@ -39,11 +40,6 @@ interface ErrorCarga {
   mensaje: string;
 }
 
-interface ToastEstado {
-  tipo: 'success' | 'error';
-  mensaje: string;
-}
-
 export const CajeroComprobantesPage: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -66,20 +62,10 @@ export const CajeroComprobantesPage: React.FC = () => {
   const [seleccionado, setSeleccionado] = useState<ComprobanteHistorialItemDTO | null>(null);
   const [comprobanteParaAnular, setComprobanteParaAnular] = useState<ComprobanteHistorialItemDTO | null>(null);
 
-  const [toast, setToast] = useState<ToastEstado | null>(null);
-  const temporizadorToast = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const notificar = useCallback((tipoToast: ToastEstado['tipo'], mensaje: string) => {
-    if (temporizadorToast.current) clearTimeout(temporizadorToast.current);
-    setToast({ tipo: tipoToast, mensaje });
-    temporizadorToast.current = setTimeout(() => setToast(null), 4500);
-  }, []);
-
-  useEffect(
-    () => () => {
-      if (temporizadorToast.current) clearTimeout(temporizadorToast.current);
-    },
-    []
+  const { mostrar } = useToast();
+  const notificar = useCallback(
+    (tipoToast: 'success' | 'error', mensaje: string) => mostrar(mensaje, tipoToast === 'success' ? 'ok' : 'error'),
+    [mostrar]
   );
 
   // Carga del historial. Una respuesta de una consulta anterior se descarta si los filtros ya cambiaron.
@@ -176,112 +162,71 @@ export const CajeroComprobantesPage: React.FC = () => {
   const cajaCerrada = errorCarga?.codigo === 'ERR_CAJA_CERRADA';
 
   return (
-    <div className="relative w-full space-y-4 pb-10">
-      {toast && (
-        <div
-          role="status"
-          className={cn(
-            'fixed top-4 right-4 z-50 px-4 py-3 rounded-2xl shadow-xl border text-sm font-medium flex items-center gap-2.5 animate-in slide-in-from-top-3 max-w-md',
-            toast.tipo === 'success'
-              ? 'bg-emerald-900/90 text-emerald-100 border-emerald-600'
-              : 'bg-rose-900/90 text-rose-100 border-rose-600'
-          )}
-        >
-          {toast.tipo === 'success' ? (
-            <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" aria-hidden="true" />
-          ) : (
-            <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" aria-hidden="true" />
-          )}
-          <span>{toast.mensaje}</span>
-        </div>
-      )}
-
-      {/* Cabecera */}
-      <header className="p-4 rounded-3xl bg-white border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="w-11 h-11 rounded-2xl bg-amber-500/10 text-amber-600 border border-amber-500/30 hidden sm:flex items-center justify-center shrink-0">
-            <Receipt className="w-5 h-5" aria-hidden="true" />
+    <div className="relative -m-3 sm:-m-4 p-3 sm:p-4 pb-20 min-h-[calc(100%+1.5rem)] sm:min-h-[calc(100%+2rem)] space-y-4 bg-aurea-ivory text-aurea-navy">
+      <header className="p-4 flex flex-wrap items-center gap-3 rounded-xl bg-white border border-aurea-champagne/70 shadow-[0_8px_24px_-12px_rgba(11,35,64,0.18)]">
+        <span className="w-11 h-11 rounded-xl bg-aurea-navy text-aurea-champagne grid place-items-center shrink-0">
+          <Receipt className="w-6 h-6" aria-hidden="true" />
+        </span>
+        <div className="mr-auto min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="font-serif font-bold text-2xl leading-none">Comprobantes</h1>
+            {turno && (
+              <EstadoBadge tono="ok">Turno #{String(turno.correlativo).padStart(3, '0')} abierto</EstadoBadge>
+            )}
           </div>
-
-          <div className="min-w-0">
-            <h1 className="text-base sm:text-lg font-bold text-slate-900 leading-tight">Comprobantes del turno</h1>
-            <p className="text-sm text-slate-500 truncate">
-              {turno ? (
-                <>
-                  <span className="font-mono font-bold text-emerald-700">
-                    Turno #{String(turno.correlativo).padStart(3, '0')} abierto
-                  </span>{' '}
-                  · Cajero: <strong>{turno.cajero_nombre}</strong>
-                </>
-              ) : (
-                'Ventas, trazabilidad fiscal SUNAT y notas de crédito'
-              )}
-            </p>
-          </div>
+          <p className="text-xs text-aurea-navy/70 mt-1">
+            {turno ? turno.cajero_nombre : 'Ventas del turno y notas de crédito'}
+          </p>
         </div>
-
-        <div className="flex items-center gap-2 self-end md:self-auto">
-          <button
-            type="button"
+        <div className="flex items-center gap-2 ml-auto">
+          <Button
+            variant="outline"
             onClick={recargar}
             disabled={cargando}
-            className="min-h-tactil min-w-tactil px-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-60 text-slate-700 text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors"
             aria-label="Actualizar listado"
+            leftIcon={<RefreshCw className={cn('w-4 h-4', cargando && 'motion-safe:animate-spin')} aria-hidden="true" />}
           >
-            <RefreshCw className={cn('w-4 h-4', cargando && 'animate-spin')} aria-hidden="true" />
             <span className="hidden sm:inline">Actualizar</span>
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
             onClick={() => navigate(ROUTES.CAJERO_POS)}
-            className="min-h-tactil px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold flex items-center gap-1.5 transition-colors shrink-0"
             title="Volver al punto de venta (F4)"
+            leftIcon={<ArrowLeft className="w-4 h-4" aria-hidden="true" />}
           >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            <span>Volver al POS</span>
-          </button>
+            Volver a caja
+          </Button>
         </div>
       </header>
 
       {/* Sin turno abierto */}
       {cajaCerrada && (
-        <div className="py-14 px-4 text-center rounded-3xl bg-white border-2 border-dashed border-slate-200 space-y-3">
-          <Receipt className="w-10 h-10 mx-auto text-slate-300" aria-hidden="true" />
-          <p className="text-sm font-semibold text-slate-700">No hay un turno de caja abierto en esta sede</p>
-          <p className="text-sm text-slate-500">Abra un turno desde el punto de venta para registrar y consultar comprobantes.</p>
-          <button
-            type="button"
-            onClick={() => navigate(ROUTES.CAJERO_POS)}
-            className="min-h-tactil px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition-colors"
-          >
-            Ir al punto de venta
-          </button>
+        <div className="rounded-xl bg-white border border-aurea-champagne/70 shadow-[0_8px_24px_-12px_rgba(11,35,64,0.18)]">
+          <EstadoVacio
+            icono={Receipt}
+            titulo="No hay un turno de caja abierto"
+            descripcion="Abre un turno desde el punto de venta para registrar y consultar comprobantes."
+            accion={<Button onClick={() => navigate(ROUTES.CAJERO_POS)}>Ir al punto de venta</Button>}
+          />
         </div>
       )}
 
       {/* Error de carga con datos previos o sin ellos */}
       {errorCarga && !cajaCerrada && (
-        <div role="alert" className="p-4 rounded-2xl bg-rose-50 border border-rose-200 text-sm text-rose-800 flex flex-wrap items-center justify-between gap-3">
-          <span className="flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" aria-hidden="true" />
-            {errorCarga.mensaje}
-          </span>
-          <button
-            type="button"
-            onClick={recargar}
-            className="min-h-10 px-3 rounded-xl border border-rose-300 bg-white hover:bg-rose-100 font-semibold"
-          >
-            Reintentar
-          </button>
+        <div className="rounded-xl bg-white border border-aurea-champagne/70 shadow-[0_8px_24px_-12px_rgba(11,35,64,0.18)]">
+          <EstadoError mensaje={errorCarga.mensaje} onReintentar={recargar} />
         </div>
       )}
 
       {/* Primera carga */}
       {!datos && !errorCarga && (
-        <div className="space-y-3 animate-pulse" aria-busy="true" aria-label="Cargando comprobantes">
-          <div className="h-24 rounded-2xl bg-white border border-slate-200" />
-          <div className="h-24 rounded-2xl bg-white border border-slate-200" />
-          <div className="h-72 rounded-2xl bg-white border border-slate-200" />
+        <div className="space-y-3" aria-busy="true" aria-label="Cargando comprobantes">
+          <div className="grid grid-cols-2 xl:grid-cols-4 gap-3">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-40" />
+            ))}
+          </div>
+          <Skeleton className="h-28" />
+          <Skeleton className="h-72" />
         </div>
       )}
 
@@ -321,8 +266,8 @@ export const CajeroComprobantesPage: React.FC = () => {
             onCambiarPagina={(p) => actualizarFiltros({ pagina: p })}
           />
 
-          <p className="text-sm text-slate-500 text-center">
-            <span className="font-semibold text-slate-700">Normativa SUNAT:</span> los comprobantes emitidos son
+          <p className="text-sm text-aurea-navy/70 text-center">
+            <span className="font-semibold text-aurea-navy">Normativa SUNAT:</span> los comprobantes emitidos son
             inmutables; las rectificaciones requieren una Nota de Crédito.
           </p>
         </>

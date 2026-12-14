@@ -1,18 +1,8 @@
 import React, { useState } from 'react';
-import {
-  AlertTriangle,
-  UserX,
-  Bell,
-  LogOut,
-  Clock,
-  Coins,
-  Receipt,
-  CheckCircle2,
-  ExternalLink,
-  ShieldAlert,
-} from 'lucide-react';
+import { Bell, CheckCircle2, Clock, ExternalLink, Info, Lock, LogOut } from 'lucide-react';
 import { CajaTurnoDTO } from '@/types/caja';
-import { generarEnlaceWhatsApp } from '@/shared/utils';
+import { formatPEN, generarEnlaceWhatsApp } from '@/shared/utils';
+import { Button, EstadoBadge, Modal } from '@/components/ui';
 
 interface ModalBloqueoTurnoPrevioProps {
   isOpen: boolean;
@@ -22,6 +12,23 @@ interface ModalBloqueoTurnoPrevioProps {
   contactoAdministracion?: { nombre: string; telefono: string } | null;
   onCerrarSesion: () => void;
 }
+
+/** Tiempo transcurrido desde la apertura; vacío si la fecha no es válida. */
+const tiempoAbierto = (fechaApertura: string): string => {
+  const minutos = Math.floor((Date.now() - new Date(fechaApertura).getTime()) / 60000);
+  if (Number.isNaN(minutos) || minutos < 0) return '';
+  if (minutos < 60) return `Abierto hace ${minutos} min`;
+  const horas = Math.floor(minutos / 60);
+  if (horas < 48) return `Abierto hace ${horas} h`;
+  return `Abierto hace ${Math.floor(horas / 24)} días`;
+};
+
+const Dato: React.FC<{ rotulo: string; valor: string }> = ({ rotulo, valor }) => (
+  <div className="rounded-xl border border-aurea-champagne/70 p-3">
+    <p className="text-xs text-aurea-navy/70">{rotulo}</p>
+    <p className="font-serif font-bold text-xl tabular-nums">{valor}</p>
+  </div>
+);
 
 export const ModalBloqueoTurnoPrevio: React.FC<ModalBloqueoTurnoPrevioProps> = ({
   isOpen,
@@ -33,7 +40,7 @@ export const ModalBloqueoTurnoPrevio: React.FC<ModalBloqueoTurnoPrevioProps> = (
   const [notificado, setNotificado] = useState<boolean>(false);
   const [isNotificando, setIsNotificando] = useState<boolean>(false);
 
-  if (!isOpen || !turnoActivo) return null;
+  if (!turnoActivo) return null;
 
   const handleNotificar = async () => {
     setIsNotificando(true);
@@ -44,183 +51,94 @@ export const ModalBloqueoTurnoPrevio: React.FC<ModalBloqueoTurnoPrevioProps> = (
     }
   };
 
+  const numeroTurno = `#${String(turnoActivo.correlativo).padStart(3, '0')}`;
+  const antiguedad = tiempoAbierto(turnoActivo.fecha_apertura);
+  const saldoEsperado = turnoActivo.efectivo_actual ?? turnoActivo.monto_esperado;
+
   // El enlace de WhatsApp solo existe si la sede (o su propietario) tiene un celular registrado
   const whatsappUrl = contactoAdministracion
     ? generarEnlaceWhatsApp(
         contactoAdministracion.telefono,
-        `Hola ${contactoAdministracion.nombre}, en la terminal de caja el Turno #${String(
-          turnoActivo.correlativo
-        ).padStart(3, '0')} de ${
-          turnoActivo.cajero_nombre
-        } quedó pendiente de cierre. Por favor resolver en CU-ADMIN-14 para habilitar la apertura de turno.`
+        `Hola ${contactoAdministracion.nombre}, en la terminal de caja el Turno ${numeroTurno} de ${turnoActivo.cajero_nombre} quedó pendiente de cierre. Por favor ciérralo desde Flujo de caja para habilitar la apertura de turno.`
       )
     : '';
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200"
-      role="alertdialog"
-      aria-modal="true"
-      aria-labelledby="modal-bloqueo-title"
+    <Modal
+      abierto={isOpen}
+      // No se puede descartar: la caja sigue bloqueada hasta que se cierre el turno anterior
+      onCerrar={() => undefined}
+      cerrable={false}
+      icono={Lock}
+      tono="error"
+      etiqueta={`Turno ${numeroTurno}`}
+      titulo="Turno pendiente de cierre"
+      descripcion="No puedes abrir caja todavía"
+      pie={
+        <>
+          <Button variant="outline" onClick={onCerrarSesion} leftIcon={<LogOut className="w-4 h-4" aria-hidden="true" />}>
+            Cerrar sesión
+          </Button>
+          <Button
+            onClick={handleNotificar}
+            loading={isNotificando}
+            disabled={notificado}
+            leftIcon={<Bell className="w-4 h-4" aria-hidden="true" />}
+          >
+            {notificado ? 'Aviso enviado' : 'Avisar a la administración'}
+          </Button>
+        </>
+      }
     >
-      <div className="w-full max-w-[580px] bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-rose-200 dark:border-rose-900/50 overflow-hidden flex flex-col">
-        {/* Cabecera de Alerta de Bloqueo 409 */}
-        <div className="px-6 py-5 border-b border-rose-100 dark:border-rose-900/40 bg-gradient-to-r from-rose-950 via-slate-900 to-slate-900 text-white flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-2xl bg-rose-500/20 border border-rose-500/40 text-rose-300 shadow-sm">
-              <AlertTriangle className="w-6 h-6 text-rose-400" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-rose-400 font-bold bg-rose-950/60 px-2 py-0.5 rounded-md border border-rose-800/40">
-                  409 Conflict • ERR_TURNO_PREVIO_NO_CERRADO
-                </span>
-              </div>
-              <h1 id="modal-bloqueo-title" className="text-lg font-bold tracking-tight text-white font-serif mt-0.5">
-                Turno Previo Pendiente de Cierre
-              </h1>
-              <p className="text-xs text-slate-300">
-                Regla Poka-Yoke: Terminal Única de Caja Activa
-              </p>
-            </div>
-          </div>
+      <div className="space-y-4">
+        <p className="text-sm">
+          El turno de <strong>{turnoActivo.cajero_nombre}</strong> sigue abierto. Solo la administración puede cerrarlo.
+        </p>
+        {antiguedad && (
+          <EstadoBadge tono="alerta" icono={Clock}>
+            {antiguedad}
+          </EstadoBadge>
+        )}
 
-          <span className="px-3 py-1 rounded-full bg-rose-900/50 text-rose-200 border border-rose-700/50 text-xs font-mono font-bold">
-            Turno #{String(turnoActivo.correlativo).padStart(3, '0')}
-          </span>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <Dato rotulo="Fondo inicial" valor={formatPEN(turnoActivo.monto_apertura)} />
+          {turnoActivo.monto_ventas !== undefined && (
+            <Dato
+              rotulo={turnoActivo.total_ventas !== undefined ? `Ventas (${turnoActivo.total_ventas})` : 'Ventas'}
+              valor={formatPEN(turnoActivo.monto_ventas)}
+            />
+          )}
+          {saldoEsperado != null && <Dato rotulo="Saldo esperado" valor={formatPEN(saldoEsperado)} />}
         </div>
 
-        {/* Contenido Principal */}
-        <div className="p-6 space-y-4">
-          {/* Mensaje de Seguridad RBAC */}
-          <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/40 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2.5">
-            <ShieldAlert className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-            <div className="leading-relaxed">
-              <span className="font-bold block">Restricción de Seguridad Contable:</span>
-              <span className="text-[11px] opacity-90">
-                Usted ha iniciado sesión como cajero entrante. Por control de auditoría, usted no puede manipular ni arquear la gaveta de otro colaborador. El cierre formal o forzado de este turno corresponde a la administración en <strong>CU-ADMIN-14 (Flujo de Caja & Cierres Z)</strong>.
-              </span>
-            </div>
-          </div>
-
-          {/* Ficha Detallada del Turno Previo No Cerrado */}
-          <div className="p-4 rounded-2xl bg-rose-50/60 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/40 space-y-3">
-            <div className="flex items-center justify-between pb-3 border-b border-rose-200/60 dark:border-rose-900/30">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-rose-200 dark:bg-rose-900/60 text-rose-800 dark:text-rose-200 font-bold text-xs flex items-center justify-center">
-                  <UserX className="w-4 h-4" />
-                </div>
-                <div>
-                  <span className="text-xs font-bold text-slate-900 dark:text-white block">
-                    {turnoActivo.cajero_nombre}
-                  </span>
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400 block">
-                    {turnoActivo.cajero_rol || 'Cajero Saliente'}
-                  </span>
-                </div>
-              </div>
-
-              <div className="text-right text-[11px] text-slate-600 dark:text-slate-400 font-mono">
-                <div className="flex items-center gap-1 text-rose-700 dark:text-rose-300 font-semibold">
-                  <Clock className="w-3.5 h-3.5" />
-                  <span>Abierta hace ~5 horas</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Métricas del turno no cerrado */}
-            <div className="grid grid-cols-3 gap-2 pt-1 text-center font-mono">
-              <div className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-rose-100 dark:border-rose-900/30">
-                <span className="text-[10px] uppercase text-slate-400 block flex items-center justify-center gap-1">
-                  <Coins className="w-3 h-3 text-aurea-copper" /> Fondo Inicial
-                </span>
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                  S/ {turnoActivo.monto_apertura.toFixed(2)}
-                </span>
-              </div>
-
-              <div className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-rose-100 dark:border-rose-900/30">
-                <span className="text-[10px] uppercase text-slate-400 block flex items-center justify-center gap-1">
-                  <Receipt className="w-3 h-3 text-emerald-500" /> Ventas
-                </span>
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                  {turnoActivo.total_ventas || 24} ops (S/ {(turnoActivo.monto_ventas || 2480.0).toFixed(2)})
-                </span>
-              </div>
-
-              <div className="p-2 rounded-xl bg-white dark:bg-slate-900 border border-rose-100 dark:border-rose-900/30">
-                <span className="text-[10px] uppercase text-slate-400 block flex items-center justify-center gap-1">
-                  <Coins className="w-3 h-3 text-amber-500" /> Saldo Esperado
-                </span>
-                <span className="text-xs font-bold text-rose-600 dark:text-rose-400">
-                  S/ {(turnoActivo.efectivo_actual || turnoActivo.monto_esperado || 2730.0).toFixed(2)}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Estado de Notificación / Acuse de Envío */}
-          {notificado ? (
-            <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 space-y-2.5 animate-in slide-in-from-top-2">
-              <div className="flex items-center gap-2 text-xs font-bold text-emerald-800 dark:text-emerald-200">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Notificación enviada a Administración</span>
-              </div>
-              <p className="text-[11px] text-emerald-700 dark:text-emerald-300 leading-relaxed">
-                <strong>{contactoAdministracion ? contactoAdministracion.nombre : 'La administración de la sede'}</strong> ha recibido la solicitud. Ella resolverá el cierre y arqueo en <strong>CU-ADMIN-14 (Flujo de Caja & Supervisar Cierres Z)</strong>.
-              </p>
-
-              <div className="pt-1 flex items-center gap-2 flex-wrap">
-                {whatsappUrl && (
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm transition-colors"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  <span>Avisar por WhatsApp</span>
-                </a>
-                )}
-
-
-              </div>
-            </div>
-          ) : null}
-
-          {/* Botones de Acción Canónicos: Notificar y Cerrar Sesión */}
-          <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={onCerrarSesion}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors flex items-center justify-center gap-2"
-            >
-              <LogOut className="w-4 h-4" />
-              <span>Cerrar Sesión</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleNotificar}
-              disabled={isNotificando || notificado}
-              className={`w-full sm:w-auto px-6 py-2.5 rounded-xl text-xs font-bold text-white transition-all shadow-md flex items-center justify-center gap-2 ${
-                notificado
-                  ? 'bg-emerald-600 hover:bg-emerald-700 opacity-90'
-                  : 'bg-rose-600 hover:bg-rose-700 active:scale-95 shadow-rose-600/25'
-              }`}
-            >
-              <Bell className="w-4 h-4" />
+        {notificado ? (
+          <div role="status" className="rounded-xl bg-estado-ok-50 border border-estado-ok-200 p-3 space-y-2 text-sm text-estado-ok-800">
+            <p className="flex gap-2">
+              <CheckCircle2 className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
               <span>
-                {isNotificando
-                  ? 'Enviando aviso...'
-                  : notificado
-                  ? 'Administración Notificada'
-                  : 'Notificar al Administrador'}
+                <strong>{contactoAdministracion?.nombre ?? 'La administración de la sede'}</strong> recibió el aviso y
+                resolverá el cierre del turno.
               </span>
-            </button>
+            </p>
+            {whatsappUrl && (
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-tactil items-center gap-2 rounded-xl border border-estado-ok-300 bg-white px-4 font-semibold"
+              >
+                <ExternalLink className="w-4 h-4" aria-hidden="true" />
+                Avisar por WhatsApp
+              </a>
+            )}
           </div>
-        </div>
+        ) : (
+          <p className="rounded-xl bg-champan-100 p-3 text-sm flex gap-2">
+            <Info className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
+            Avisa a la administración. Cuando cierre el turno podrás abrir el tuyo.
+          </p>
+        )}
       </div>
-    </div>
+    </Modal>
   );
 };
