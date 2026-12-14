@@ -28,8 +28,9 @@ import type {
 } from '@/types/saasTenants';
 import { mensajeDeErrorApi } from '@/shared/utils/errorApi';
 
-/** Límite de la validación del backend (SaasTenantController@suspender: motivo max:100) */
-const MOTIVO_SUSPENSION_MAX = 100;
+/** El backend exige una justificación de al menos 15 caracteres (SaasTenantController@suspender) */
+const MOTIVO_SUSPENSION_MIN = 15;
+const MOTIVO_SUSPENSION_MAX = 500;
 
 export const SaasTenantsPage: React.FC = () => {
   const navigate = useNavigate();
@@ -222,7 +223,7 @@ export const SaasTenantsPage: React.FC = () => {
   const motivoSuspensionLimpio = motivoSuspension.trim();
 
   const handleConfirmarSuspension = async () => {
-    if (!empresaASuspender || !motivoSuspensionLimpio || ejecutandoAccion) return;
+    if (!empresaASuspender || motivoSuspensionLimpio.length < MOTIVO_SUSPENSION_MIN || ejecutandoAccion) return;
     setEjecutandoAccion(true);
     try {
       const res = await saasTenantsService.suspenderEmpresaPreventiva(empresaASuspender, motivoSuspensionLimpio);
@@ -362,7 +363,7 @@ export const SaasTenantsPage: React.FC = () => {
         textoConfirmar="Suspender empresa"
         tono="alerta"
         cargando={ejecutandoAccion}
-        deshabilitarConfirmar={!motivoSuspensionLimpio}
+        deshabilitarConfirmar={motivoSuspensionLimpio.length < MOTIVO_SUSPENSION_MIN}
         mensaje={
           <div className="space-y-3">
             <p>
@@ -383,8 +384,11 @@ export const SaasTenantsPage: React.FC = () => {
                 placeholder="Ej.: Riesgo de fraude detectado en el último cobro"
                 className="w-full px-3 py-2 rounded-xl bg-white border border-aurea-copper/25 text-sm text-aurea-navy placeholder:text-aurea-navy/40 focus:outline-none focus:ring-2 focus:ring-aurea-copper/50 resize-none disabled:opacity-60"
               />
-              <p className="mt-1 text-xs text-aurea-navy/50 text-right tabular-nums">
-                {motivoSuspension.length}/{MOTIVO_SUSPENSION_MAX}
+              <p className="mt-1 flex justify-between gap-3 text-xs text-aurea-navy/60 tabular-nums">
+                <span>Mínimo {MOTIVO_SUSPENSION_MIN} caracteres</span>
+                <span>
+                  {motivoSuspension.length}/{MOTIVO_SUSPENSION_MAX}
+                </span>
               </p>
             </div>
           </div>

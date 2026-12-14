@@ -122,7 +122,8 @@ export const realSaasTenantsService: SaasTenantsService = {
     return safeResponse(
       apiPost<{ empresa_id?: string; estado: string }>(
         `/saas/tenants/${empresaId}/suspender`,
-        { motivo }
+        // La API guarda un rótulo de hasta 100 caracteres y, aparte, la justificación completa
+        { motivo: Array.from(motivo).slice(0, 100).join(''), detalle: motivo }
       )
     );
   },
