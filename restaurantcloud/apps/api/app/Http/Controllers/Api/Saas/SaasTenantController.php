@@ -24,6 +24,11 @@ class SaasTenantController extends Controller
     /** Medio de pago que se muestra en una empresa en prueba que aún no pagó nada. */
     private const SIN_PAGOS = 'Sin pagos';
 
+    /** `suscripcion.estado` dice `en_gracia`; la consola, igual que `empresa.estado`, usa `periodo_gracia`. */
+    private const GRACIA_SUSCRIPCION = 'en_gracia';
+
+    private const GRACIA_CONSOLA = 'periodo_gracia';
+
     public function __construct(
         private TenantProvisioningService $provisioningService
     ) {}
@@ -152,7 +157,7 @@ class SaasTenantController extends Controller
 
             if ($t->estado_suscripcion === 'activa') {
                 $activasCount++;
-            } elseif ($t->estado_suscripcion === 'periodo_gracia') {
+            } elseif ($t->estado_suscripcion === self::GRACIA_SUSCRIPCION) {
                 $enGraciaCount++;
                 $mrrEnRiesgo += $precioMensual;
             } elseif ($t->estado_suscripcion === 'suspendida') {
@@ -181,7 +186,7 @@ class SaasTenantController extends Controller
         $query = DB::table('v_saas_tenants_resumen');
 
         if ($tabEstado !== 'todos') {
-            $query->where('estado_suscripcion', $tabEstado);
+            $query->where('estado_suscripcion', $tabEstado === self::GRACIA_CONSOLA ? self::GRACIA_SUSCRIPCION : $tabEstado);
         }
 
         if ($planId !== 'todos' && is_numeric($planId)) {
@@ -221,7 +226,7 @@ class SaasTenantController extends Controller
                 'plan_id' => (int) $row->plan_id,
                 'plan_nombre' => $row->plan_nombre,
                 'locales_activos' => (int) ($row->locales_activos_conteo ?? 0),
-                'estado_suscripcion' => $row->estado_suscripcion ?? 'activa',
+                'estado_suscripcion' => $this->estadoParaConsola($row->estado_suscripcion ?? 'activa'),
                 'dias_gracia_restantes' => $diasGracia,
                 'dia_gracia_actual' => max(1, 6 - $diasGracia),
                 'fecha_proximo_cobro' => $row->fecha_fin_periodo ? Carbon::parse($row->fecha_fin_periodo)->toIso8601String() : now()->addMonth()->toIso8601String(),
@@ -338,7 +343,7 @@ class SaasTenantController extends Controller
                 'precio_mensual' => $plan ? (float) $plan->precio_mensual : 80.0,
                 'ciclo' => $suscripcion->ciclo_facturacion ?? 'mensual',
             ],
-            'estado_suscripcion' => $suscripcion ? $suscripcion->estado : $empresa->estado,
+            'estado_suscripcion' => $this->estadoParaConsola($suscripcion ? $suscripcion->estado : $empresa->estado),
             'dias_gracia_restantes' => $diasGracia,
             'dia_gracia_actual' => max(1, 6 - $diasGracia),
             'fecha_registro' => $empresa->fecha_registro ? Carbon::parse($empresa->fecha_registro)->toIso8601String() : now()->toIso8601String(),
@@ -545,5 +550,10 @@ class SaasTenantController extends Controller
             ->get();
 
         return ApiResponse::ok($planes);
+    }
+
+    private function estadoParaConsola(string $estado): string
+    {
+        return $estado === self::GRACIA_SUSCRIPCION ? self::GRACIA_CONSOLA : $estado;
     }
 }

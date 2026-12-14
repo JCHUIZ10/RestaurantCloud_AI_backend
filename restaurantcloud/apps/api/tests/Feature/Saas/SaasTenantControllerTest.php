@@ -310,6 +310,27 @@ class SaasTenantControllerTest extends TestCase
         $this->assertTrue(DB::table('empresa')->where('ruc', $this->testRuc)->exists());
     }
 
+    public function test_una_suscripcion_en_gracia_aparece_en_su_pestana_y_metricas(): void
+    {
+        $antes = $this->getJson('/api/v1/saas/tenants', $this->headersSaas())->json('datos.metricas');
+
+        $empresaId = $this->postJson('/api/v1/saas/tenants/alta-manual', $this->payloadAltaValido(), $this->headersSaas())
+            ->assertStatus(201)
+            ->json('datos.empresa_id');
+        DB::table('suscripcion')->where('empresa_id', $empresaId)->update(['estado' => 'en_gracia']);
+
+        $listado = $this->getJson("/api/v1/saas/tenants?tab_estado=periodo_gracia&buscar={$this->testRuc}", $this->headersSaas())
+            ->assertOk()
+            ->assertJsonPath('datos.total_filas', 1)
+            ->assertJsonPath('datos.tenants.0.estado_suscripcion', 'periodo_gracia');
+        $this->assertSame($antes['suscripciones_en_gracia'] + 1, $listado->json('datos.metricas.suscripciones_en_gracia'));
+        $this->assertGreaterThan($antes['mrr_en_riesgo_pen'], $listado->json('datos.metricas.mrr_en_riesgo_pen'));
+
+        $this->getJson("/api/v1/saas/tenants/{$empresaId}", $this->headersSaas())
+            ->assertOk()
+            ->assertJsonPath('datos.estado_suscripcion', 'periodo_gracia');
+    }
+
     public function test_prueba_vencida_se_suspende_sin_intentar_cobrar(): void
     {
         $empresaId = $this->altaDePrueba();
