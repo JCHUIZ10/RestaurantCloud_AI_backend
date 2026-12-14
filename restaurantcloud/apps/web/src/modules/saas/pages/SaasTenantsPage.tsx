@@ -18,6 +18,7 @@ import { FiltrosTenantsBar } from '@/modules/saas/components/tenants/FiltrosTena
 import { columnasTenants } from '@/modules/saas/components/tenants/TenantsTablaDesktop';
 import { TenantCardMobile } from '@/modules/saas/components/tenants/TenantCardMobile';
 import { ModalExpedienteTenant } from '@/modules/saas/components/tenants/ModalExpedienteTenant';
+import { ModalReactivarEmpresa } from '@/modules/saas/components/tenants/ModalReactivarEmpresa';
 import { EstadoVacioTenants } from '@/modules/saas/components/tenants/EstadoVacioTenants';
 import { esEnGracia } from '@/modules/saas/components/tenants/tenantFormato';
 import type {
@@ -68,10 +69,11 @@ export const SaasTenantsPage: React.FC = () => {
   // Id del expediente pedido más recientemente: evita respuestas cruzadas y reaperturas por la URL
   const expedienteSolicitadoRef = useRef<string | null>(null);
 
-  // Acciones del expediente (reenviar cobro / suspender) y confirmación de suspensión
+  // Acciones del expediente (reenviar cobro / suspender / reactivar) y sus confirmaciones
   const [ejecutandoAccion, setEjecutandoAccion] = useState(false);
   const [empresaASuspender, setEmpresaASuspender] = useState<string | null>(null);
   const [motivoSuspension, setMotivoSuspension] = useState('');
+  const [reactivando, setReactivando] = useState(false);
 
   const { mostrar: mostrarToast } = useToast();
 
@@ -243,6 +245,26 @@ export const SaasTenantsPage: React.FC = () => {
     }
   };
 
+  const handleConfirmarReactivacion = async (nota: string) => {
+    if (!expedienteDetalle || ejecutandoAccion) return;
+    setEjecutandoAccion(true);
+    try {
+      const res = await saasTenantsService.reactivarEmpresa(expedienteDetalle.empresa_id, nota);
+      if (res.exito) {
+        setReactivando(false);
+        mostrarToast('Empresa reactivada. Ya puede volver a ingresar.');
+        handleCerrarExpediente();
+        cargarDatos();
+      } else {
+        mostrarToast(res.errores?.[0]?.mensaje || 'No se pudo reactivar la empresa.', 'alerta');
+      }
+    } catch (err) {
+      mostrarToast(mensajeDeErrorApi(err, 'No se pudo reactivar la empresa.'), 'alerta');
+    } finally {
+      setEjecutandoAccion(false);
+    }
+  };
+
   const conFiltros =
     filtros.tab_estado !== 'todos' || (filtros.plan_id ?? 'todos') !== 'todos' || Boolean(filtros.buscar);
 
@@ -347,10 +369,20 @@ export const SaasTenantsPage: React.FC = () => {
           expediente={expedienteDetalle}
           cargando={cargandoExpediente}
           // Con la confirmación abierta, Escape solo debe cerrar la confirmación
-          onClose={empresaASuspender || ejecutandoAccion ? () => undefined : handleCerrarExpediente}
+          onClose={empresaASuspender || reactivando || ejecutandoAccion ? () => undefined : handleCerrarExpediente}
           onReenviarNotificacion={handleReenviarNotificacion}
           onSuspenderPreventivo={handleSolicitarSuspension}
+          onReactivar={() => setReactivando(true)}
           cargandoAccion={ejecutandoAccion}
+        />
+      )}
+
+      {reactivando && expedienteDetalle && (
+        <ModalReactivarEmpresa
+          expediente={expedienteDetalle}
+          cargando={ejecutandoAccion}
+          onCerrar={() => setReactivando(false)}
+          onConfirmar={handleConfirmarReactivacion}
         />
       )}
 

@@ -66,6 +66,10 @@ export interface SaasTenantsService {
     empresaId: string,
     motivo: string
   ): Promise<ApiResponse<{ empresa_id?: string; estado: string }>>;
+  reactivarEmpresa(
+    empresaId: string,
+    nota: string
+  ): Promise<ApiResponse<{ empresa_id?: string; estado: string }>>;
   reenviarNotificacionCobro(
     empresaId: string
   ): Promise<ApiResponse<{ mensaje: string; correo: string; correo_enviado?: boolean; invitacion_token?: string; invitacion_url?: string }>>;
@@ -125,6 +129,18 @@ export const realSaasTenantsService: SaasTenantsService = {
         // La API guarda un rótulo de hasta 100 caracteres y, aparte, la justificación completa
         { motivo: Array.from(motivo).slice(0, 100).join(''), detalle: motivo }
       )
+    );
+  },
+
+  /**
+   * Levanta la suspensión de una empresa con una nota de auditoría
+   */
+  async reactivarEmpresa(
+    empresaId: string,
+    nota: string
+  ): Promise<ApiResponse<{ empresa_id?: string; estado: string }>> {
+    return safeResponse(
+      apiPost<{ empresa_id?: string; estado: string }>(`/saas/tenants/${empresaId}/reactivar`, { nota })
     );
   },
 

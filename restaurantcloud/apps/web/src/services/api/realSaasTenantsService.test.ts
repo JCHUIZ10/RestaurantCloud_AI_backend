@@ -7,6 +7,14 @@ vi.mock('./client', async (original) => ({
   apiPost: vi.fn().mockResolvedValue({ exito: true, datos: { estado: 'suspendida' } }),
 }));
 
+describe('reactivarEmpresa', () => {
+  it('envía la nota de auditoría a la ruta de reactivación', async () => {
+    await realSaasTenantsService.reactivarEmpresa('e1', 'Se aclaró el caso con el titular.');
+
+    expect(apiPost).toHaveBeenCalledWith('/saas/tenants/e1/reactivar', { nota: 'Se aclaró el caso con el titular.' });
+  });
+});
+
 describe('suspenderEmpresaPreventiva', () => {
   beforeEach(() => vi.mocked(apiPost).mockClear());
 

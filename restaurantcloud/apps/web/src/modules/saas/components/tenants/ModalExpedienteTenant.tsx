@@ -38,6 +38,7 @@ interface ModalExpedienteTenantProps {
   onClose: () => void;
   onReenviarNotificacion: (empresaId: string) => void;
   onSuspenderPreventivo: (empresaId: string) => void;
+  onReactivar: (empresaId: string) => void;
   cargandoAccion?: boolean;
 }
 
@@ -263,6 +264,7 @@ export const ModalExpedienteTenant: React.FC<ModalExpedienteTenantProps> = ({
   onClose,
   onReenviarNotificacion,
   onSuspenderPreventivo,
+  onReactivar,
   cargandoAccion = false,
 }) => {
   if (!expediente) {
@@ -314,19 +316,22 @@ export const ModalExpedienteTenant: React.FC<ModalExpedienteTenantProps> = ({
         )
       }
       pie={
-        esSuspendida ? undefined : (
+        esSuspendida ? (
+          <Button disabled={cargandoAccion} onClick={() => onReactivar(expediente.empresa_id)} className="hover:bg-tinta-700">
+            Reactivar empresa
+            <RotateCcw className="w-4 h-4 text-aurea-copper" aria-hidden="true" />
+          </Button>
+        ) : (
           <>
-            {!esSuspendida && (
-              <Button
-                variant="outline"
-                className="sm:mr-auto border-estado-error-200 text-estado-error-700 hover:bg-estado-error-50 hover:border-estado-error-400"
-                disabled={cargandoAccion}
-                onClick={() => onSuspenderPreventivo(expediente.empresa_id)}
-                leftIcon={<ShieldAlert className="w-4 h-4" aria-hidden="true" />}
-              >
-                Suspender preventivamente
-              </Button>
-            )}
+            <Button
+              variant="outline"
+              className="sm:mr-auto border-estado-error-200 text-estado-error-700 hover:bg-estado-error-50 hover:border-estado-error-400"
+              disabled={cargandoAccion}
+              onClick={() => onSuspenderPreventivo(expediente.empresa_id)}
+              leftIcon={<ShieldAlert className="w-4 h-4" aria-hidden="true" />}
+            >
+              Suspender preventivamente
+            </Button>
             {esGracia && (
               <Button
                 loading={cargandoAccion}
