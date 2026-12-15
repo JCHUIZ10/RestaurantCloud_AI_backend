@@ -1,25 +1,34 @@
 import React from 'react';
-import { createPortal } from 'react-dom';
+import type { LucideIcon } from 'lucide-react';
 import {
   X,
-  Clock,
+  Timer,
+  Users,
   User,
-  Utensils,
+  ChefHat,
   PackageCheck,
   CheckCircle2,
   Receipt,
-  PlusCircle,
+  Plus,
   Link2,
   Split,
   Trash2,
   Scissors,
   AlertTriangle,
+  OctagonAlert,
   RefreshCw,
   UserX,
+  Bell,
+  Flame,
+  Clock,
+  Undo2,
+  NotebookPen,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { MesaDetalleMozoDTO, ItemDetalleComandaDTO } from '@/types/mozo';
 import { ROUTES } from '@/router/routes.constants';
+import { Button, EstadoBadge, IconButton, ModalConfirmacion, Skeleton } from '@/components/ui';
+import { cn } from '@/shared/utils';
 
 interface MesaInspeccionDrawerProps {
   abierto: boolean;
@@ -39,6 +48,78 @@ interface MesaInspeccionDrawerProps {
   onAnularPorQuiebre?: (item: ItemDetalleComandaDTO) => void;
   onReabrirCuenta?: (mesaId: string) => void;
 }
+
+const soles = (n: number) => `S/ ${n.toFixed(2)}`;
+
+/** El verde marca las acciones que resuelven o completan algo (servir, sustituir, liberar). */
+const CLASE_VERDE = 'bg-estado-ok-600 text-white hover:bg-estado-ok-700 shadow-sm';
+const CLASE_PELIGRO = 'text-estado-error-700 border-estado-error-300 hover:bg-estado-error-50 hover:border-estado-error-400';
+
+const Seccion: React.FC<{
+  icono: LucideIcon;
+  titulo: string;
+  cantidad: number;
+  nota: string;
+  children: React.ReactNode;
+}> = ({ icono: Icono, titulo, cantidad, nota, children }) => (
+  <section className="flex flex-col gap-2 shrink-0">
+    <div className="flex items-center gap-2">
+      <Icono className="w-4 h-4 text-aurea-copper shrink-0" aria-hidden="true" />
+      <h3 className="text-sm font-semibold text-aurea-navy">{titulo}</h3>
+      <span className="rounded-full bg-aurea-champagne/50 px-2 text-xs font-semibold tabular-nums text-aurea-navy">{cantidad}</span>
+      <span className="text-xs text-aurea-navy/60 ml-auto">{nota}</span>
+    </div>
+    <div className="flex flex-col gap-2">{children}</div>
+  </section>
+);
+
+const TarjetaItem: React.FC<{ franja?: string; className?: string; children: React.ReactNode }> = ({ franja, className, children }) => (
+  <div className={cn('relative overflow-hidden rounded-xl border bg-white p-3 flex flex-col gap-2 shrink-0', franja && 'pl-4', className)}>
+    {franja && <span className={cn('absolute inset-y-0 left-0 w-1', franja)} aria-hidden="true" />}
+    {children}
+  </div>
+);
+
+const CabeceraItem: React.FC<{ item: ItemDetalleComandaDTO; estado: React.ReactNode }> = ({ item, estado }) => (
+  <div className="flex items-start justify-between gap-2">
+    <div className="min-w-0">
+      <p className="text-sm font-semibold text-aurea-navy">
+        <span className="text-cobre-700 tabular-nums">{item.cantidad}×</span> {item.producto_nombre}
+      </p>
+      {item.nota_cocina && (
+        <p className="text-xs text-aurea-navy/70 mt-0.5 flex items-start gap-1">
+          <NotebookPen className="w-3.5 h-3.5 mt-px shrink-0" aria-hidden="true" />
+          {item.nota_cocina}
+        </p>
+      )}
+    </div>
+    <div className="flex flex-col items-end gap-1 shrink-0">
+      <span className="font-serif font-bold text-aurea-navy tabular-nums">{soles(item.subtotal)}</span>
+      {estado}
+    </div>
+  </div>
+);
+
+const FilaPagado: React.FC = () => (
+  <div className="pt-2 border-t border-aurea-champagne/50 flex items-center justify-between gap-2">
+    <EstadoBadge tono="ok" icono={CheckCircle2}>Pagado</EstadoBadge>
+    <span className="text-xs text-aurea-navy/70 text-right">Para devolverlo, caja debe emitir una nota de crédito.</span>
+  </div>
+);
+
+const FilaAnular: React.FC<{ nota: string; texto: string; onClick: () => void }> = ({ nota, texto, onClick }) => (
+  <div className="pt-2 border-t border-aurea-champagne/50 flex items-center justify-between gap-2">
+    <span className="text-xs text-aurea-navy/60">{nota}</span>
+    <button
+      type="button"
+      onClick={onClick}
+      className="min-h-tactil px-2 -mr-2 rounded-lg text-sm font-semibold text-estado-error-700 hover:bg-estado-error-50 flex items-center gap-1.5"
+    >
+      <Trash2 className="w-4 h-4" aria-hidden="true" />
+      {texto}
+    </button>
+  </div>
+);
 
 export const MesaInspeccionDrawer: React.FC<MesaInspeccionDrawerProps> = ({
   abierto,
@@ -67,582 +148,422 @@ export const MesaInspeccionDrawer: React.FC<MesaInspeccionDrawerProps> = ({
   const esCuentaPedida = detalle?.estado === 'cuenta_pedida';
   const platosCocina = detalle?.items.filter((i) => i.requiere_preparacion) || [];
   const bebidasSalon = detalle?.items.filter((i) => !i.requiere_preparacion) || [];
+  const hayCobrados = Boolean(detalle?.items?.some((i) => i.estado_pago === 'cobrado'));
+
+  const irAComanda = () => {
+    if (detalle?.mesa_id) {
+      navigate(ROUTES.MOZO_COMANDA(detalle.mesa_id));
+    }
+  };
+
+  const botonUnirSeparar = (className?: string) =>
+    detalle?.es_mesa_unida ? (
+      <Button
+        variant="outline"
+        className={cn(CLASE_PELIGRO, className)}
+        leftIcon={<Scissors className="w-4 h-4" aria-hidden="true" />}
+        onClick={() => detalle?.mesa_id && onAbrirModalSeparar && onAbrirModalSeparar(detalle.mesa_id)}
+      >
+        Separar mesas
+      </Button>
+    ) : (
+      <Button
+        variant="outline"
+        className={className}
+        leftIcon={<Link2 className="w-4 h-4" aria-hidden="true" />}
+        onClick={() => detalle?.mesa_id && onAbrirModalUnir && onAbrirModalUnir(detalle.mesa_id)}
+      >
+        Unir mesas
+      </Button>
+    );
+
+  const estadoItemCocina = (item: ItemDetalleComandaDTO) => {
+    if (item.estado === 'no_disponible') return <EstadoBadge tono="error" icono={OctagonAlert}>Plato agotado</EstadoBadge>;
+    if (item.estado === 'listo') return <EstadoBadge tono="alerta" icono={Bell}>Listo para servir</EstadoBadge>;
+    if (item.estado === 'en_preparacion') return <EstadoBadge tono="info" icono={Flame}>En preparación · {item.minutos_en_estado} min</EstadoBadge>;
+    if (item.estado === 'entregado') return <EstadoBadge tono="ok" icono={CheckCircle2}>Servido</EstadoBadge>;
+    return <EstadoBadge tono="neutro" icono={Clock}>En espera</EstadoBadge>;
+  };
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden flex justify-end">
-      {/* Backdrop oscuro translúcido */}
+      {/* Fondo que cierra el panel */}
       <div
-        className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity animate-fade-in"
+        className="fixed inset-0 bg-aurea-navy/50 backdrop-blur-xs transition-opacity animate-fade-in"
         onClick={onCerrar}
+        aria-hidden="true"
       />
 
-      {/* Panel lateral 440px táctil */}
-      <div className="relative w-full max-w-[440px] bg-white h-full shadow-2xl flex flex-col z-10 animate-slide-left select-none">
-        {/* Encabezado del Drawer */}
-        <div className="p-4 bg-aurea-navy text-white flex items-start justify-between border-b border-aurea-copper/30">
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="font-serif text-2xl font-bold tracking-tight text-white">
+      {/* Panel lateral */}
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Detalle de la mesa ${detalle?.numero || ''}`}
+        className="relative w-full max-w-[440px] bg-white h-full shadow-2xl flex flex-col z-10 animate-slide-left select-none border-l border-aurea-champagne/70"
+      >
+        {/* Encabezado */}
+        <div className="shrink-0 bg-aurea-navy text-white px-4 py-4 flex items-start gap-3 border-b border-aurea-copper/30">
+          <div className="mr-auto min-w-0">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="font-serif font-bold text-2xl leading-none">
                 {detalle?.etiqueta_union ? detalle.etiqueta_union : `Mesa ${detalle?.numero || '--'}`}
               </h2>
-              <span
-                className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
-                  detalle?.estado === 'cuenta_pedida'
-                    ? 'bg-amber-500 text-slate-950'
-                    : 'bg-aurea-copper/20 text-aurea-champagne border border-aurea-copper/40'
-                }`}
-              >
-                {detalle?.estado === 'cuenta_pedida' ? 'CUENTA PEDIDA' : 'OCUPADA'}
-              </span>
+              {esCuentaPedida ? (
+                <EstadoBadge tono="alerta" tema="oscuro" icono={Receipt}>Cuenta pedida</EstadoBadge>
+              ) : (
+                <EstadoBadge tono="info" tema="oscuro">Ocupada</EstadoBadge>
+              )}
             </div>
-
-            <p className="text-xs text-slate-300 mt-1 flex items-center gap-2">
-              <span>{detalle?.ambiente || 'Salón Principal'}</span>
-              <span>•</span>
-              <span className="font-mono">Comanda #{detalle?.numero_comanda || '149'}</span>
+            <p className="text-sm text-tinta-200 mt-1.5">
+              {detalle?.ambiente || 'Salón Principal'} · Comanda #{detalle?.numero_comanda || '149'}
             </p>
-
-            <div className="flex items-center gap-3 text-[11px] text-aurea-champagne/90 mt-1.5 font-medium">
+            <p className="text-sm text-aurea-champagne mt-1 flex items-center gap-3 tabular-nums">
               <span className="flex items-center gap-1">
-                <Clock className="w-3 h-3 text-aurea-copper" />
+                <Timer className="w-4 h-4 text-aurea-copper" aria-hidden="true" />
                 {detalle?.minutos_en_mesa || 0} min en mesa
               </span>
-              <span>•</span>
               <span className="flex items-center gap-1">
-                <User className="w-3 h-3 text-aurea-copper" />
+                <Users className="w-4 h-4 text-aurea-copper" aria-hidden="true" />
                 {detalle?.comensales || 1} comensales
               </span>
-            </div>
+            </p>
           </div>
-
-          <button
-            onClick={onCerrar}
-            className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <IconButton etiqueta="Cerrar" icono={X} tema="oscuro" onClick={onCerrar} className="-mr-2 -mt-1" />
         </div>
 
-        {/* Banner de Mesas Agrupadas si es mesa unida */}
+        {/* Franja de mesas unidas */}
         {detalle?.es_mesa_unida && (
-          <div className="bg-amber-500/10 border-b border-amber-500/30 px-4 py-2.5 flex items-center justify-between text-xs">
-            <span className="font-semibold text-amber-900 flex items-center gap-1.5 truncate max-w-[300px]">
-              <Link2 className="w-3.5 h-3.5 text-amber-700 shrink-0" />
-              <span className="truncate">{detalle.mesas_agrupadas_detalle || 'Mesas Agrupadas en Salón'}</span>
-            </span>
-            <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded border border-amber-300 shrink-0">
-              🔗 UNIFICADA
-            </span>
+          <div className="shrink-0 bg-aurea-champagne/40 border-b border-aurea-champagne px-4 py-2.5 flex items-center gap-2 text-sm text-aurea-navy">
+            <Link2 className="w-4 h-4 text-cobre-700 shrink-0" aria-hidden="true" />
+            <span className="mr-auto font-semibold truncate">{detalle.mesas_agrupadas_detalle || 'Mesas unidas'}</span>
+            <EstadoBadge tono="info" icono={Link2}>Unida</EstadoBadge>
           </div>
         )}
 
-        {/* Contenido scrolleable del pedido */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
+        {/* Contenido desplazable */}
+        <div className="flex-1 min-h-0 overflow-y-auto scroll-fino p-4 flex flex-col gap-4 text-sm">
           {cargando ? (
-            <div className="flex flex-col items-center justify-center h-48 space-y-2 text-slate-400">
-              <div className="w-6 h-6 border-2 border-aurea-copper border-t-transparent rounded-full animate-spin" />
-              <span>Cargando detalle de comanda...</span>
+            <div aria-busy="true" className="flex flex-col gap-3">
+              <Skeleton className="h-11" />
+              <Skeleton className="h-5 w-32" />
+              <Skeleton className="h-24" />
+              <Skeleton className="h-24" />
+              <Skeleton className="h-5 w-36" />
+              <Skeleton className="h-24" />
             </div>
           ) : (
             <>
-              {/* Información del Mozo responsable */}
-              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80 flex items-center justify-between text-slate-600">
-                <span>Mozo asignado:</span>
-                <strong className="text-slate-900 font-semibold">
-                  {detalle?.mozo_nombre} {detalle?.es_mi_mesa ? '(Tú)' : ''}
+              <div className="shrink-0 rounded-xl bg-white border border-aurea-champagne/70 px-3 py-2.5 flex items-center gap-2">
+                <User className="w-4 h-4 text-aurea-copper" aria-hidden="true" />
+                <span className="text-aurea-navy/70">Atiende</span>
+                <strong className="font-semibold text-aurea-navy ml-auto">
+                  {detalle?.mozo_nombre} {detalle?.es_mi_mesa ? '(tú)' : ''}
                 </strong>
               </div>
 
               {!tieneItems ? (
-                <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-200/80 text-center space-y-2 my-2">
-                  <div className="w-10 h-10 mx-auto rounded-full bg-amber-100 flex items-center justify-center text-amber-700">
-                    <UserX className="w-5 h-5 text-amber-700" />
-                  </div>
-                  <p className="font-semibold text-amber-950 text-xs">Mesa sentada sin comanda activa</p>
-                  <p className="text-[11px] text-amber-800/80 max-w-[280px] mx-auto leading-relaxed">
-                    Los {detalle?.comensales || 2} comensales fueron sentados pero aún no han solicitado platos ni bebidas. Si decidieron retirarse, puedes liberar la mesa de inmediato.
+                <div className="shrink-0 rounded-xl border border-aurea-champagne/70 bg-white flex flex-col items-center text-center gap-2 px-4 py-8">
+                  <span className="w-12 h-12 rounded-full bg-champan-100 text-cobre-700 grid place-items-center">
+                    <UserX className="w-6 h-6" aria-hidden="true" />
+                  </span>
+                  <h3 className="font-serif font-bold text-lg text-aurea-navy">Mesa sentada sin comanda</h3>
+                  <p className="text-sm text-aurea-navy/70 max-w-[280px]">
+                    Los comensales aún no piden platos ni bebidas. Si se retiran, puedes liberar la mesa de inmediato.
                   </p>
                 </div>
               ) : (
                 <>
-                  {/* BLOQUE A: Platos en Cocina KDS */}
-                  <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-bold text-slate-700 uppercase tracking-wider text-[11px] flex items-center gap-1">
-                    <Utensils className="w-3.5 h-3.5 text-aurea-copper" />
-                    Cocina KDS ({platosCocina.length})
-                  </span>
-                  <span className="text-[10px] text-slate-400 font-mono">Requiere cocción</span>
-                </div>
+                  {/* Platos que pasan por cocina */}
+                  <Seccion icono={ChefHat} titulo="En cocina" cantidad={platosCocina.length} nota="Platos que se preparan">
+                    {platosCocina.map((item) => {
+                      const agotado = item.estado === 'no_disponible';
+                      return (
+                        <TarjetaItem
+                          key={item.id}
+                          franja={agotado ? 'bg-estado-error-600' : item.estado === 'listo' ? 'bg-estado-alerta-500' : undefined}
+                          className={agotado ? 'border-estado-error-300 bg-estado-error-50/40' : 'border-aurea-champagne/70'}
+                        >
+                          <CabeceraItem item={item} estado={estadoItemCocina(item)} />
 
-                <div className="space-y-2">
-                  {platosCocina.map((item) => (
-                    <div
-                      key={item.id}
-                      className={`p-2.5 rounded-xl border transition-colors shadow-2xs ${
-                        item.estado === 'no_disponible'
-                          ? 'border-amber-400 bg-amber-50/40'
-                          : 'border-slate-200 bg-white hover:border-slate-300'
-                      }`}
-                    >
-                      <div className="flex items-start justify-between">
-                        <div>
-                          <div className="font-semibold text-slate-900 text-xs flex items-center gap-1.5">
-                            <span className="font-mono text-aurea-copper font-bold">
-                              {item.cantidad}x
-                            </span>
-                            <span>{item.producto_nombre}</span>
-                          </div>
-                          {item.nota_cocina && (
-                            <p className="text-[11px] text-amber-700 italic mt-0.5">
-                              ↳ Nota: {item.nota_cocina}
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="flex flex-col items-end gap-1">
-                          <span className="font-serif font-bold text-slate-900 text-xs">
-                            S/ {item.subtotal.toFixed(2)}
-                          </span>
-
-                          {/* Badge de estado del ítem */}
-                          {item.estado === 'no_disponible' ? (
-                            <span className="px-1.5 py-0.2 rounded text-[9px] font-black bg-amber-500 text-slate-950 flex items-center gap-0.5 animate-pulse border border-amber-600">
-                              ⚠️ QUIEBRE
-                            </span>
-                          ) : item.estado === 'listo' ? (
-                            <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-amber-500 text-slate-950 flex items-center gap-0.5 animate-pulse">
-                              🔔 LISTO
-                            </span>
-                          ) : item.estado === 'en_preparacion' ? (
-                            <span className="px-1.5 py-0.2 rounded text-[9px] font-mono bg-orange-100 text-orange-800 border border-orange-200">
-                              ⏳ PREP {item.minutos_en_estado}m
-                            </span>
-                          ) : item.estado === 'entregado' ? (
-                            <span className="px-1.5 py-0.2 rounded text-[9px] font-medium bg-emerald-100 text-emerald-800">
-                              ✓ SERVIDO
-                            </span>
+                          {item.estado_pago === 'cobrado' ? (
+                            <FilaPagado />
+                          ) : agotado ? (
+                            <div className="pt-2 border-t border-estado-error-200 flex flex-col gap-2">
+                              <p className="text-sm font-semibold text-estado-error-800 flex items-start gap-1.5">
+                                <OctagonAlert className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
+                                Plato agotado. Elige cómo resolverlo:
+                              </p>
+                              <div className="grid grid-cols-2 gap-2">
+                                <Button
+                                  className={CLASE_VERDE}
+                                  leftIcon={<RefreshCw className="w-4 h-4" aria-hidden="true" />}
+                                  onClick={() => (onSustituirPlato ? onSustituirPlato(item) : onAtenderQuiebre && onAtenderQuiebre(item))}
+                                >
+                                  Sustituir
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  className={CLASE_PELIGRO}
+                                  leftIcon={<Trash2 className="w-4 h-4" aria-hidden="true" />}
+                                  onClick={() => (onAnularPorQuiebre ? onAnularPorQuiebre(item) : onAtenderQuiebre && onAtenderQuiebre(item))}
+                                >
+                                  Anular
+                                </Button>
+                              </div>
+                            </div>
                           ) : (
-                            <span className="px-1.5 py-0.2 rounded text-[9px] font-mono bg-slate-100 text-slate-600">
-                              En cola
-                            </span>
+                            !esCuentaPedida &&
+                            onAbrirModalAnular && (
+                              <FilaAnular
+                                nota={item.estado === 'entregado' ? 'Ya servido: queda como merma' : 'Se cancela en cocina'}
+                                texto="Anular plato"
+                                onClick={() => onAbrirModalAnular(item)}
+                              />
+                            )
                           )}
-                        </div>
-                      </div>
+                        </TarjetaItem>
+                      );
+                    })}
+                  </Seccion>
 
-                      {/* Bloque especial de resolución para platos con quiebre (CU-MOZO-07) */}
-                      {item.estado_pago === 'cobrado' ? (
-                        <div className="mt-1.5 pt-1.5 border-t border-emerald-100 flex items-center justify-between gap-2">
-                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800 shrink-0">
-                            ✓ PAGADO
-                          </span>
-                          <span className="text-[10px] text-slate-500 text-right">
-                            Para devolverlo, caja debe emitir una nota de crédito.
-                          </span>
-                        </div>
-                      ) : item.estado === 'no_disponible' ? (
-                        <div className="mt-2 pt-2 border-t border-amber-200 bg-amber-50/90 -mx-2.5 -mb-2.5 p-2.5 rounded-b-xl space-y-2">
-                          <p className="text-[11px] font-bold text-amber-900 flex items-center gap-1">
-                            <AlertTriangle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                            <span>Stock agotado en Cocina. Resolver en mesa:</span>
-                          </p>
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => (onSustituirPlato ? onSustituirPlato(item) : onAtenderQuiebre && onAtenderQuiebre(item))}
-                              className="flex-1 py-1.5 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] flex items-center justify-center gap-1 shadow-xs transition-colors"
-                            >
-                              <RefreshCw className="w-3 h-3" />
-                              <span>🔄 Sustituir</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => (onAnularPorQuiebre ? onAnularPorQuiebre(item) : onAtenderQuiebre && onAtenderQuiebre(item))}
-                              className="flex-1 py-1.5 px-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-bold text-[11px] flex items-center justify-center gap-1 shadow-xs transition-colors"
-                            >
-                              <Trash2 className="w-3 h-3" />
-                              <span>✕ Anular</span>
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        /* Botón de anulación táctica ordinaria (CU-MOZO-06) */
-                        !esCuentaPedida && onAbrirModalAnular && (
-                          <div className="mt-1.5 pt-1.5 border-t border-slate-100 flex items-center justify-between">
-                            <span className="text-[10px] text-slate-400 font-mono">
-                              {item.estado === 'entregado' ? '⚠️ Califica como merma' : '🛑 Cancela en KDS'}
-                            </span>
-                            <button
-                              onClick={() => onAbrirModalAnular(item)}
-                              className="text-[10px] text-rose-600 hover:text-rose-800 flex items-center gap-1 font-medium hover:underline"
-                            >
-                              <Trash2 className="w-3 h-3" />
-                              <span>Anular plato</span>
-                            </button>
-                          </div>
-                        )
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* BLOQUE B: Productos de Despacho Directo (Entrega directa) */}
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-bold text-slate-700 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
-                    <PackageCheck className="w-3.5 h-3.5 text-aurea-copper" />
-                    Productos de Despacho Directo ({bebidasSalon.length})
-                  </span>
-                  <span className="text-[10px] text-slate-400 font-mono">Entrega directa</span>
-                </div>
-
-                <div className="space-y-2">
-                  {bebidasSalon.map((item) => (
-                    <div
-                      key={item.id}
-                      className="p-2.5 rounded-xl border border-slate-200 bg-white hover:border-slate-300 transition-colors shadow-2xs"
-                    >
-                      <div className="flex items-start justify-between">
-                        <div>
-                          <div className="font-semibold text-slate-900 text-xs flex items-center gap-1.5">
-                            <span className="font-mono text-aurea-copper font-bold">
-                              {item.cantidad}x
-                            </span>
-                            <span>{item.producto_nombre}</span>
-                          </div>
-                          {item.nota_cocina && (
-                            <p className="text-[11px] text-slate-500 italic mt-0.5">
-                              ↳ {item.nota_cocina}
-                            </p>
-                          )}
-                        </div>
-
-                        <div className="flex flex-col items-end gap-1">
-                          <span className="font-serif font-bold text-slate-900 text-xs">
-                            S/ {item.subtotal.toFixed(2)}
-                          </span>
-
-                          {item.estado === 'listo' ? (
-                            <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-sky-100 text-sky-800 border border-sky-200">
-                              ⚡ ENTREGA DIRECTA
-                            </span>
-                          ) : (
-                            <span className="px-1.5 py-0.2 rounded text-[9px] font-medium bg-emerald-100 text-emerald-800">
-                              ✓ SERVIDO
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      {/* Botón rápido para marcar producto servido */}
-                      {item.estado === 'listo' && (
-                        <div className="mt-2 pt-1.5 border-t border-slate-100">
-                          <button
-                            onClick={() => onMarcarItemServido(item.id)}
-                            className="w-full py-1 px-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold flex items-center justify-center gap-1"
-                          >
-                            <CheckCircle2 className="w-3 h-3" />
-                            <span>✓ Marcar Producto Servido</span>
-                          </button>
-                        </div>
-                      )}
-
-                      {/* Botón de anulación táctica para bebidas / salón */}
-                      {item.estado_pago === 'cobrado' ? (
-                        <div className="mt-1.5 pt-1.5 border-t border-emerald-100 flex items-center justify-between gap-2">
-                          <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800 shrink-0">
-                            ✓ PAGADO
-                          </span>
-                          <span className="text-[10px] text-slate-500 text-right">
-                            Para devolverlo, caja debe emitir una nota de crédito.
-                          </span>
-                        </div>
-                      ) : !esCuentaPedida && onAbrirModalAnular && (
-                        <div className="mt-1.5 pt-1.5 border-t border-slate-100 flex items-center justify-between">
-                          <span className="text-[10px] text-slate-400 font-mono">
-                            {item.estado === 'entregado' ? '⚠️ Califica como merma' : 'Salón'}
-                          </span>
-                          <button
-                            onClick={() => onAbrirModalAnular(item)}
-                            className="text-[10px] text-rose-600 hover:text-rose-800 flex items-center gap-1 font-medium hover:underline"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                            <span>Anular producto</span>
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Nota General de la Comanda */}
-              {detalle?.nota_general && (
-                <div className="p-2.5 rounded-lg bg-amber-50/80 border border-amber-200 text-amber-900 text-xs">
-                  <span className="font-semibold">📝 Nota de Salón: </span>
-                  {detalle.nota_general}
-                </div>
-              )}
-
-              {/* BLOQUE DIVISIÓN: Subcuentas en Caja POS (CU-MOZO-09) */}
-              {detalle?.es_cuenta_dividida && detalle?.subcuentas_resumen && detalle.subcuentas_resumen.length > 0 && (
-                <div className="p-3 bg-amber-50/90 rounded-xl border border-amber-300">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="font-bold text-amber-950 text-xs flex items-center gap-1.5">
-                      <Split className="w-3.5 h-3.5 text-amber-700" />
-                      Cuenta Dividida ({detalle.partes_subcuentas || detalle.subcuentas_resumen.length} Comprobantes)
-                    </span>
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 bg-amber-200 text-amber-900 rounded font-bold">
-                      EN CAJA POS
-                    </span>
-                  </div>
-                  <div className="space-y-1.5">
-                    {detalle.subcuentas_resumen.map((sub) => (
-                      <div
-                        key={sub.id}
-                        className="p-2 bg-white rounded-lg border border-amber-200 text-xs flex items-center justify-between shadow-2xs"
+                  {/* Productos que se entregan sin pasar por cocina */}
+                  <Seccion icono={PackageCheck} titulo="Entrega directa" cantidad={bebidasSalon.length} nota="No pasan por cocina">
+                    {bebidasSalon.map((item) => (
+                      <TarjetaItem
+                        key={item.id}
+                        franja={item.estado === 'listo' ? 'bg-estado-ok-500' : undefined}
+                        className={item.estado === 'listo' ? 'border-estado-ok-300' : 'border-aurea-champagne/70'}
                       >
-                        <div>
-                          <div className="font-semibold text-slate-800 flex items-center gap-1.5">
-                            <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-slate-100 text-slate-700 uppercase">
-                              {sub.tipo_comprobante}
-                            </span>
-                            <span>{sub.cliente}</span>
-                          </div>
-                          <div className="text-[10px] text-slate-500 mt-0.5">
-                            {sub.documento ? `Doc: ${sub.documento}` : 'Sin doc'} • {sub.medio_pago.toUpperCase()} • {sub.total_items} ítems
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <span className="font-serif font-bold text-slate-900 text-xs">
-                            S/ {sub.total.toFixed(2)}
-                          </span>
-                          <span className="block text-[9px] text-amber-700 font-medium">
-                            {sub.estado === 'cobrado' ? '✓ Cobrado' : '⏳ Pendiente cobro'}
-                          </span>
-                        </div>
-                      </div>
+                        <CabeceraItem
+                          item={item}
+                          estado={
+                            item.estado === 'listo' ? (
+                              <EstadoBadge tono="ok" icono={PackageCheck}>Listo para entregar</EstadoBadge>
+                            ) : (
+                              <EstadoBadge tono="ok" icono={CheckCircle2}>Servido</EstadoBadge>
+                            )
+                          }
+                        />
+
+                        {item.estado === 'listo' && (
+                          <Button
+                            className={cn('w-full', CLASE_VERDE)}
+                            leftIcon={<CheckCircle2 className="w-4 h-4" aria-hidden="true" />}
+                            onClick={() => onMarcarItemServido(item.id)}
+                          >
+                            Marcar como servido
+                          </Button>
+                        )}
+
+                        {item.estado_pago === 'cobrado' ? (
+                          <FilaPagado />
+                        ) : (
+                          !esCuentaPedida &&
+                          onAbrirModalAnular && (
+                            <FilaAnular
+                              nota={item.estado === 'entregado' ? 'Ya servido: queda como merma' : 'Salón'}
+                              texto="Anular producto"
+                              onClick={() => onAbrirModalAnular(item)}
+                            />
+                          )
+                        )}
+                      </TarjetaItem>
                     ))}
-                  </div>
-                </div>
-              )}
+                  </Seccion>
+
+                  {detalle?.nota_general && (
+                    <div className="shrink-0 rounded-xl bg-aurea-champagne/30 border border-aurea-champagne px-3 py-2.5 text-sm text-aurea-navy flex items-start gap-2">
+                      <NotebookPen className="w-4 h-4 mt-0.5 text-cobre-700 shrink-0" aria-hidden="true" />
+                      <span>
+                        <strong className="font-semibold">Nota de la comanda:</strong> {detalle.nota_general}
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Cuenta dividida en subcuentas */}
+                  {detalle?.es_cuenta_dividida && detalle?.subcuentas_resumen && detalle.subcuentas_resumen.length > 0 && (
+                    <section className="relative overflow-hidden shrink-0 rounded-xl border border-estado-alerta-300 bg-estado-alerta-50/40 p-3 pl-4 flex flex-col gap-2">
+                      <span className="absolute inset-y-0 left-0 w-1 bg-estado-alerta-500" aria-hidden="true" />
+                      <div className="flex items-center gap-2">
+                        <h3 className="text-sm font-semibold text-aurea-navy flex items-center gap-1.5">
+                          <Split className="w-4 h-4 text-estado-alerta-700" aria-hidden="true" />
+                          Cuenta dividida · {detalle.partes_subcuentas || detalle.subcuentas_resumen.length} comprobantes
+                        </h3>
+                        <span className="ml-auto">
+                          <EstadoBadge tono="alerta" icono={Receipt}>En caja</EstadoBadge>
+                        </span>
+                      </div>
+                      {detalle.subcuentas_resumen.map((sub) => (
+                        <div
+                          key={sub.id}
+                          className="rounded-lg bg-white border border-estado-alerta-200 p-2.5 flex items-center justify-between gap-2"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-aurea-navy truncate">
+                              <span className="capitalize">{sub.tipo_comprobante}</span> · {sub.cliente}
+                            </p>
+                            <p className="text-xs text-aurea-navy/70">
+                              {sub.documento ? `Doc. ${sub.documento} · ` : ''}
+                              {sub.medio_pago.toUpperCase()} · {sub.total_items} ítems
+                            </p>
+                          </div>
+                          <div className="text-right shrink-0 flex flex-col items-end gap-0.5">
+                            <span className="font-serif font-bold text-aurea-navy tabular-nums">{soles(sub.total)}</span>
+                            {sub.estado === 'cobrado' ? (
+                              <EstadoBadge tono="ok" icono={CheckCircle2}>Cobrado</EstadoBadge>
+                            ) : (
+                              <EstadoBadge tono="neutro" icono={Clock}>Pendiente de cobro</EstadoBadge>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </section>
+                  )}
                 </>
               )}
             </>
           )}
         </div>
 
-        {/* Total Acumulado */}
-        <div className="p-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
-          <span className="font-semibold text-slate-700 text-xs">TOTAL CONSUMO ACTUAL:</span>
-          <span className="font-serif text-xl font-bold text-aurea-navy">
-            S/ {detalle?.total_subtotal?.toFixed(2) || '0.00'}
+        {/* Total */}
+        <div className="shrink-0 px-4 py-3 bg-aurea-ivory border-t border-aurea-champagne/70 flex items-center justify-between">
+          <span className="text-sm font-semibold text-aurea-navy/70">Total del consumo</span>
+          <span className="font-serif font-bold text-2xl text-aurea-navy tabular-nums">
+            {soles(detalle?.total_subtotal ?? 0)}
           </span>
         </div>
 
-        {/* Barra de Acciones Rápidas Integradas (Conecta los otros CUs) */}
-        <div className="p-4 bg-white border-t border-slate-200 space-y-2">
+        {/* Acciones de la mesa */}
+        <div className="shrink-0 bg-white border-t border-aurea-champagne/70 p-4 flex flex-col gap-2">
           {!tieneItems ? (
             <>
-              {/* Botón Primario: Tomar Pedido inicial */}
-              <button
-                onClick={() => {
-                  if (detalle?.mesa_id) {
-                    navigate(ROUTES.MOZO_COMANDA(detalle.mesa_id));
-                  }
-                }}
-                className="w-full py-3 px-4 rounded-xl text-xs font-bold bg-aurea-copper hover:bg-[#c48e5d] text-aurea-navy transition-all flex items-center justify-center gap-2 shadow-sm active:scale-98"
+              <Button
+                className="w-full bg-aurea-copper text-aurea-navy hover:bg-aurea-copper/85"
+                leftIcon={<Plus className="w-4 h-4" aria-hidden="true" />}
+                onClick={irAComanda}
               >
-                <PlusCircle className="w-4 h-4 text-aurea-navy" />
-                <span>＋ Tomar Pedido (CU-MOZO-02)</span>
-              </button>
-
-              {/* Fila: Operación de Salón para mesa recién abierta / sin consumo (Unir o Separar Mesas) */}
-              <div className="pt-0.5">
-                {detalle?.es_mesa_unida ? (
-                  <button
-                    onClick={() =>
-                      detalle?.mesa_id && onAbrirModalSeparar && onAbrirModalSeparar(detalle.mesa_id)
-                    }
-                    className="w-full py-2.5 px-3 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 transition-all flex items-center justify-center gap-1.5 active:scale-98"
-                  >
-                    <Scissors className="w-3.5 h-3.5 text-rose-600" />
-                    <span>✂️ Separar Mesas</span>
-                  </button>
-                ) : (
-                  <button
-                    onClick={() =>
-                      detalle?.mesa_id && onAbrirModalUnir && onAbrirModalUnir(detalle.mesa_id)
-                    }
-                    className="w-full py-2.5 px-3 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 transition-all flex items-center justify-center gap-1.5 active:scale-98"
-                  >
-                    <Link2 className="w-3.5 h-3.5 text-slate-700" />
-                    <span>🔗 Unir Mesas Contiguas</span>
-                  </button>
-                )}
-              </div>
-
-              {/* Botón Liberar Mesa (Cliente se retiró sin consumo) */}
-              <button
+                Tomar pedido
+              </Button>
+              {botonUnirSeparar('w-full')}
+              <Button
+                variant="outline"
+                className="w-full bg-estado-ok-50 text-estado-ok-800 border-estado-ok-300 hover:bg-estado-ok-100 hover:border-estado-ok-400"
+                leftIcon={<UserX className="w-4 h-4" aria-hidden="true" />}
                 onClick={() => setModalConfirmarLiberar(true)}
-                className="w-full py-2.5 px-4 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition-all flex items-center justify-center gap-2 active:scale-98"
               >
-                <UserX className="w-4 h-4 text-emerald-600" />
-                <span>🍃 Liberar Mesa (Cliente se retiró sin consumir)</span>
-              </button>
+                Liberar mesa
+              </Button>
+              <p className="text-xs text-aurea-navy/60 text-center">Úsalo si el cliente se retiró sin consumir.</p>
+            </>
+          ) : esCuentaPedida ? (
+            <>
+              <Button
+                className="w-full bg-estado-alerta-400 text-estado-alerta-950 hover:bg-estado-alerta-500"
+                leftIcon={<Receipt className="w-4 h-4" aria-hidden="true" />}
+                onClick={() => detalle?.mesa_id && onSolicitarOVerCuenta(detalle.mesa_id)}
+              >
+                {detalle?.es_cuenta_dividida ? 'Ver precuenta por subcuentas' : 'Ver precuenta'}
+              </Button>
+              {onReabrirCuenta && !hayCobrados && (
+                <>
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    leftIcon={<Undo2 className="w-4 h-4" aria-hidden="true" />}
+                    onClick={() => detalle?.mesa_id && onReabrirCuenta(detalle.mesa_id)}
+                  >
+                    Reabrir cuenta
+                  </Button>
+                  <p className="text-xs text-aurea-navy/60 text-center">Reabrir permite corregir la comanda mientras no haya cobros.</p>
+                </>
+              )}
             </>
           ) : (
-            esCuentaPedida ? (
-              /* En CUENTA PEDIDA: Ver Cuenta y, mientras no haya cobros, reabrirla para corregir la comanda */
-              <>
-                <button
-                  onClick={() => detalle?.mesa_id && onSolicitarOVerCuenta(detalle.mesa_id)}
-                  className="w-full py-3.5 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-md active:scale-98 bg-amber-500 hover:bg-amber-600 text-slate-950 border border-amber-400 font-bold"
+            <>
+              {/* Móvil: dos acciones principales y tres secundarias en una fila compacta */}
+              <div className="grid grid-cols-2 sm:grid-cols-1 gap-2">
+                <Button
+                  className="bg-aurea-copper text-aurea-navy hover:bg-aurea-copper/85 px-2 whitespace-nowrap"
+                  leftIcon={<Plus className="hidden sm:block w-4 h-4" aria-hidden="true" />}
+                  onClick={irAComanda}
                 >
-                  <Receipt className="w-4 h-4 text-slate-950" />
-                  <span>{detalle?.es_cuenta_dividida ? 'Ver precuenta por subcuentas' : 'Ver precuenta'}</span>
-                </button>
-                {onReabrirCuenta && !detalle?.items.some((i) => i.estado_pago === 'cobrado') && (
-                  <button
-                    onClick={() => detalle?.mesa_id && onReabrirCuenta(detalle.mesa_id)}
-                    className="w-full py-2.5 px-4 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition-all flex items-center justify-center gap-2 active:scale-98"
+                  Agregar pedido
+                </Button>
+                <Button
+                  className="px-2 whitespace-nowrap"
+                  leftIcon={<Receipt className="hidden sm:block w-4 h-4" aria-hidden="true" />}
+                  onClick={() => detalle?.mesa_id && onSolicitarOVerCuenta(detalle.mesa_id)}
+                >
+                  Solicitar cuenta
+                </Button>
+              </div>
+              <div className="grid grid-cols-3 sm:grid-cols-2 gap-2">
+                {detalle?.es_mesa_unida ? (
+                  <Button
+                    variant="outline"
+                    className={cn('px-1 text-xs sm:text-sm whitespace-nowrap', CLASE_PELIGRO)}
+                    onClick={() => detalle?.mesa_id && onAbrirModalSeparar && onAbrirModalSeparar(detalle.mesa_id)}
                   >
-                    <span>↩ Reabrir cuenta para modificar la comanda</span>
-                  </button>
+                    Separar mesas
+                  </Button>
+                ) : (
+                  <Button
+                    variant="outline"
+                    className="px-1 text-xs sm:text-sm whitespace-nowrap"
+                    onClick={() => detalle?.mesa_id && onAbrirModalUnir && onAbrirModalUnir(detalle.mesa_id)}
+                  >
+                    Unir mesas
+                  </Button>
                 )}
-              </>
-            ) : (
-              <>
-                {/* Botón Primario: Tomar Más Pedidos / Adicionales (CU-MOZO-02) */}
-                <button
-                  onClick={() => {
-                    if (detalle?.mesa_id) {
-                      navigate(ROUTES.MOZO_COMANDA(detalle.mesa_id));
-                    }
-                  }}
-                  className="w-full py-2.5 px-4 rounded-xl text-xs font-bold bg-aurea-copper hover:bg-[#c48e5d] text-aurea-navy transition-all flex items-center justify-center gap-2 shadow-sm active:scale-98"
+                <Button
+                  variant="outline"
+                  className="px-1 text-xs sm:text-sm whitespace-nowrap"
+                  onClick={() => detalle?.mesa_id && onAbrirModalDividir && onAbrirModalDividir(detalle.mesa_id)}
                 >
-                  <PlusCircle className="w-4 h-4 text-aurea-navy" />
-                  <span>＋ Tomar Más Pedidos / Adicionales (CU-MOZO-02)</span>
-                </button>
-
-                {/* Fila 2: Solicitar Precuenta */}
-                <button
-                  onClick={() => detalle?.mesa_id && onSolicitarOVerCuenta(detalle.mesa_id)}
-                  className="w-full py-2.5 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-sm active:scale-98 bg-aurea-navy hover:bg-[#123156] text-[#F4D7B0] border border-[#D5A06F]/50"
-                >
-                  <Receipt className="w-4 h-4 text-[#D5A06F]" />
-                  <span>🧾 Solicitar Cuenta</span>
-                </button>
-
-                {/* Fila 3: Operaciones Especiales de Salón (Unir Mesas & Dividir Cuenta) */}
-                <div className="grid grid-cols-2 gap-2 pt-0.5">
-                  {detalle?.es_mesa_unida ? (
-                    <button
-                      onClick={() =>
-                        detalle?.mesa_id && onAbrirModalSeparar && onAbrirModalSeparar(detalle.mesa_id)
-                      }
-                      className="py-2 px-3 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 transition-all flex items-center justify-center gap-1.5 active:scale-98"
-                    >
-                      <Scissors className="w-3.5 h-3.5 text-rose-600" />
-                      <span>✂️ Separar Mesas</span>
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() =>
-                        detalle?.mesa_id && onAbrirModalUnir && onAbrirModalUnir(detalle.mesa_id)
-                      }
-                      className="py-2 px-3 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition-all flex items-center justify-center gap-1.5 active:scale-98"
-                    >
-                      <Link2 className="w-3.5 h-3.5 text-slate-600" />
-                      <span>🔗 Unir Mesas</span>
-                    </button>
-                  )}
-
-                  <button
-                    onClick={() => {
-                      if (detalle?.mesa_id && onAbrirModalDividir) {
-                        onAbrirModalDividir(detalle.mesa_id);
-                      }
-                    }}
-                    className="py-2 px-3 rounded-xl text-xs font-semibold bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 transition-all flex items-center justify-center gap-1 active:scale-98"
-                  >
-                    <Split className="w-3.5 h-3.5 text-slate-500" />
-                    <span>➗ Dividir Cuenta</span>
-                  </button>
-                </div>
-
-                {/* Fila 4: Anulación Total de Comanda Destructiva (CU-MOZO-06 Vista 1) */}
+                  Dividir cuenta
+                </Button>
                 {detalle?.items && detalle.items.length > 0 && onAbrirModalAnularComanda && (
-                  <button
-                    onClick={() => detalle?.mesa_id && onAbrirModalAnularComanda(detalle.mesa_id)}
-                    disabled={detalle.items.some((i) => i.estado_pago === 'cobrado')}
+                  <Button
+                    variant="outline"
+                    disabled={hayCobrados}
                     title={
-                      detalle.items.some((i) => i.estado_pago === 'cobrado')
+                      hayCobrados
                         ? 'Hay platos ya pagados: caja debe emitir la nota de crédito antes de anular la comanda.'
                         : undefined
                     }
-                    className="w-full py-2 px-3 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 disabled:opacity-50 disabled:cursor-not-allowed text-rose-800 border border-rose-200 hover:border-rose-300 transition-all flex items-center justify-center gap-1.5 active:scale-98"
+                    className={cn('px-1 text-xs sm:text-sm whitespace-nowrap sm:col-span-2', CLASE_PELIGRO)}
+                    leftIcon={<AlertTriangle className="hidden sm:block w-4 h-4" aria-hidden="true" />}
+                    onClick={() => detalle?.mesa_id && onAbrirModalAnularComanda(detalle.mesa_id)}
                   >
-                    <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
-                    <span>⚠️ Anular Comanda Completa de Mesa {detalle.numero}</span>
-                  </button>
+                    <span className="sm:hidden">Anular comanda</span>
+                    <span className="hidden sm:inline">Anular toda la comanda</span>
+                  </Button>
                 )}
-              </>
-            )
+              </div>
+            </>
           )}
         </div>
       </div>
 
-      {/* Modal Confirmación de Liberación Sin Consumo */}
-      {modalConfirmarLiberar &&
-        createPortal(
-        <div className="fixed inset-0 z-[70] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200">
-            <div className="w-12 h-12 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto mb-3">
-              <UserX className="w-6 h-6" />
-            </div>
-            <h3 className="text-base font-bold text-slate-800 text-center font-serif">
-              ¿Liberar Mesa {detalle?.numero}?
-            </h3>
-            {detalle?.es_mesa_unida ? (
-              <div className="mt-2.5 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed text-left flex gap-2 items-start">
-                <Link2 className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                <span>
-                  <strong>Mesa Unificada:</strong> El cliente se retiró sin consumir. Al liberar esta mesa, <strong>todas las mesas unidas del grupo se separarán automáticamente</strong> y volverán a estar libres e independientes como nuevas.
-                </span>
-              </div>
-            ) : (
-              <p className="text-xs text-slate-600 text-center mt-2 leading-relaxed">
-                El cliente se retiró sin ordenar ningún producto. La mesa volverá al estado <strong>LIBRE</strong> de inmediato y la comanda vacía se anulará sin penalización.
-              </p>
-            )}
-            <div className="mt-5 flex gap-2">
-              <button
-                type="button"
-                onClick={() => setModalConfirmarLiberar(false)}
-                className="flex-1 py-2.5 rounded-xl border border-slate-200 text-slate-600 font-semibold text-xs hover:bg-slate-50 transition-colors"
-              >
-                Cancelar
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (detalle?.mesa_id && onLiberarMesaSinConsumo) {
-                    onLiberarMesaSinConsumo(detalle.mesa_id);
-                  }
-                  setModalConfirmarLiberar(false);
-                }}
-                className="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition-colors flex items-center justify-center gap-1.5"
-              >
-                <span>Liberar Mesa</span>
-              </button>
-            </div>
-          </div>
-        </div>,
-          document.body
-        )}
+      {/* Confirmación para liberar una mesa sin consumo */}
+      <ModalConfirmacion
+        abierto={modalConfirmarLiberar}
+        onCerrar={() => setModalConfirmarLiberar(false)}
+        onConfirmar={() => {
+          if (detalle?.mesa_id && onLiberarMesaSinConsumo) {
+            onLiberarMesaSinConsumo(detalle.mesa_id);
+          }
+          setModalConfirmarLiberar(false);
+        }}
+        titulo={`¿Liberar la mesa ${detalle?.numero ?? ''}?`}
+        tono="alerta"
+        textoConfirmar="Liberar mesa"
+        mensaje={
+          detalle?.es_mesa_unida
+            ? 'Al liberarla, las mesas unidas se separarán y quedarán libres, cada una por su lado.'
+            : 'El cliente se retiró sin pedir nada. La mesa quedará libre y la comanda vacía se anulará sin costo.'
+        }
+      />
     </div>
   );
 };
