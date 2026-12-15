@@ -36,27 +36,27 @@ interface EstadoFiscalBadgeProps {
 export const EstadoFiscalBadge: React.FC<EstadoFiscalBadgeProps> = ({ comprobante }) => {
   if (comprobante.tipo_comprobante === 'nota_credito') {
     return (
-      <div className="inline-flex flex-col items-start gap-0.5">
+      <span className="inline-flex flex-col items-start gap-0.5">
         <EstadoBadge tono="alerta" icono={FileMinus2}>
           Nota de crédito
         </EstadoBadge>
         {comprobante.documento_modificado && (
           <span className="text-xs text-aurea-navy/70 tabular-nums">Anula {comprobante.documento_modificado}</span>
         )}
-      </div>
+      </span>
     );
   }
 
   if (comprobante.estado === 'anulado') {
     return (
-      <div className="inline-flex flex-col items-start gap-0.5">
+      <span className="inline-flex flex-col items-start gap-0.5">
         <EstadoBadge tono="error" icono={Ban}>
           Anulado
         </EstadoBadge>
         {comprobante.nota_credito_serie_numero && (
           <span className="text-xs text-estado-error-700 tabular-nums">Por {comprobante.nota_credito_serie_numero}</span>
         )}
-      </div>
+      </span>
     );
   }
 

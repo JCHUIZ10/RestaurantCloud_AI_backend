@@ -1,23 +1,29 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  X,
+  AlertCircle,
   AlertTriangle,
-  FileText,
+  ArrowLeft,
+  Ban,
+  Banknote,
   CheckCircle2,
-  QrCode,
   Copy,
-  Printer,
-  Send,
+  FileMinus2,
+  FileText,
+  Flame,
+  Leaf,
   Mail,
-  Edit2,
-  Plus,
-  RotateCcw,
-  ShieldCheck,
-  DollarSign,
+  Minus,
   PackageCheck,
-  Smartphone,
   Pencil,
+  Plus,
+  QrCode,
+  Send,
+  ShieldCheck,
+  Smartphone,
+  UserCheck,
 } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
+import { Button, EstadoBadge, EstadoError, Modal, Skeleton } from '@/components/ui';
 import {
   PrepararAnulacionResponseDTO,
   EmitirNotaCreditoResponseDTO,
@@ -26,12 +32,21 @@ import {
 } from '@/types/caja';
 import { cajaService } from '@/services/serviceAdapter';
 import { useAuthStore } from '@/stores/authStore';
-import { QRCodeSVG } from 'qrcode.react';
 import {
+  cn,
   extraerDigitosMovilPeru,
   formatearTelefonoPeru,
+  formatPEN,
   generarEnlaceWhatsApp,
 } from '@/shared/utils';
+import { ICONOS_MEDIO_PAGO, NOMBRES_MEDIO_DEFECTO, etiquetaTipo, montoMostrado } from './comprobanteFormato';
+import {
+  AvisoFranja,
+  CLASE_BOTON_CONTORNO,
+  CLASE_CAMPO,
+  CLASE_TARJETA,
+  TituloSeccion,
+} from './ElementosAnulacion';
 
 interface ModalEmisionNotaCreditoProps {
   isOpen: boolean;
@@ -40,23 +55,47 @@ interface ModalEmisionNotaCreditoProps {
   onNotaCreditoEmitida: (nc: EmitirNotaCreditoResponseDTO) => void;
 }
 
+/** El código SUNAT se sigue enviando tal cual; en pantalla solo se muestra el motivo en lenguaje claro. */
 const MOTIVOS_SUNAT: { codigo: MotivoNotaCreditoSUNAT; titulo: string; descripcion: string }[] = [
   {
     codigo: '01',
-    titulo: '01 — Anulación de la operación',
-    descripcion: 'Reemisión por cambio de comprobante, modificación global o anulación total de la venta.',
+    titulo: 'Anulación de la operación',
+    descripcion: 'Cambio de comprobante o anulación total de la venta.',
   },
   {
     codigo: '02',
-    titulo: '02 — Anulación por error en el RUC / Documento',
-    descripcion: 'Error en la identificación del titular o razón social del comensal.',
+    titulo: 'Error en el RUC o documento',
+    descripcion: 'Datos equivocados del titular o de la razón social.',
   },
   {
     codigo: '06',
-    titulo: '06 — Devolución total del consumo',
-    descripcion: 'Restitución completa de fondos por inconformidad o retiro del salón.',
+    titulo: 'Devolución total del consumo',
+    descripcion: 'El cliente se retira o no está conforme.',
   },
 ];
+
+const CLASE_BOTON_OK = 'bg-estado-ok-600 text-white hover:bg-estado-ok-700';
+const CLASE_BOTON_OK_ENVIADO =
+  'border-2 border-estado-ok-400 bg-estado-ok-50 text-estado-ok-800 hover:bg-estado-ok-50 hover:border-estado-ok-400 disabled:opacity-100';
+
+const Fila: React.FC<{ etiqueta: string; valor: React.ReactNode; tono?: string; pequena?: boolean }> = ({
+  etiqueta,
+  valor,
+  tono,
+  pequena,
+}) => (
+  <div className={cn('flex items-baseline justify-between gap-3', pequena ? 'text-xs' : 'text-sm')}>
+    <dt className="text-aurea-navy/80">{etiqueta}</dt>
+    <dd className={cn('tabular-nums text-right text-aurea-navy', tono)}>{valor}</dd>
+  </div>
+);
+
+const Celda: React.FC<{ etiqueta: string; children: React.ReactNode }> = ({ etiqueta, children }) => (
+  <div>
+    <dt className="text-xs text-aurea-navy/80">{etiqueta}</dt>
+    <dd className="text-sm font-semibold mt-0.5">{children}</dd>
+  </div>
+);
 
 export const ModalEmisionNotaCredito: React.FC<ModalEmisionNotaCreditoProps> = ({
   isOpen,
@@ -65,7 +104,7 @@ export const ModalEmisionNotaCredito: React.FC<ModalEmisionNotaCreditoProps> = (
   onNotaCreditoEmitida,
 }) => {
   const nombreSede = useAuthStore((s) => s.usuario?.local?.nombre) || 'nuestro restaurante';
-  // Estado de fases: 'formulario' (Vista 2) | 'emitido' (Vista 3)
+  // Fases: formulario de emisión → nota de crédito emitida
   const [paso, setPaso] = useState<'formulario' | 'emitido'>('formulario');
   const [loading, setLoading] = useState<boolean>(true);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -74,17 +113,17 @@ export const ModalEmisionNotaCredito: React.FC<ModalEmisionNotaCreditoProps> = (
   // Datos de preparación
   const [preparacion, setPreparacion] = useState<PrepararAnulacionResponseDTO | null>(null);
 
-  // Parámetros de formulario (Vista 2)
+  // Parámetros del formulario
   const [motivo, setMotivo] = useState<MotivoNotaCreditoSUNAT>('01');
   const [sustento, setSustento] = useState<string>('');
   const [devolucionMetodo, setDevolucionMetodo] = useState<'efectivo' | 'extorno_tarjeta' | 'transferencia'>('efectivo');
 
-  // Resultado de emisión (Vista 3)
+  // Resultado de la emisión
   const [itemsAReingresar, setItemsAReingresar] = useState<string[]>([]);
   const [ncEmitida, setNcEmitida] = useState<EmitirNotaCreditoResponseDTO | null>(null);
   const [copiadoUrl, setCopiadoUrl] = useState<boolean>(false);
 
-  // Datos de contacto de entrega asistida (Vista 3)
+  // Datos de contacto para la entrega asistida
   const [telefonoEnvio, setTelefonoEnvio] = useState<string>('');
   const [emailEnvio, setEmailEnvio] = useState<string>('');
   const [editandoTelefono, setEditandoTelefono] = useState<boolean>(false);
@@ -117,11 +156,11 @@ export const ModalEmisionNotaCredito: React.FC<ModalEmisionNotaCreditoProps> = (
           .map((it: ComprobanteItemAnulacionDTO) => it.id);
         setItemsAReingresar(elegibles);
       } else {
-        const msg = res.errores?.[0]?.mensaje || 'No se pudo cargar la información del comprobante';
+        const msg = res.errores?.[0]?.mensaje || 'No se pudo cargar la información del comprobante.';
         setErrorMsg(msg);
       }
     } catch {
-      setErrorMsg('Error de conexión al preparar la anulación.');
+      setErrorMsg('Revisa la conexión del dispositivo e inténtalo de nuevo. No se ha anulado nada.');
     } finally {
       setLoading(false);
     }
@@ -138,13 +177,11 @@ export const ModalEmisionNotaCredito: React.FC<ModalEmisionNotaCreditoProps> = (
     }
   }, [isOpen, comprobanteId, cargarPreparacion]);
 
-  // Atajos de teclado (F9 emitir, Esc salir)
+  // Atajo F9 para emitir; Esc lo gestiona el modal base
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (!isOpen) return;
-      if (e.key === 'Escape') {
-        onClose();
-      } else if (e.key === 'F9' && paso === 'formulario' && !isSubmitting && sustento.trim().length >= 5) {
+      if (e.key === 'F9' && paso === 'formulario' && !isSubmitting && sustento.trim().length >= 5) {
         e.preventDefault();
         handleConfirmarEmision();
       }
@@ -153,11 +190,11 @@ export const ModalEmisionNotaCredito: React.FC<ModalEmisionNotaCreditoProps> = (
     return () => window.removeEventListener('keydown', handleKeyDown);
   });
 
-  // Confirmar y Emitir Nota de Crédito
+  // Confirmar y emitir la nota de crédito
   const handleConfirmarEmision = async () => {
     if (!comprobanteId || !preparacion) return;
     if (sustento.trim().length < 5) {
-      setErrorMsg('El sustento debe tener al menos 5 caracteres obligatorios por normativa tributaria.');
+      setErrorMsg('El sustento debe tener al menos 5 caracteres.');
       return;
     }
 
@@ -178,28 +215,27 @@ export const ModalEmisionNotaCredito: React.FC<ModalEmisionNotaCreditoProps> = (
         setPaso('emitido');
         onNotaCreditoEmitida(res.datos);
       } else {
-        const msg = res.errores?.[0]?.mensaje || 'Error al emitir la Nota de Crédito.';
+        const msg = res.errores?.[0]?.mensaje || 'No se pudo emitir la nota de crédito.';
         setErrorMsg(msg);
       }
     } catch {
-      setErrorMsg('Fallo de comunicación en la transacción ACID de anulación.');
+      setErrorMsg('No se pudo completar la emisión. Revisa la conexión del dispositivo e inténtalo de nuevo.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  // URL Pública Canónica de la Nota de Crédito
+  // Enlace público de la nota de crédito
   const urlPublicaNC = ncEmitida?.token_digital
     ? `${typeof window !== 'undefined' ? window.location.origin : ''}/c/${ncEmitida.token_digital}`
     : ncEmitida?.url_publica_qr || '';
 
-  // Determinar si el cliente está registrado en BD (o si es Boleta < 700 / Consumidor Final sin cliente)
+  // El envío asistido solo aplica si el cliente está registrado (boletas menores sin cliente no lo tienen)
   const clienteEncontradoEnBd = Boolean(
     preparacion?.cliente_encontrado_en_bd ||
     (preparacion?.cliente_numero_doc && preparacion.cliente_numero_doc.trim() !== '')
   );
 
-  // Copiar URL pública
   const handleCopiarUrl = () => {
     if (!urlPublicaNC) return;
     navigator.clipboard.writeText(urlPublicaNC);
@@ -207,18 +243,17 @@ export const ModalEmisionNotaCredito: React.FC<ModalEmisionNotaCreditoProps> = (
     setTimeout(() => setCopiadoUrl(false), 2500);
   };
 
-  // Iniciar edición de teléfono
   const handleIniciarEdicionTelefono = () => {
     setTempTelefono(extraerDigitosMovilPeru(telefonoEnvio));
     setEditandoTelefono(true);
   };
 
-  // Guardar teléfono inline con estándar Perú
+  // Guardar teléfono con el estándar de Perú
   const handleGuardarTelefono = async () => {
     if (!ncEmitida) return;
     const digits = extraerDigitosMovilPeru(tempTelefono);
     if (!digits || digits.length !== 9) {
-      setErrorMsg('Por favor registra un número celular válido de 9 dígitos.');
+      setErrorMsg('Registra un número celular válido de 9 dígitos.');
       return;
     }
     const nuevoTel = `+51 ${formatearTelefonoPeru(digits)}`;
@@ -230,7 +265,6 @@ export const ModalEmisionNotaCredito: React.FC<ModalEmisionNotaCreditoProps> = (
     setErrorMsg(null);
   };
 
-  // Guardar email inline
   const handleGuardarEmail = async () => {
     if (!ncEmitida) return;
     const nuevoEmail = tempEmail.trim();
@@ -241,12 +275,12 @@ export const ModalEmisionNotaCredito: React.FC<ModalEmisionNotaCreditoProps> = (
     setEditandoEmail(false);
   };
 
-  // Despacho WhatsApp con enlace oficial wa.me
+  // Envío por WhatsApp con el enlace oficial wa.me
   const handleEnviarWhatsApp = async () => {
     if (!ncEmitida) return;
     const digits = extraerDigitosMovilPeru(telefonoEnvio);
     if (!digits || digits.length !== 9) {
-      setErrorMsg('Por favor registra un número celular válido de 9 dígitos para enviar por WhatsApp.');
+      setErrorMsg('Registra un número celular válido de 9 dígitos para enviar por WhatsApp.');
       return;
     }
     setEnviandoWhatsApp(true);
@@ -260,7 +294,7 @@ export const ModalEmisionNotaCredito: React.FC<ModalEmisionNotaCreditoProps> = (
     }
   };
 
-  // Despacho Correo
+  // Envío por correo
   const handleEnviarEmail = async () => {
     if (!ncEmitida) return;
     setEnviandoEmail(true);
@@ -274,779 +308,610 @@ export const ModalEmisionNotaCredito: React.FC<ModalEmisionNotaCreditoProps> = (
 
   if (!isOpen) return null;
 
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="modal-anulacion-titulo"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/80 backdrop-blur-sm animate-in fade-in duration-200"
-    >
-      <div className="relative w-full max-w-4xl max-h-[92vh] flex flex-col bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden font-sans">
-        {/* ========================================================================= */}
-        {/* FASE 1: FORMULARIO DE EMISIÓN DE NOTA DE CRÉDITO (VISTA 2)               */}
-        {/* ========================================================================= */}
-        {paso === 'formulario' && (
-          <>
-            {/* Cabecera */}
-            <div className="px-6 py-4 bg-amber-50/80 dark:bg-amber-950/30 border-b border-amber-200 dark:border-amber-900/50 flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center justify-center font-bold">
-                  <AlertTriangle className="w-5 h-5" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 id="modal-anulacion-titulo" className="text-base font-bold text-slate-900 dark:text-white">
-                      Emisión de Nota de Crédito Electrónica
-                    </h3>
-                    <span className="px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-800 text-[10px] font-bold uppercase tracking-wider">
-                      ⚠️ Operación Irreversible
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Rectificación tributaria formal de comprobante emitido • Anulación contable con reversión en gaveta.
-                  </p>
-                </div>
-              </div>
+  const emitido = paso === 'emitido' && ncEmitida;
+  const puedeEmitir = !isSubmitting && !loading && preparacion !== null && sustento.trim().length >= 5;
+  const MedioIcono = preparacion ? (ICONOS_MEDIO_PAGO[preparacion.medio_pago_codigo] ?? Banknote) : Banknote;
+  const medioNombre = preparacion ? NOMBRES_MEDIO_DEFECTO[preparacion.medio_pago_codigo] : '';
+  const motivoEmitido = ncEmitida ? MOTIVOS_SUNAT.find((m) => m.codigo === ncEmitida.motivo_codigo_sunat) : undefined;
 
-              <button
-                type="button"
-                onClick={onClose}
-                className="w-9 h-9 rounded-xl flex items-center justify-center text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                title="Cancelar y cerrar (Esc)"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+  /* ---------------------------------------------------------------------- */
+  /* Pie                                                                     */
+  /* ---------------------------------------------------------------------- */
+  const pie = emitido ? (
+    <>
+      <p className="mr-auto hidden sm:flex items-center gap-1.5 text-sm text-aurea-navy/80">
+        <ShieldCheck className="w-4 h-4 text-estado-ok-600 shrink-0" aria-hidden="true" />
+        Administración ya recibió el aviso de esta anulación.
+      </p>
+      <Button onClick={onClose} leftIcon={<ArrowLeft className="w-4 h-4" aria-hidden="true" />}>
+        Volver al historial
+      </Button>
+    </>
+  ) : errorMsg && !preparacion && !loading ? (
+    <Button variant="outline" onClick={onClose} className={CLASE_BOTON_CONTORNO}>
+      Cerrar
+    </Button>
+  ) : (
+    <>
+      <p className="mr-auto hidden sm:block text-sm text-aurea-navy/80">Atajos: F9 para emitir · Esc para cerrar</p>
+      <Button variant="outline" onClick={onClose} disabled={isSubmitting} className={CLASE_BOTON_CONTORNO}>
+        Cancelar
+      </Button>
+      <Button
+        variant="danger"
+        onClick={handleConfirmarEmision}
+        disabled={!puedeEmitir}
+        loading={isSubmitting}
+        leftIcon={isSubmitting ? undefined : <CheckCircle2 className="w-4 h-4" aria-hidden="true" />}
+      >
+        {isSubmitting ? 'Emitiendo…' : `Emitir nota de crédito ${preparacion?.serie_nota_credito_sugerida ?? ''}`.trim()}
+      </Button>
+    </>
+  );
 
-            {/* Contenido en 2 Columnas */}
-            <div className="flex-1 overflow-y-auto p-6">
-              {loading ? (
-                <div className="py-20 flex flex-col items-center justify-center text-slate-400">
-                  <RotateCcw className="w-7 h-7 animate-spin text-amber-500 mb-2" />
-                  <p className="text-xs">Cargando datos del comprobante original...</p>
-                </div>
-              ) : errorMsg && !preparacion ? (
-                <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs">
-                  {errorMsg}
-                </div>
-              ) : preparacion ? (
-                  <>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {/* COLUMNA 1: Comprobante Original Afectado */}
-                  <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/60 flex flex-col justify-between">
-                    <div>
-                      <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-700">
-                        <span className="text-[11px] uppercase font-bold text-slate-400 tracking-wider font-mono">
-                          1. Comprobante Afectado
-                        </span>
-                        <span className="px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 font-mono text-[10px] text-slate-600 dark:text-slate-300">
-                          DOC. OFICIAL
-                        </span>
-                      </div>
-
-                      <div className="mt-3.5 space-y-2.5 text-xs">
-                        <div className="flex items-center justify-between">
-                          <span className="text-slate-500">Tipo y Serie:</span>
-                          <span className="font-mono font-bold text-slate-900 dark:text-white text-sm">
-                            {preparacion.serie_numero_original}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center justify-between">
-                          <span className="text-slate-500">Documento:</span>
-                          <span className="font-semibold text-slate-700 dark:text-slate-300 capitalize">
-                            {preparacion.tipo_comprobante_original.replace('_', ' ')} Electrónica
-                          </span>
-                        </div>
-
-                        <div className="flex items-center justify-between">
-                          <span className="text-slate-500">Titular / Pagador:</span>
-                          <span className="font-semibold text-slate-800 dark:text-slate-200 text-right">
-                            {preparacion.cliente_nombre}
-                            {preparacion.cliente_numero_doc ? (
-                              <span className="text-slate-400 block text-[10px] font-mono">
-                                DOC: {preparacion.cliente_numero_doc}
-                              </span>
-                            ) : (
-                              <span className="text-slate-400 block text-[10px] italic">
-                                Consumidor Final (&lt; S/ 700)
-                              </span>
-                            )}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center justify-between">
-                          <span className="text-slate-500">Mesa / Comanda:</span>
-                          <span className="font-mono text-slate-700 dark:text-slate-300">
-                            Mesa {preparacion.mesa_numero}
-                            {preparacion.subcuenta_numero && ` (Sub #${preparacion.subcuenta_numero})`}
-                            {' • '}#{preparacion.comanda_numero}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center justify-between">
-                          <span className="text-slate-500">Medio de Pago:</span>
-                          <span className="font-medium text-slate-700 dark:text-slate-300 capitalize">
-                            {preparacion.medio_pago_codigo === 'efectivo' && '💵 Efectivo'}
-                            {preparacion.medio_pago_codigo === 'tarjeta' && '💳 Tarjeta POS'}
-                            {preparacion.medio_pago_codigo === 'billetera_digital' && '📱 Billetera Digital'}
-                          </span>
-                        </div>
-
-                        <div className="pt-3 border-t border-slate-200 dark:border-slate-700 space-y-1.5 font-mono">
-                          <div className="flex items-center justify-between text-slate-500">
-                            <span>Base Imponible:</span>
-                            <span>S/ {preparacion.base_imponible.toFixed(2)}</span>
-                          </div>
-                          <div className="flex items-center justify-between text-slate-500">
-                            <span>I.G.V. (18% Incluido):</span>
-                            <span>S/ {preparacion.igv.toFixed(2)}</span>
-                          </div>
-                          <div className="flex items-center justify-between text-sm font-extrabold text-slate-900 dark:text-white pt-1">
-                            <span>TOTAL A RECTIFICAR:</span>
-                            <span className="text-rose-600 dark:text-rose-400">
-                              - S/ {preparacion.total_original.toFixed(2)}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700 flex items-center justify-between text-[11px] font-mono">
-                      <span className="text-slate-400">Serie NC asignada:</span>
-                      <span className="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-bold">
-                        {preparacion.serie_nota_credito_sugerida} (Nota de Crédito)
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* COLUMNA 2: Parámetros de Anulación y Devolución */}
-                  <div className="flex flex-col justify-between space-y-4">
-                    <div>
-                      <div className="pb-2 border-b border-slate-200 dark:border-slate-800">
-                        <span className="text-[11px] uppercase font-bold text-slate-400 tracking-wider font-mono">
-                          2. Motivo SUNAT (Catálogo 09)
-                        </span>
-                      </div>
-
-                      {/* Opciones de Motivo SUNAT */}
-                      <div className="mt-3 space-y-2">
-                        {MOTIVOS_SUNAT.map((m) => (
-                          <label
-                            key={m.codigo}
-                            className={`p-3 rounded-2xl border text-xs cursor-pointer transition-all flex items-start gap-2.5 ${
-                              motivo === m.codigo
-                                ? 'bg-amber-50 dark:bg-amber-950/30 border-amber-500 text-slate-900 dark:text-white shadow-xs'
-                                : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:border-slate-300'
-                            }`}
-                          >
-                            <input
-                              type="radio"
-                              name="motivo_sunat"
-                              value={m.codigo}
-                              checked={motivo === m.codigo}
-                              onChange={() => setMotivo(m.codigo)}
-                              className="mt-0.5 text-amber-600 focus:ring-amber-500"
-                            />
-                            <div>
-                              <strong className="block text-slate-900 dark:text-white">
-                                {m.titulo}
-                              </strong>
-                              <span className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight block mt-0.5">
-                                {m.descripcion}
-                              </span>
-                            </div>
-                          </label>
-                        ))}
-                      </div>
-
-                      {/* Sustento Textual Obligatorio */}
-                      <div className="mt-3.5">
-                        <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
-                          Sustento / Motivo Detallado (Obligatorio para Auditoría SUNAT):
-                        </label>
-                        <textarea
-                          rows={2}
-                          value={sustento}
-                          onChange={(e) => setSustento(e.target.value)}
-                          placeholder="Ej. Comensal solicita cambio a Factura con RUC de empresa..."
-                          className="w-full p-2.5 text-xs rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-amber-500/50"
-                        />
-                        <div className="flex items-center justify-between text-[10px] text-slate-400 mt-0.5">
-                          <span>Mínimo 5 caracteres requeridos.</span>
-                          <span className={sustento.length >= 5 ? 'text-emerald-500' : 'text-slate-400'}>
-                            {sustento.length}/255
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Ficha de Devolución de Gaveta */}
-                      {preparacion.medio_pago_codigo === 'efectivo' ? (
-                        <div className="mt-3 p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800/80">
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
-                              <DollarSign className="w-4 h-4 text-amber-600" />
-                              DEVOLUCIÓN DE EFECTIVO DE GAVETA
-                            </span>
-                            <span className="font-mono font-extrabold text-sm text-rose-600 dark:text-rose-400">
-                              - S/ {preparacion.total_original.toFixed(2)}
-                            </span>
-                          </div>
-                          <p className="text-[11px] text-amber-800 dark:text-amber-300 mt-1 font-mono">
-                            Efectivo disminuirá de S/ {preparacion.efectivo_gaveta_actual.toFixed(2)} a{' '}
-                            <strong>S/ {preparacion.efectivo_gaveta_proyectado.toFixed(2)}</strong>.
-                          </p>
-                        </div>
-                      ) : (
-                        <div className="mt-3 p-3 rounded-2xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-600 dark:text-slate-400">
-                          <p>
-                            Pago original fue con <strong>{preparacion.medio_pago_codigo}</strong>. La anulación
-                            extorna la venta sin afectar el efectivo físico en gaveta.
-                          </p>
-                        </div>
-                      )}
-                    </div>
-
-                    {errorMsg && (
-                      <p className="text-xs text-rose-500 font-semibold">{errorMsg}</p>
-                    )}
-                  </div>
-                </div>
-
-                {/* BLOQUE 3: Restitución Asistida a Bodega (Ítems y Bebidas Selladas) */}
-                {preparacion.items && preparacion.items.length > 0 && (
-                  <div className="mt-6 p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700/60">
-                    <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-700">
-                      <div className="flex items-center gap-2">
-                        <PackageCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                        <span className="text-[11px] uppercase font-bold text-slate-700 dark:text-slate-300 tracking-wider font-mono">
-                          3. Restitución Asistida de Stock a Bodega
-                        </span>
-                      </div>
-                      <span className="text-[10px] text-slate-500 font-mono">
-                        {itemsAReingresar.length} ítem(s) seleccionado(s) para reingreso
-                      </span>
-                    </div>
-
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 mb-3">
-                      Seleccione los productos sellados devueltos intactos (bebidas, botellas, latas) para restituir su inventario en bodega. Los platos preparados en cocina se registran como merma y no devuelven insumos para evitar descuadres.
-                    </p>
-
-                    <div className="space-y-2">
-                      {preparacion.items.map((item: ComprobanteItemAnulacionDTO) => {
-                        const estaSeleccionado = itemsAReingresar.includes(item.id);
-                        return (
-                          <div
-                            key={item.id}
-                            className={`p-3 rounded-xl border flex items-center justify-between transition-all ${
-                              item.es_sellado_elegible
-                                ? estaSeleccionado
-                                  ? 'bg-emerald-50/70 dark:bg-emerald-950/20 border-emerald-300 dark:border-emerald-800'
-                                  : 'bg-white dark:bg-slate-800/60 border-slate-200 dark:border-slate-700'
-                                : 'bg-slate-100/60 dark:bg-slate-800/20 border-slate-200/60 dark:border-slate-800 opacity-75'
-                            }`}
-                          >
-                            <div className="flex items-center gap-3">
-                              {item.es_sellado_elegible ? (
-                                <input
-                                  type="checkbox"
-                                  id={`item-reingreso-${item.id}`}
-                                  checked={estaSeleccionado}
-                                  onChange={() => {
-                                    setItemsAReingresar((prev) =>
-                                      prev.includes(item.id) ? prev.filter((id) => id !== item.id) : [...prev, item.id]
-                                    );
-                                  }}
-                                  className="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 dark:border-slate-600"
-                                />
-                              ) : (
-                                <div className="w-4 h-4 flex items-center justify-center text-slate-400">
-                                  <span className="text-xs font-mono">•</span>
-                                </div>
-                              )}
-                              <div>
-                                <label
-                                  htmlFor={item.es_sellado_elegible ? `item-reingreso-${item.id}` : undefined}
-                                  className={`text-xs font-semibold block ${
-                                    item.es_sellado_elegible ? 'cursor-pointer text-slate-800 dark:text-slate-200' : 'text-slate-600 dark:text-slate-400'
-                                  }`}
-                                >
-                                  {item.cantidad}x {item.nombre}
-                                </label>
-                                <span className="text-[10px] text-slate-400 font-mono">
-                                  S/ {item.precio_unitario.toFixed(2)} c/u • Subtotal: S/ {item.subtotal.toFixed(2)}
-                                </span>
-                              </div>
-                            </div>
-
-                            <div className="text-right">
-                              {item.es_sellado_elegible ? (
-                                <span
-                                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold font-mono ${
-                                    estaSeleccionado
-                                      ? 'bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700'
-                                      : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-400'
-                                  }`}
-                                >
-                                  {estaSeleccionado ? '✓ Reingresa a Bodega' : 'No devolver a stock'}
-                                </span>
-                              ) : (
-                                <span className="px-2 py-0.5 rounded-full text-[10px] font-medium font-mono bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-900/50">
-                                  {item.requiere_preparacion ? 'Cocina / Merma culinaria' : 'Stock no descontado'}
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-                  </>
-              ) : null}
-            </div>
-
-            {/* Footer Formulario */}
-            <div className="px-6 py-4 bg-slate-50 dark:bg-slate-900/80 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
-              <span className="text-xs text-slate-500 font-mono hidden sm:inline">
-                🔒 Transacción ACID atómica: conmuta comprobante y genera NC
-              </span>
-
-              <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="px-4 py-2.5 rounded-2xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-                >
-                  Cancelar
-                </button>
-
-                <button
-                  type="button"
-                  disabled={isSubmitting || sustento.trim().length < 5}
-                  onClick={handleConfirmarEmision}
-                  className="px-5 py-2.5 rounded-2xl bg-amber-600 hover:bg-amber-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold transition-all shadow-md flex items-center gap-2"
-                >
-                  {isSubmitting ? (
-                    <>
-                      <RotateCcw className="w-4 h-4 animate-spin" />
-                      <span>Emitiendo NC...</span>
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle2 className="w-4 h-4" />
-                      <span>Confirmar y Emitir Nota de Crédito {preparacion?.serie_nota_credito_sugerida} (F9)</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-          </>
-        )}
-
-        {/* ========================================================================= */}
-        {/* FASE 2: NOTA DE CRÉDITO EMITIDA Y TOKEN QR (VISTA 3 - CERO PAPEL)         */}
-        {/* ========================================================================= */}
-        {paso === 'emitido' && ncEmitida && (
-          <>
-            {/* Banner Superior Verde */}
-            <div className="px-6 py-4 bg-emerald-900/90 text-emerald-100 border-b border-emerald-700 flex items-center justify-between shrink-0">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 flex items-center justify-center font-bold">
-                  <CheckCircle2 className="w-6 h-6" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="text-base font-bold text-white font-mono">
-                      [ ✓ ] Nota de Crédito {ncEmitida.serie_numero} Emitida
-                    </h3>
-                  </div>
-                  <p className="text-xs text-emerald-200 mt-0.5">
-                    Comprobante {ncEmitida.documento_modificado} anulado formalmente • Transacción contable asentada
-                  </p>
-                </div>
-              </div>
-
-              <div className="text-right font-mono">
-                <span className="text-[10px] uppercase tracking-wider text-emerald-300 block">
-                  Gaveta Actualizada
-                </span>
-                <span className="text-sm font-bold text-white">
-                  S/ {ncEmitida.efectivo_gaveta_nuevo.toFixed(2)}
-                </span>
-              </div>
-            </div>
-
-            {/* Contenido Central Vista 3 */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-5">
-              {/* Ficha Resumen de la Nota de Crédito */}
-              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                <div>
-                  <span className="text-slate-400 block text-[10px] uppercase font-mono">
-                    Comprobante Modificado
-                  </span>
-                  <span className="font-mono font-bold text-slate-800 dark:text-slate-200">
-                    {ncEmitida.documento_modificado}
-                  </span>
-                  <span className="text-[10px] text-rose-500 block font-semibold">[ 🚫 ANULADA ]</span>
-                </div>
-
-                <div>
-                  <span className="text-slate-400 block text-[10px] uppercase font-mono">
-                    Motivo Oficial SUNAT
-                  </span>
-                  <span className="font-semibold text-slate-800 dark:text-slate-200">
-                    Catálogo 09 — {ncEmitida.motivo_codigo_sunat}
-                  </span>
-                </div>
-
-                <div>
-                  <span className="text-slate-400 block text-[10px] uppercase font-mono">
-                    Sustento Declarado
-                  </span>
-                  <span className="text-slate-700 dark:text-slate-300 line-clamp-1" title={ncEmitida.sustento_motivo}>
-                    {ncEmitida.sustento_motivo}
-                  </span>
-                </div>
-
-                <div>
-                  <span className="text-slate-400 block text-[10px] uppercase font-mono">
-                    Importe Rectificado
-                  </span>
-                  <span className="font-mono font-bold text-rose-600 dark:text-rose-400 text-sm">
-                    S/ {ncEmitida.importe_rectificado.toFixed(2)}
-                  </span>
-                </div>
-              </div>
-
-              {/* Token QR Dinámico y Enlace Público con Botón Copiar */}
-              <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row items-center gap-5">
-                {/* QR real del enlace público de la nota de crédito */}
-                {urlPublicaNC ? (
-                  <div className="w-28 h-28 rounded-2xl bg-white border-2 border-slate-300 dark:border-slate-700 flex items-center justify-center p-2 shrink-0">
-                    <QRCodeSVG value={urlPublicaNC} size={96} level="M" includeMargin={false} />
-                  </div>
-                ) : (
-                  <div className="w-28 h-28 rounded-2xl bg-slate-100 dark:bg-slate-800 border-2 border-slate-300 dark:border-slate-700 flex flex-col items-center justify-center p-2 text-center shrink-0">
-                    <QrCode className="w-16 h-16 text-slate-800 dark:text-slate-200" />
-                    <span className="text-[9px] font-mono text-slate-500 font-bold mt-1">
-                      SIN ENLACE
-                    </span>
-                  </div>
-                )}
-
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold font-mono">
-                      TOKEN NOTA DE CRÉDITO • CERO PAPEL
-                    </span>
-                  </div>
-                  <h4 className="text-sm font-bold text-slate-900 dark:text-white mt-1">
-                    Constancia Digital Oficial para el Comensal
-                  </h4>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    El cliente puede escanear este código con su smartphone para descargar el PDF de la Nota de Crédito.
-                  </p>
-
-                  {/* Barra de URL con Botón Copiar al externo izquierdo */}
-                  <div className="mt-3 flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleCopiarUrl}
-                      className={`px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all shadow-2xs shrink-0 ${
-                        copiadoUrl
-                          ? 'bg-emerald-600 border-emerald-600 text-white'
-                          : 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-200'
-                      }`}
-                      title="Copiar enlace al portapapeles"
-                    >
-                      {copiadoUrl ? (
-                        <>
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>¡Copiado!</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3.5 h-3.5" />
-                          <span>Copiar</span>
-                        </>
-                      )}
-                    </button>
-
-                    <div className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 font-mono text-xs text-slate-600 dark:text-slate-300 truncate flex-1 select-all">
-                      {urlPublicaNC}
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Entrega Digital Asistida Directa (WhatsApp y Correo) - SOLO SI EL CLIENTE FUE ENCONTRADO EN LA BD */}
-              {clienteEncontradoEnBd && (
-                <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 space-y-3.5 animate-in fade-in duration-200">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] uppercase font-bold text-slate-400 tracking-wider font-mono block">
-                      ENTREGA DIGITAL DIRECTA (OPCIONES ASISTIDAS)
-                    </span>
-                    <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold font-mono">
-                      ✓ Cliente Registrado en BD
-                    </span>
-                  </div>
-
-                  {/* Fila WhatsApp según estandar_telefono_whatsapp.md */}
-                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 p-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                    <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                      <div className="w-8 h-8 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-600 flex items-center justify-center shrink-0">
-                        <Smartphone className="w-4 h-4" />
-                      </div>
-
-                      {editandoTelefono ? (
-                        // Modo Edición / Registro WhatsApp
-                        <div className="flex items-center gap-2 flex-1 flex-wrap">
-                          <span className="font-mono text-slate-500 text-[11px] shrink-0">📱 WhatsApp:</span>
-                          <div className="flex items-center rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 overflow-hidden focus-within:ring-2 focus-within:ring-emerald-500">
-                            {/* Prefijo Fijo No Editable */}
-                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-slate-100 dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-semibold text-xs select-none">
-                              <span>🇵🇪</span>
-                              <span className="font-mono text-[11px]">+51</span>
-                            </div>
-                            {/* Input de Dígitos */}
-                            <input
-                              type="tel"
-                              inputMode="numeric"
-                              value={formatearTelefonoPeru(tempTelefono)}
-                              onChange={(e) => {
-                                const digits = extraerDigitosMovilPeru(e.target.value);
-                                setTempTelefono(digits);
-                              }}
-                              placeholder="987 654 321"
-                              className="w-36 px-2.5 py-1 bg-transparent text-xs font-mono font-bold text-slate-900 dark:text-white focus:outline-hidden"
-                              autoFocus
-                            />
-                          </div>
-                          <button
-                            type="button"
-                            onClick={handleGuardarTelefono}
-                            className="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold shadow-2xs"
-                          >
-                            Guardar
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setEditandoTelefono(false)}
-                            className="px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-400 text-[11px] font-bold"
-                          >
-                            Cancelar
-                          </button>
-                        </div>
-                      ) : (
-                        // Modo Visualización WhatsApp
-                        <div className="min-w-0">
-                          <span className="font-mono text-slate-500 text-[11px] block">📱 WhatsApp:</span>
-                          {telefonoEnvio ? (
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-mono font-bold text-slate-900 dark:text-white text-xs">
-                                {telefonoEnvio.startsWith('+51') ? telefonoEnvio : `+51 ${formatearTelefonoPeru(telefonoEnvio)}`}
-                              </span>
-                              <span className="text-[10px] font-normal text-slate-400 font-mono">[ Registrado ]</span>
-                              <button
-                                type="button"
-                                onClick={handleIniciarEdicionTelefono}
-                                className="px-2 py-0.5 rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px] font-bold text-slate-600 dark:text-slate-300 flex items-center gap-1 transition-colors"
-                              >
-                                <Pencil className="w-3 h-3 text-slate-400" />
-                                <span>Modificar</span>
-                              </button>
-                            </div>
-                          ) : (
-                            <div className="flex items-center gap-2 flex-wrap">
-                              <span className="font-mono text-xs text-slate-400 italic">No registrado</span>
-                              <button
-                                type="button"
-                                onClick={handleIniciarEdicionTelefono}
-                                className="px-2.5 py-0.5 rounded-md bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 border border-emerald-300 dark:border-emerald-800 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1 transition-colors"
-                              >
-                                <Plus className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                                <span>Registrar</span>
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-
-                    {!editandoTelefono && telefonoEnvio && (
-                      <button
-                        type="button"
-                        disabled={enviandoWhatsApp || enviadoWhatsApp}
-                        onClick={handleEnviarWhatsApp}
-                        className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-2xs shrink-0 ${
-                          enviadoWhatsApp
-                            ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800'
-                            : 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                        }`}
-                      >
-                        {enviadoWhatsApp ? (
-                          <>
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                            <span>Enviado</span>
-                          </>
-                        ) : (
-                          <>
-                            <Send className="w-3.5 h-3.5" />
-                            <span>{enviandoWhatsApp ? 'Abriendo...' : 'Enviar WhatsApp'}</span>
-                          </>
-                        )}
-                      </button>
-                    )}
-                  </div>
-
-                {/* Fila Correo Electrónico */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
-                      <Mail className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 block">
-                        ✉️ Correo Electrónico
-                      </span>
-                      {editandoEmail ? (
-                        <div className="flex items-center gap-1.5 mt-1">
-                          <input
-                            type="email"
-                            value={tempEmail}
-                            onChange={(e) => setTempEmail(e.target.value)}
-                            placeholder="cliente@ejemplo.com"
-                            className="px-2 py-1 text-xs rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 w-48 font-mono"
-                          />
-                          <button
-                            type="button"
-                            onClick={handleGuardarEmail}
-                            className="px-2 py-1 bg-emerald-600 text-white rounded-lg text-xs font-bold"
-                          >
-                            Guardar
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setEditandoEmail(false)}
-                            className="px-2 py-1 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-xs"
-                          >
-                            Cancelar
-                          </button>
-                        </div>
-                      ) : emailEnvio ? (
-                        <span className="text-xs font-mono text-slate-600 dark:text-slate-400">
-                          {emailEnvio}
-                        </span>
-                      ) : (
-                        <span className="text-xs text-slate-400 italic">No registrado</span>
-                      )}
-                    </div>
-                  </div>
-
-                  {!editandoEmail && (
-                    <div className="flex items-center gap-2">
-                      {emailEnvio ? (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setTempEmail(emailEnvio);
-                              setEditandoEmail(true);
-                            }}
-                            className="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 flex items-center gap-1"
-                          >
-                            <Edit2 className="w-3 h-3" />
-                            <span>Modificar</span>
-                          </button>
-                          <button
-                            type="button"
-                            disabled={enviandoEmail || enviadoEmail}
-                            onClick={handleEnviarEmail}
-                            className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition-all ${
-                              enviadoEmail
-                                ? 'bg-sky-100 text-sky-800 border border-sky-300'
-                                : 'bg-sky-600 hover:bg-sky-500 text-white'
-                            }`}
-                          >
-                            {enviadoEmail ? (
-                              <>
-                                <CheckCircle2 className="w-3 h-3" />
-                                <span>Enviado</span>
-                              </>
-                            ) : (
-                              <>
-                                <Send className="w-3 h-3" />
-                                <span>{enviandoEmail ? 'Enviando...' : 'Confirmar y Enviar'}</span>
-                              </>
-                            )}
-                          </button>
-                        </>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setTempEmail('');
-                            setEditandoEmail(true);
-                          }}
-                          className="px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 flex items-center gap-1"
-                        >
-                          <Plus className="w-3 h-3" />
-                          <span>Registrar</span>
-                        </button>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-              )}
-
-              {/* Botón Imprimir Físico (Deshabilitado - Cero Papel) */}
-              <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700">
-                <button
-                  type="button"
-                  onClick={() => window.open(urlPublicaNC, '_blank')}
-                  className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 flex items-center gap-2"
-                >
-                  <FileText className="w-4 h-4 text-slate-500" />
-                  <span>Ver PDF Oficial de Nota de Crédito</span>
-                </button>
-
-                <div className="relative group">
-                  <button
-                    type="button"
-                    disabled
-                    className="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700/60 text-slate-400 dark:text-slate-500 text-xs font-medium flex items-center gap-2 cursor-not-allowed"
-                  >
-                    <Printer className="w-4 h-4" />
-                    <span>Imprimir Ticket Físico (DESHABILITADO)</span>
-                  </button>
-                  <div className="absolute bottom-full right-0 mb-1.5 hidden group-hover:block w-56 p-2 rounded-xl bg-slate-900 text-white text-[10px] leading-tight shadow-xl z-20">
-                    Política Cero Papel activa: la constancia oficial se entrega mediante token digital QR y envío asistido.
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Footer Vista 3 */}
-            <div className="px-6 py-4 bg-slate-50 dark:bg-slate-900/80 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
-              <span className="text-xs text-slate-500 flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-500" />
-                <span>Evento de auditoría transmitido a Administración (CU-ADMIN-12).</span>
-              </span>
-
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-5 py-2.5 rounded-2xl bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 text-white dark:text-slate-900 text-xs font-bold transition-all shadow-md flex items-center gap-2"
-              >
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 dark:text-emerald-600" />
-                <span>Finalizar y Volver al Historial (Esc)</span>
-              </button>
-            </div>
-          </>
-        )}
+  /* ---------------------------------------------------------------------- */
+  /* Cuerpo: formulario                                                      */
+  /* ---------------------------------------------------------------------- */
+  const cuerpoFormulario = loading ? (
+    <div aria-busy="true" aria-label="Cargando datos del comprobante" className="grid grid-cols-1 md:grid-cols-[300px_1fr] gap-5">
+      <Skeleton className="h-72" />
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-14" />
+        <Skeleton className="h-14" />
+        <Skeleton className="h-14" />
+        <Skeleton className="h-24" />
       </div>
     </div>
+  ) : errorMsg && !preparacion ? (
+    <EstadoError
+      titulo="No se pudo cargar el comprobante"
+      mensaje={errorMsg}
+      onReintentar={comprobanteId ? () => cargarPreparacion(comprobanteId) : undefined}
+    />
+  ) : preparacion ? (
+    <div className="flex flex-col gap-5">
+      <AvisoFranja tono="alerta" icono={AlertTriangle}>
+        <p>
+          <strong>Esta acción no se puede deshacer.</strong> El comprobante quedará anulado y se emitirá una nota de crédito.
+        </p>
+      </AvisoFranja>
+
+      {errorMsg && (
+        <AvisoFranja tono="error" icono={AlertCircle} rol="alert">
+          <p>
+            <strong>No se pudo emitir la nota de crédito.</strong> {errorMsg}
+          </p>
+        </AvisoFranja>
+      )}
+
+      <div className="grid grid-cols-1 md:grid-cols-[300px_1fr] gap-5 items-start">
+        {/* Comprobante que se anula */}
+        <section className={CLASE_TARJETA}>
+          <div className="px-4 pt-4 pb-3 flex items-center gap-2">
+            <FileText className="w-4 h-4 text-cobre-600" aria-hidden="true" />
+            <h3 className="text-sm font-semibold">Comprobante a anular</h3>
+          </div>
+          <dl className="px-4 pb-3 flex flex-col gap-2">
+            <Fila
+              etiqueta="Comprobante"
+              valor={`${etiquetaTipo(preparacion.tipo_comprobante_original)} ${preparacion.serie_numero_original}`}
+              tono="font-semibold"
+            />
+            <Fila
+              etiqueta="Cliente"
+              valor={
+                <>
+                  {preparacion.cliente_nombre}
+                  <span className="block text-xs text-aurea-navy/80">
+                    {preparacion.cliente_numero_doc ? `Documento ${preparacion.cliente_numero_doc}` : 'Consumidor final'}
+                  </span>
+                </>
+              }
+            />
+            <Fila
+              etiqueta="Mesa"
+              valor={`Mesa ${preparacion.mesa_numero}${preparacion.subcuenta_numero ? ` (Subcuenta #${preparacion.subcuenta_numero})` : ''} · Comanda #${preparacion.comanda_numero}`}
+            />
+            <Fila
+              etiqueta="Medio de pago"
+              valor={
+                <span className="inline-flex items-center gap-1.5">
+                  <MedioIcono className="w-4 h-4 text-cobre-600" aria-hidden="true" />
+                  {medioNombre}
+                </span>
+              }
+            />
+          </dl>
+          <dl className="mx-4 py-3 border-t border-cobre-200 flex flex-col gap-1">
+            <Fila pequena etiqueta="Base imponible" valor={formatPEN(preparacion.base_imponible)} />
+            <Fila pequena etiqueta="IGV (18 %)" valor={formatPEN(preparacion.igv)} />
+          </dl>
+          <div className="mx-4 pb-4 pt-3 border-t border-cobre-200 flex items-end justify-between gap-3">
+            <span className="text-sm font-semibold">Total a devolver</span>
+            <span className="font-serif font-bold text-3xl text-estado-error-700 tabular-nums leading-none">
+              {formatPEN(preparacion.total_original)}
+            </span>
+          </div>
+          <div className="px-4 py-3 border-t border-cobre-200 bg-aurea-ivory rounded-b-xl flex items-center justify-between text-sm">
+            <span className="text-aurea-navy/80">Se emitirá la serie</span>
+            <span className="font-semibold tabular-nums">{preparacion.serie_nota_credito_sugerida}</span>
+          </div>
+        </section>
+
+        {/* Motivo, sustento y devolución */}
+        <div className="flex flex-col gap-4">
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-2">
+              <TituloSeccion>Motivo de la anulación</TituloSeccion>
+            </legend>
+            {MOTIVOS_SUNAT.map((m) => {
+              const seleccionado = motivo === m.codigo;
+              return (
+                <label
+                  key={m.codigo}
+                  className={cn(
+                    'rounded-xl border p-3 min-h-14 flex items-start gap-3 cursor-pointer transition-colors',
+                    seleccionado
+                      ? 'border-aurea-navy bg-cobre-50 ring-1 ring-aurea-navy'
+                      : 'border-cobre-500 bg-white hover:bg-cobre-50'
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="motivo_anulacion"
+                    value={m.codigo}
+                    checked={seleccionado}
+                    onChange={() => setMotivo(m.codigo)}
+                    className="mt-0.5 w-5 h-5 shrink-0 accent-aurea-navy"
+                  />
+                  <span>
+                    <span className="block text-sm font-semibold">{m.titulo}</span>
+                    <span className="block text-sm text-aurea-navy/80">{m.descripcion}</span>
+                  </span>
+                </label>
+              );
+            })}
+          </fieldset>
+
+          <div>
+            <label htmlFor="sustento-anulacion" className="text-sm font-semibold">
+              Sustento <span className="text-estado-error-700">*</span>
+            </label>
+            <textarea
+              id="sustento-anulacion"
+              rows={3}
+              value={sustento}
+              onChange={(e) => setSustento(e.target.value)}
+              placeholder="Ej. El cliente pide cambiar a factura con RUC de empresa"
+              aria-describedby="sustento-ayuda"
+              className={cn(CLASE_CAMPO, 'mt-1 px-3 py-2.5 min-h-20')}
+            />
+            <p id="sustento-ayuda" className="flex justify-between gap-3 text-sm text-aurea-navy/80 mt-1">
+              <span>Mínimo 5 caracteres. Queda registrado para auditoría.</span>
+              <span className={cn('tabular-nums', sustento.trim().length >= 5 && 'text-estado-ok-700 font-semibold')}>
+                {sustento.length}/255
+              </span>
+            </p>
+          </div>
+
+          {preparacion.medio_pago_codigo === 'efectivo' ? (
+            <section className={cn(CLASE_TARJETA, 'p-3.5 flex items-start gap-3')}>
+              <span
+                className="w-10 h-10 rounded-xl bg-estado-alerta-100 text-estado-alerta-800 border border-estado-alerta-400 grid place-items-center shrink-0"
+                aria-hidden="true"
+              >
+                <Banknote className="w-5 h-5" />
+              </span>
+              <div className="mr-auto">
+                <p className="text-sm font-semibold">Se devolverá efectivo de la gaveta</p>
+                <p className="text-sm text-aurea-navy/80 tabular-nums">
+                  Efectivo en caja: {formatPEN(preparacion.efectivo_gaveta_actual)} →{' '}
+                  <strong className="text-aurea-navy">{formatPEN(preparacion.efectivo_gaveta_proyectado)}</strong>
+                </p>
+              </div>
+              <span className="font-semibold text-estado-error-700 tabular-nums whitespace-nowrap">-{formatPEN(preparacion.total_original)}</span>
+            </section>
+          ) : (
+            <section className={cn(CLASE_TARJETA, 'p-3.5 flex items-start gap-3')}>
+              <span
+                className="w-10 h-10 rounded-xl bg-champan-100 text-aurea-navy border border-cobre-300 grid place-items-center shrink-0"
+                aria-hidden="true"
+              >
+                <MedioIcono className="w-5 h-5" />
+              </span>
+              <div>
+                <p className="text-sm font-semibold">El efectivo de la gaveta no cambia</p>
+                <p className="text-sm text-aurea-navy/80">
+                  El pago original fue con <strong>{medioNombre}</strong>. La anulación extorna la venta sin afectar el
+                  efectivo físico.
+                </p>
+              </div>
+            </section>
+          )}
+        </div>
+      </div>
+
+      {/* Bebidas selladas que regresan al inventario */}
+      {preparacion.items && preparacion.items.length > 0 && (
+        <section className={CLASE_TARJETA}>
+          <div className="px-4 pt-4 pb-2 flex items-center gap-2">
+            <PackageCheck className="w-4 h-4 text-cobre-600" aria-hidden="true" />
+            <h3 className="text-sm font-semibold">Devolver bebidas al inventario</h3>
+            <span className="ml-auto text-sm text-aurea-navy/80 tabular-nums">
+              {itemsAReingresar.length} seleccionado{itemsAReingresar.length === 1 ? '' : 's'}
+            </span>
+          </div>
+          <p className="px-4 pb-3 text-sm text-aurea-navy/80">
+            Marca las bebidas selladas que regresan intactas. Los platos preparados en cocina se registran como merma.
+          </p>
+          <ul className="border-t border-cobre-200 divide-y divide-cobre-200">
+            {preparacion.items.map((item: ComprobanteItemAnulacionDTO) => {
+              const estaSeleccionado = itemsAReingresar.includes(item.id);
+              const detalle = (
+                <span className="mr-auto min-w-0">
+                  <span className="block text-sm font-semibold">
+                    {item.cantidad}× {item.nombre}
+                  </span>
+                  <span className="block text-xs text-aurea-navy/80 tabular-nums">
+                    {formatPEN(item.precio_unitario)} c/u · {formatPEN(item.subtotal)}
+                  </span>
+                </span>
+              );
+
+              if (!item.es_sellado_elegible) {
+                return (
+                  <li key={item.id} className="px-3.5 py-2.5 min-h-14 flex items-center gap-3 bg-aurea-ivory">
+                    <span className="w-6 h-6 grid place-items-center text-aurea-navy/50 shrink-0" aria-hidden="true">
+                      <Minus className="w-4 h-4" />
+                    </span>
+                    {detalle}
+                    {item.requiere_preparacion ? (
+                      <EstadoBadge tono="alerta" icono={Flame}>
+                        Merma de cocina
+                      </EstadoBadge>
+                    ) : (
+                      <EstadoBadge tono="info">Sin stock descontado</EstadoBadge>
+                    )}
+                  </li>
+                );
+              }
+
+              return (
+                <li key={item.id}>
+                  <label className="px-3.5 py-2.5 min-h-14 flex items-center gap-3 cursor-pointer hover:bg-aurea-ivory">
+                    <input
+                      type="checkbox"
+                      checked={estaSeleccionado}
+                      onChange={() => {
+                        setItemsAReingresar((prev) =>
+                          prev.includes(item.id) ? prev.filter((id) => id !== item.id) : [...prev, item.id]
+                        );
+                      }}
+                      className="w-6 h-6 shrink-0 accent-estado-ok-600"
+                    />
+                    {detalle}
+                    {estaSeleccionado ? (
+                      <EstadoBadge tono="ok" icono={PackageCheck}>
+                        Vuelve al inventario
+                      </EstadoBadge>
+                    ) : (
+                      <EstadoBadge tono="info">No vuelve al inventario</EstadoBadge>
+                    )}
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+    </div>
+  ) : null;
+
+  /* ---------------------------------------------------------------------- */
+  /* Cuerpo: nota de crédito emitida                                         */
+  /* ---------------------------------------------------------------------- */
+  const cuerpoEmitido = ncEmitida ? (
+    <div className="flex flex-col gap-5">
+      {errorMsg && (
+        <AvisoFranja tono="error" icono={AlertCircle} rol="alert">
+          <p>{errorMsg}</p>
+        </AvisoFranja>
+      )}
+
+      {/* Resumen */}
+      <section className={CLASE_TARJETA}>
+        <dl className="p-4 grid grid-cols-2 md:grid-cols-4 gap-4">
+          <Celda etiqueta="Comprobante anulado">
+            {ncEmitida.documento_modificado}
+            <span className="block mt-1">
+              <EstadoBadge tono="error" icono={Ban}>
+                Anulado
+              </EstadoBadge>
+            </span>
+          </Celda>
+          <Celda etiqueta="Motivo">{motivoEmitido?.titulo ?? ncEmitida.motivo_codigo_sunat}</Celda>
+          <Celda etiqueta="Importe devuelto">
+            <span className="text-estado-error-700 tabular-nums">-{formatPEN(montoMostrado(ncEmitida.importe_rectificado))}</span>
+          </Celda>
+          <Celda etiqueta="Efectivo en caja">
+            <span className="tabular-nums">{formatPEN(ncEmitida.efectivo_gaveta_nuevo)}</span>
+          </Celda>
+        </dl>
+        <p className="px-4 pb-4 text-sm">
+          <span className="text-aurea-navy/80">Sustento: </span>
+          {ncEmitida.sustento_motivo}
+        </p>
+      </section>
+
+      {/* Constancia digital: QR y enlace */}
+      <section className={cn(CLASE_TARJETA, 'p-4 flex flex-col sm:flex-row items-center sm:items-center text-center sm:text-left gap-4')}>
+        {urlPublicaNC ? (
+          <div className="w-28 h-28 rounded-xl bg-white border-2 border-cobre-300 grid place-items-center p-2 shrink-0">
+            <QRCodeSVG value={urlPublicaNC} size={96} level="M" includeMargin={false} />
+          </div>
+        ) : (
+          <div className="w-28 h-28 rounded-xl bg-champan-100 border-2 border-cobre-300 flex flex-col items-center justify-center p-2 text-center shrink-0">
+            <QrCode className="w-14 h-14 text-aurea-navy" aria-hidden="true" />
+            <span className="text-xs font-semibold mt-1">Sin enlace</span>
+          </div>
+        )}
+
+        <div className="flex-1 min-w-0 w-full">
+          <h3 className="text-sm font-semibold">Constancia digital para el cliente</h3>
+          <p className="text-sm text-aurea-navy/80 mt-0.5">
+            El cliente escanea el código para ver o descargar la nota de crédito.
+          </p>
+          <div className="mt-3 flex items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={handleCopiarUrl}
+              leftIcon={
+                copiadoUrl ? (
+                  <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                ) : (
+                  <Copy className="w-4 h-4" aria-hidden="true" />
+                )
+              }
+              className={cn('shrink-0', copiadoUrl ? CLASE_BOTON_OK : CLASE_BOTON_CONTORNO)}
+              title="Copiar enlace al portapapeles"
+            >
+              {copiadoUrl ? '¡Copiado!' : 'Copiar'}
+            </Button>
+            <span className="flex-1 min-w-0 truncate select-all text-left rounded-xl bg-aurea-ivory border border-cobre-500 px-3 min-h-tactil flex items-center text-sm tabular-nums">
+              {urlPublicaNC}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      {/* Envío asistido: solo si el cliente está registrado */}
+      {clienteEncontradoEnBd && (
+        <section className={CLASE_TARJETA}>
+          <div className="px-4 pt-4 pb-3 flex items-center gap-2">
+            <Send className="w-4 h-4 text-cobre-600" aria-hidden="true" />
+            <h3 className="text-sm font-semibold">Enviar al cliente</h3>
+            <span className="ml-auto">
+              <EstadoBadge tono="ok" icono={UserCheck}>
+                Cliente registrado
+              </EstadoBadge>
+            </span>
+          </div>
+
+          <div className="px-4 pb-4 flex flex-col gap-2">
+            {/* WhatsApp */}
+            <div className="rounded-xl border border-cobre-300 bg-white p-3 flex flex-col sm:flex-row sm:items-center gap-3">
+              <div className="mr-auto flex items-center gap-3 min-w-0">
+                <span
+                  className="w-10 h-10 rounded-xl bg-estado-ok-100 text-estado-ok-800 border border-estado-ok-400 grid place-items-center shrink-0"
+                  aria-hidden="true"
+                >
+                  <Smartphone className="w-5 h-5" />
+                </span>
+
+                {editandoTelefono ? (
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs text-aurea-navy/80 shrink-0">WhatsApp</span>
+                    <div className="flex items-center rounded-xl border border-cobre-500 bg-white overflow-hidden focus-within:ring-2 focus-within:ring-aurea-navy/40">
+                      <span className="px-3 min-h-tactil inline-flex items-center bg-champan-100 border-r border-cobre-300 text-sm font-semibold tabular-nums select-none">
+                        +51
+                      </span>
+                      <input
+                        type="tel"
+                        inputMode="numeric"
+                        aria-label="Número de WhatsApp (9 dígitos)"
+                        value={formatearTelefonoPeru(tempTelefono)}
+                        onChange={(e) => setTempTelefono(extraerDigitosMovilPeru(e.target.value))}
+                        placeholder="987 654 321"
+                        className="w-36 px-3 min-h-tactil bg-transparent text-sm tabular-nums font-semibold focus:outline-none"
+                        autoFocus
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="min-w-0">
+                    <p className="text-xs text-aurea-navy/80">WhatsApp</p>
+                    {telefonoEnvio ? (
+                      <p className="text-sm font-semibold tabular-nums">
+                        {telefonoEnvio.startsWith('+51') ? telefonoEnvio : `+51 ${formatearTelefonoPeru(telefonoEnvio)}`}
+                      </p>
+                    ) : (
+                      <p className="text-sm text-aurea-navy/70 italic">Sin número registrado</p>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {editandoTelefono ? (
+                <div className="flex items-center gap-2">
+                  <Button className={CLASE_BOTON_OK} onClick={handleGuardarTelefono}>
+                    Guardar
+                  </Button>
+                  <Button variant="outline" className={CLASE_BOTON_CONTORNO} onClick={() => setEditandoTelefono(false)}>
+                    Cancelar
+                  </Button>
+                </div>
+              ) : telefonoEnvio ? (
+                <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                  <Button
+                    variant="ghost"
+                    onClick={handleIniciarEdicionTelefono}
+                    leftIcon={<Pencil className="w-4 h-4" aria-hidden="true" />}
+                  >
+                    Modificar
+                  </Button>
+                  <Button
+                    variant={enviadoWhatsApp ? 'outline' : 'primary'}
+                    disabled={enviandoWhatsApp || enviadoWhatsApp}
+                    onClick={handleEnviarWhatsApp}
+                    leftIcon={
+                      enviadoWhatsApp ? (
+                        <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                      ) : (
+                        <Send className="w-4 h-4" aria-hidden="true" />
+                      )
+                    }
+                    className={enviadoWhatsApp ? CLASE_BOTON_OK_ENVIADO : CLASE_BOTON_OK}
+                  >
+                    {enviadoWhatsApp ? 'Enviado' : enviandoWhatsApp ? 'Abriendo…' : 'Enviar por WhatsApp'}
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  variant="outline"
+                  className={CLASE_BOTON_CONTORNO}
+                  onClick={handleIniciarEdicionTelefono}
+                  leftIcon={<Plus className="w-4 h-4" aria-hidden="true" />}
+                >
+                  Añadir número
+                </Button>
+              )}
+            </div>
+
+            {/* Correo electrónico */}
+            <div className="rounded-xl border border-cobre-300 bg-white p-3 flex flex-col sm:flex-row sm:items-center gap-3">
+              <div className="mr-auto flex items-center gap-3 min-w-0">
+                <span
+                  className="w-10 h-10 rounded-xl bg-champan-100 text-aurea-navy border border-cobre-300 grid place-items-center shrink-0"
+                  aria-hidden="true"
+                >
+                  <Mail className="w-5 h-5" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs text-aurea-navy/80">Correo electrónico</p>
+                  {editandoEmail ? (
+                    <input
+                      type="email"
+                      aria-label="Correo electrónico del cliente"
+                      value={tempEmail}
+                      onChange={(e) => setTempEmail(e.target.value)}
+                      placeholder="cliente@ejemplo.com"
+                      className={cn(CLASE_CAMPO, 'mt-1 px-3 min-h-tactil sm:w-64')}
+                      autoFocus
+                    />
+                  ) : emailEnvio ? (
+                    <p className="text-sm font-semibold break-all">{emailEnvio}</p>
+                  ) : (
+                    <p className="text-sm text-aurea-navy/70 italic">Sin correo registrado</p>
+                  )}
+                </div>
+              </div>
+
+              {editandoEmail ? (
+                <div className="flex items-center gap-2">
+                  <Button className={CLASE_BOTON_OK} onClick={handleGuardarEmail}>
+                    Guardar
+                  </Button>
+                  <Button variant="outline" className={CLASE_BOTON_CONTORNO} onClick={() => setEditandoEmail(false)}>
+                    Cancelar
+                  </Button>
+                </div>
+              ) : emailEnvio ? (
+                <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      setTempEmail(emailEnvio);
+                      setEditandoEmail(true);
+                    }}
+                    leftIcon={<Pencil className="w-4 h-4" aria-hidden="true" />}
+                  >
+                    Modificar
+                  </Button>
+                  <Button
+                    variant={enviadoEmail ? 'outline' : 'primary'}
+                    disabled={enviandoEmail || enviadoEmail}
+                    onClick={handleEnviarEmail}
+                    leftIcon={
+                      enviadoEmail ? (
+                        <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                      ) : (
+                        <Send className="w-4 h-4" aria-hidden="true" />
+                      )
+                    }
+                    className={enviadoEmail ? CLASE_BOTON_OK_ENVIADO : undefined}
+                  >
+                    {enviadoEmail ? 'Enviado' : enviandoEmail ? 'Enviando…' : 'Enviar correo'}
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  variant="outline"
+                  className={CLASE_BOTON_CONTORNO}
+                  onClick={() => {
+                    setTempEmail('');
+                    setEditandoEmail(true);
+                  }}
+                  leftIcon={<Plus className="w-4 h-4" aria-hidden="true" />}
+                >
+                  Añadir correo
+                </Button>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Documento y política de cero papel */}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
+          variant="outline"
+          className={CLASE_BOTON_CONTORNO}
+          onClick={() => window.open(urlPublicaNC, '_blank')}
+          leftIcon={<FileText className="w-4 h-4" aria-hidden="true" />}
+        >
+          Ver PDF de la nota de crédito
+        </Button>
+        <p className="text-sm text-aurea-navy/80 flex items-center gap-1.5">
+          <Leaf className="w-4 h-4 text-estado-ok-600 shrink-0" aria-hidden="true" />
+          Esta sede no imprime tickets: la constancia se entrega en digital.
+        </p>
+      </div>
+    </div>
+  ) : null;
+
+  const tituloEmitido = ncEmitida ? `Nota de crédito ${ncEmitida.serie_numero} emitida` : '';
+
+  return (
+    <Modal
+      abierto={isOpen}
+      onCerrar={onClose}
+      cerrable={!isSubmitting}
+      tamano="xl"
+      contraste
+      icono={emitido ? CheckCircle2 : FileMinus2}
+      tono={emitido ? 'ok' : 'alerta'}
+      etiqueta="Anulación de comprobante"
+      titulo={emitido ? tituloEmitido : 'Emitir nota de crédito'}
+      descripcion={
+        emitido
+          ? `Anuló ${ncEmitida.documento_modificado} y el cobro quedó revertido.`
+          : preparacion
+            ? `Anula ${etiquetaTipo(preparacion.tipo_comprobante_original).toLowerCase()} ${preparacion.serie_numero_original} y revierte el cobro.`
+            : undefined
+      }
+      pie={pie}
+    >
+      {emitido ? cuerpoEmitido : cuerpoFormulario}
+    </Modal>
   );
 };

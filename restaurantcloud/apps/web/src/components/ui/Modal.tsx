@@ -19,8 +19,13 @@ export interface ModalProps {
   /** Cabecera con el degradado «marino» (fichas de detalle) */
   cabeceraMarina?: boolean;
   /** Tono del icono de cabecera para diálogos de alerta o bloqueo */
-  tono?: 'neutro' | 'alerta' | 'error';
+  tono?: 'neutro' | 'alerta' | 'error' | 'ok';
   tamano?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
+  /**
+   * Bordes y divisores reforzados (cabecera y pie en champán con línea cobre, cuerpo marfil).
+   * Solo tema claro; por defecto apagado para no alterar las demás vistas.
+   */
+  contraste?: boolean;
   /** Acciones del pie; se apilan a ancho completo en móvil */
   pie?: React.ReactNode;
   /** Franja fija bajo la cabecera que no se desplaza (pasos de un asistente, resumen en vivo) */
@@ -44,12 +49,21 @@ const ICONO_TONO: Record<TemaUI, Record<NonNullable<ModalProps['tono']>, string>
     neutro: 'bg-aurea-champagne/40 text-aurea-navy border-aurea-copper/30',
     alerta: 'bg-estado-alerta-50 text-estado-alerta-700 border-estado-alerta-200',
     error: 'bg-estado-error-50 text-estado-error-700 border-estado-error-200',
+    ok: 'bg-estado-ok-50 text-estado-ok-700 border-estado-ok-200',
   },
   oscuro: {
     neutro: 'bg-tinta-800 text-aurea-champagne border-tinta-700',
     alerta: 'bg-estado-alerta-950/60 text-estado-alerta-300 border-estado-alerta-800',
     error: 'bg-estado-error-950/60 text-estado-error-300 border-estado-error-800',
+    ok: 'bg-estado-ok-950/60 text-estado-ok-300 border-estado-ok-800',
   },
+};
+
+const ICONO_TONO_CONTRASTE: Record<NonNullable<ModalProps['tono']>, string> = {
+  neutro: 'bg-aurea-champagne/50 text-aurea-navy border-cobre-400',
+  alerta: 'bg-estado-alerta-100 text-estado-alerta-800 border-estado-alerta-400',
+  error: 'bg-estado-error-100 text-estado-error-800 border-estado-error-400',
+  ok: 'bg-estado-ok-100 text-estado-ok-800 border-estado-ok-400',
 };
 
 /**
@@ -70,6 +84,7 @@ export const Modal: React.FC<ModalProps> = ({
   pie,
   barra,
   cerrable = true,
+  contraste = false,
   tema = 'claro',
   children,
 }) => {
@@ -77,6 +92,7 @@ export const Modal: React.FC<ModalProps> = ({
   const panelRef = useCapaModal<HTMLDivElement>(abierto, onCerrar, cerrable);
   const oscuro = tema === 'oscuro';
   const cabeceraOscura = oscuro || cabeceraMarina;
+  const reforzado = contraste && !oscuro;
 
   if (!abierto) return null;
 
@@ -96,7 +112,11 @@ export const Modal: React.FC<ModalProps> = ({
         className={cn(
           'relative w-full flex flex-col max-h-[90dvh] rounded-t-2xl md:rounded-2xl shadow-2xl overflow-hidden border focus:outline-none',
           ANCHOS[tamano],
-          oscuro ? 'bg-tinta-900 border-tinta-700 text-tinta-100' : 'bg-white border-aurea-champagne/70 text-aurea-navy'
+          oscuro
+            ? 'bg-tinta-900 border-tinta-700 text-tinta-100'
+            : reforzado
+              ? 'bg-white border-cobre-300 text-aurea-navy'
+              : 'bg-white border-aurea-champagne/70 text-aurea-navy'
         )}
       >
         <header
@@ -106,13 +126,18 @@ export const Modal: React.FC<ModalProps> = ({
               ? 'border-tinta-800 bg-tinta-950'
               : cabeceraMarina
                 ? 'border-aurea-copper/30 bg-marino'
-                : 'border-aurea-champagne/40 bg-aurea-ivory/60'
+                : reforzado
+                  ? 'border-b-2 border-cobre-400 bg-champan-100'
+                  : 'border-aurea-champagne/40 bg-aurea-ivory/60'
           )}
         >
           {emblema}
           {Icono && (
             <span
-              className={cn('w-10 h-10 rounded-xl border flex items-center justify-center shrink-0', ICONO_TONO[tema][tono])}
+              className={cn(
+                'w-10 h-10 rounded-xl border flex items-center justify-center shrink-0',
+                reforzado ? ICONO_TONO_CONTRASTE[tono] : ICONO_TONO[tema][tono]
+              )}
               aria-hidden="true"
             >
               <Icono className="w-5 h-5" />
@@ -120,7 +145,7 @@ export const Modal: React.FC<ModalProps> = ({
           )}
           <div className="flex-1 min-w-0">
             {etiqueta && (
-              <p className={cn('text-xs font-semibold uppercase tracking-wide', cabeceraOscura ? 'text-aurea-copper' : 'text-aurea-navy/60')}>
+              <p className={cn('text-xs font-semibold uppercase tracking-wide', cabeceraOscura ? 'text-aurea-copper' : reforzado ? 'font-bold text-aurea-navy' : 'text-aurea-navy/60')}>
                 {etiqueta}
               </p>
             )}
@@ -135,7 +160,7 @@ export const Modal: React.FC<ModalProps> = ({
               {titulo}
             </h2>
             {descripcion && (
-              <p className={cn('mt-0.5 text-sm', oscuro ? 'text-tinta-300' : cabeceraMarina ? 'text-aurea-ivory/75' : 'text-aurea-navy/70')}>{descripcion}</p>
+              <p className={cn('mt-0.5 text-sm', oscuro ? 'text-tinta-300' : cabeceraMarina ? 'text-aurea-ivory/75' : reforzado ? 'text-aurea-navy/80' : 'text-aurea-navy/70')}>{descripcion}</p>
             )}
           </div>
           <IconButton etiqueta="Cerrar" icono={X} tema={cabeceraOscura ? 'oscuro' : 'claro'} onClick={onCerrar} disabled={!cerrable} className="-mr-2 -mt-1" />
@@ -145,14 +170,18 @@ export const Modal: React.FC<ModalProps> = ({
           <div className={cn('shrink-0 border-b', oscuro ? 'border-tinta-800' : 'border-aurea-champagne/40')}>{barra}</div>
         )}
 
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-5">{children}</div>
+        <div className={cn('flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-5', reforzado && 'bg-aurea-ivory')}>{children}</div>
 
         {pie && (
           <footer
             className={cn(
               'shrink-0 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2 px-4 sm:px-6 py-4 border-t',
               '[&>*]:w-full sm:[&>*]:w-auto',
-              oscuro ? 'border-tinta-800 bg-tinta-950' : 'border-aurea-champagne/40 bg-aurea-ivory/60'
+              oscuro
+                ? 'border-tinta-800 bg-tinta-950'
+                : reforzado
+                  ? 'border-t-2 border-cobre-400 bg-champan-100'
+                  : 'border-aurea-champagne/40 bg-aurea-ivory/60'
             )}
           >
             {pie}
