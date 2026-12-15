@@ -100,3 +100,9 @@ export function fichaDeMesa(etiqueta: string): { rotulo: string; numero: string 
   if (!numeros) return null;
   return { rotulo: numeros.length > 1 ? 'Mesas' : 'Mesa', numero: numeros.map(Number).join('+') };
 }
+
+/** «Mesa 5» o «Mesas 7+8» a partir de la etiqueta del servidor; sin números se muestra tal cual. */
+export function nombreDeMesas(etiqueta: string): string {
+  const ficha = fichaDeMesa(etiqueta);
+  return ficha ? `${ficha.rotulo} ${ficha.numero}` : etiqueta;
+}

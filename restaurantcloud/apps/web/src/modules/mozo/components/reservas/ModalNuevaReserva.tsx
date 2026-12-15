@@ -1,5 +1,9 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { X, Calendar, AlertCircle, Info, MessageCircle } from 'lucide-react';
+import { Armchair, CalendarDays, CalendarPlus, CalendarX2, Check, Clock, Minus, Plus, Users } from 'lucide-react';
+import { Button, Modal, Skeleton } from '@/components/ui';
+import { cn } from '@/shared/utils';
+import { nombreDeMesas } from './estadosReserva';
+import { Aviso, EmblemaModal, Seccion } from './piezasModalReserva';
 import { SelectorMesasReserva } from './SelectorMesasReserva';
 import { useSeleccionMesasReserva } from './useSeleccionMesasReserva';
 import {
@@ -33,6 +37,41 @@ const MARGEN_HORA_PASADA_MS = 5 * 60 * 1000;
 const franjaVigente = (franja: FranjaReservaDTO): boolean =>
   new Date(franja.fecha_hora).getTime() >= Date.now() - MARGEN_HORA_PASADA_MS;
 
+/** «mar 15 dic» */
+const fechaCorta = (fecha: string): string =>
+  new Date(`${fecha}T00:00:00`)
+    .toLocaleDateString('es-PE', { weekday: 'short', day: 'numeric', month: 'short' })
+    .replace(/[.,]/g, '');
+
+const CAMPO =
+  'w-full rounded-xl border border-cobre-300 bg-white px-3 text-base sm:text-sm font-normal text-aurea-navy placeholder:text-aurea-navy/45 focus:outline-none focus:ring-2 focus:ring-aurea-copper';
+
+const OPCION = 'min-h-tactil rounded-xl border text-sm font-semibold transition-colors';
+const opcion = (activa: boolean) =>
+  cn(
+    OPCION,
+    activa
+      ? 'bg-aurea-navy border-aurea-navy text-aurea-ivory'
+      : 'bg-white border-aurea-champagne hover:bg-aurea-champagne/25'
+  );
+
+/** Dato de la franja de resumen; punteado mientras falta. */
+const Dato: React.FC<{ icono: typeof Clock; falta?: boolean; children: React.ReactNode }> = ({
+  icono: Icono,
+  falta = false,
+  children,
+}) => (
+  <span
+    className={cn(
+      'inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm font-semibold whitespace-nowrap',
+      falta ? 'border border-dashed border-cobre-300 text-aurea-navy/60' : 'bg-champan-100'
+    )}
+  >
+    <Icono className="w-4 h-4 text-cobre-600" aria-hidden="true" />
+    {children}
+  </span>
+);
+
 export const ModalNuevaReserva: React.FC<ModalNuevaReservaProps> = ({
   abierto,
   fechaInicial,
@@ -58,6 +97,12 @@ export const ModalNuevaReserva: React.FC<ModalNuevaReservaProps> = ({
 
   // Descarta respuestas de consultas que ya no corresponden a la selección actual
   const peticionJornadaRef = useRef(0);
+  const errorRef = useRef<HTMLDivElement>(null);
+
+  // El aviso está arriba del formulario: se acerca a la vista si el mozo estaba más abajo
+  useEffect(() => {
+    if (errorValidacion) errorRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [errorValidacion]);
 
   const fechaMaxima = sumarDiasStr(hoyLocalStr(), maxDiasAnticipacion);
   const fechaManana = sumarDiasStr(fechaOperativa, 1);
@@ -132,7 +177,6 @@ export const ModalNuevaReserva: React.FC<ModalNuevaReservaProps> = ({
 
   if (!abierto) return null;
 
-
   const handleConfirmarSubmit = async () => {
     setErrorValidacion(null);
     if (clienteNombre.trim().length < 3) {
@@ -156,7 +200,7 @@ export const ModalNuevaReserva: React.FC<ModalNuevaReservaProps> = ({
     }
 
     if (mesasSeleccionadasIds.length === 0) {
-      setErrorValidacion('Debes seleccionar al menos una mesa en el mini-mapa de salón.');
+      setErrorValidacion('Debes seleccionar al menos una mesa.');
       return;
     }
 
@@ -208,321 +252,277 @@ export const ModalNuevaReserva: React.FC<ModalNuevaReservaProps> = ({
     capacidadSuficiente &&
     unionValida;
 
+  const hayMesa = mesasElegidas.length > 0;
+  const nombreMesa = hayMesa ? nombreDeMesas(etiquetaMesas) : null;
+  const prefijoFecha = fecha === fechaOperativa ? 'Hoy' : fecha === fechaManana ? 'Mañana' : null;
+  const lugaresFaltantes = numPersonas - capacidadTotal;
+  const pendiente =
+    hayMesa && !capacidadSuficiente
+      ? `Faltan ${lugaresFaltantes} ${lugaresFaltantes === 1 ? 'lugar' : 'lugares'}.`
+      : hayMesa && !unionValida
+        ? 'Una mesa no permite unión.'
+        : null;
+
+  const barra = (
+    <div className="flex flex-wrap gap-1.5 bg-white px-4 py-2" aria-live="polite">
+      <Dato icono={CalendarDays}>
+        <span>
+          {prefijoFecha}
+          <span className={cn(prefijoFecha && 'hidden sm:inline')}>
+            {prefijoFecha && ', '}
+            {fechaCorta(fecha)}
+          </span>
+        </span>
+      </Dato>
+      <Dato icono={Clock} falta={!franjaSeleccionada}>
+        {franjaSeleccionada?.hora ?? 'Hora'}
+      </Dato>
+      <Dato icono={Users}>
+        <span>
+          {numPersonas}
+          <span className="sr-only sm:not-sr-only"> {numPersonas === 1 ? 'persona' : 'personas'}</span>
+        </span>
+      </Dato>
+      <Dato icono={Armchair} falta={!nombreMesa}>
+        {nombreMesa ?? 'Mesa'}
+      </Dato>
+    </div>
+  );
+
   const botonFecha = (valor: string, etiqueta: string) => (
     <button
       type="button"
       onClick={() => setFecha(valor)}
-      className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
-        fecha === valor
-          ? 'bg-aurea-navy text-white border-aurea-navy'
-          : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
-      }`}
+      aria-pressed={fecha === valor}
+      className={cn(opcion(fecha === valor), 'px-3')}
     >
       {etiqueta}
     </button>
   );
 
+  const botonPersonas = (etiqueta: string, Icono: typeof Plus, valor: number) => (
+    <button
+      type="button"
+      onClick={() => setNumPersonas(valor)}
+      aria-label={etiqueta}
+      className="min-h-tactil min-w-tactil grid place-items-center rounded-lg bg-champan-100 hover:bg-champan-200"
+    >
+      <Icono className="w-4 h-4" aria-hidden="true" />
+    </button>
+  );
+
+  const horas = () => {
+    if (cargandoJornada) {
+      return (
+        <div className="grid grid-cols-4 gap-1.5" role="status" aria-label="Consultando horario de atención">
+          {Array.from({ length: 8 }, (_, i) => (
+            <Skeleton key={i} className="h-11" />
+          ))}
+        </div>
+      );
+    }
+    if (diaCerrado) {
+      return (
+        <Aviso tono="error" icono={CalendarX2} alerta>
+          {jornada?.cerrado_por_excepcion
+            ? `Local cerrado esta fecha: ${jornada.motivo_excepcion}`
+            : 'El local no atiende en esta fecha según su horario semanal.'}
+        </Aviso>
+      );
+    }
+    if (sinFranjas) {
+      return <Aviso icono={Clock}>Ya no quedan horas de llegada disponibles para esta fecha. Elige otro día.</Aviso>;
+    }
+    return (
+      <>
+        {jornada?.es_horario_especial && <Aviso>Horario especial: {jornada.motivo_excepcion}</Aviso>}
+        {(Object.keys(ETIQUETA_TURNO) as TurnoReserva[]).map((turno) => {
+          const datosTurno = jornada?.turnos[turno];
+          const franjas = franjasPorTurno[turno];
+          if (!datosTurno || franjas.length === 0) return null;
+          return (
+            <div key={turno}>
+              <p className="mb-1 text-xs font-semibold text-aurea-navy/70">
+                {ETIQUETA_TURNO[turno]} · {datosTurno.inicio} a {datosTurno.fin}
+              </p>
+              <div className="grid grid-cols-4 gap-1.5">
+                {franjas.map((franja) => {
+                  const activa = franjaSeleccionada?.fecha_hora === franja.fecha_hora;
+                  return (
+                    <button
+                      key={franja.fecha_hora}
+                      type="button"
+                      onClick={() => setFranjaSeleccionada(franja)}
+                      aria-pressed={activa}
+                      className={cn(opcion(activa), 'tabular-nums')}
+                    >
+                      {franja.hora}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
+      </>
+    );
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/70 backdrop-blur-xs animate-fade-in">
-      <div
-        className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden"
-        style={{ maxWidth: '760px' }}
-      >
-        {/* Cabecera del Modal */}
-        <div className="px-5 py-4 bg-aurea-navy text-white flex items-center justify-between border-b border-aurea-copper/30">
-          <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-aurea-champagne">
-              Asignación de Mesa • Recepción
-            </span>
-            <h2 className="font-serif text-xl sm:text-2xl font-bold text-white flex items-center gap-2 mt-0.5">
-              <span>📅 Registrar Nueva Reserva de Salón</span>
-            </h2>
-          </div>
-          <button
-            onClick={onCerrar}
-            className="p-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Cuerpo con Scroll */}
-        <div className="p-5 sm:p-6 overflow-y-auto space-y-5 text-xs text-slate-700">
-          {errorValidacion && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-center gap-2 font-medium">
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-              <span>{errorValidacion}</span>
-            </div>
-          )}
-
-          {/* PASO 1: Fecha, Hora y Personas */}
-          <section className="bg-slate-50/70 p-4 rounded-xl border border-slate-200">
-            <h3 className="font-bold text-slate-900 text-xs uppercase tracking-wider mb-3 flex items-center gap-1.5">
-              <span className="w-4 h-4 rounded-full bg-aurea-navy text-white text-[10px] flex items-center justify-center font-bold">
-                1
-              </span>
-              <span>Fecha, Hora y Comensales</span>
-            </h3>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* Fecha */}
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                  Fecha del Servicio:
-                </label>
-                <div className="flex items-center gap-1.5">
-                  {botonFecha(fechaOperativa, 'Hoy')}
-                  {botonFecha(fechaManana, 'Mañana')}
-                  <input
-                    type="date"
-                    value={fecha}
-                    min={fechaOperativa}
-                    max={fechaMaxima}
-                    onChange={(e) => e.target.value && setFecha(e.target.value)}
-                    className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-medium bg-white text-slate-800"
-                  />
-                </div>
-              </div>
-
-              {/* Comensales Stepper */}
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                  Comensales (PAX):
-                </label>
-                <div className="flex items-center bg-white border border-slate-300 rounded-lg p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setNumPersonas(Math.max(1, numPersonas - 1))}
-                    className="w-8 h-8 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm flex items-center justify-center transition-colors"
-                  >
-                    -
-                  </button>
-                  <div className="flex-1 text-center font-serif text-base font-bold text-slate-900">
-                    {numPersonas} {numPersonas === 1 ? 'persona' : 'personas'}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setNumPersonas(Math.min(50, numPersonas + 1))}
-                    className="w-8 h-8 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm flex items-center justify-center transition-colors"
-                  >
-                    +
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Franjas horarias según el horario real del local */}
-            <div className="mt-3">
-              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                Hora de Llegada:
-              </label>
-
-              {cargandoJornada ? (
-                <div className="text-slate-400 py-2">Consultando horario de atención...</div>
-              ) : diaCerrado ? (
-                <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-semibold flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
-                  <span>
-                    {jornada?.cerrado_por_excepcion
-                      ? `Local cerrado esta fecha: ${jornada.motivo_excepcion}`
-                      : 'El local no atiende en esta fecha según su horario semanal.'}
-                  </span>
-                </div>
-              ) : sinFranjas ? (
-                <div className="p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-semibold">
-                  Ya no quedan horas de llegada disponibles para esta fecha. Elige otro día.
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {jornada?.es_horario_especial && (
-                    <div className="p-2 rounded-lg bg-sky-50 border border-sky-200 text-sky-800 flex items-center gap-2">
-                      <Info className="w-3.5 h-3.5 shrink-0" />
-                      <span>Horario especial: {jornada.motivo_excepcion}</span>
-                    </div>
-                  )}
-                  {(Object.keys(ETIQUETA_TURNO) as TurnoReserva[]).map((turno) => {
-                    const datosTurno = jornada?.turnos[turno];
-                    const franjas = franjasPorTurno[turno];
-                    if (!datosTurno || franjas.length === 0) return null;
-                    return (
-                      <div key={turno}>
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                          {ETIQUETA_TURNO[turno]} · {datosTurno.inicio} a {datosTurno.fin}
-                        </div>
-                        <div className="flex flex-wrap gap-1">
-                          {franjas.map((franja) => {
-                            const activa = franjaSeleccionada?.fecha_hora === franja.fecha_hora;
-                            return (
-                              <button
-                                key={franja.fecha_hora}
-                                type="button"
-                                onClick={() => setFranjaSeleccionada(franja)}
-                                className={`px-2 py-1 rounded text-xs font-mono font-semibold transition-all ${
-                                  activa
-                                    ? 'bg-aurea-copper text-aurea-navy font-bold shadow-2xs'
-                                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
-                                }`}
-                              >
-                                {franja.hora}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          </section>
-
-          {/* PASO 2: Mini-Mapa de Salón */}
-          <section className="bg-slate-50/70 p-4 rounded-xl border border-slate-200">
-            <div className="flex items-center justify-between mb-2.5">
-              <h3 className="font-bold text-slate-900 text-xs uppercase tracking-wider flex items-center gap-1.5">
-                <span className="w-4 h-4 rounded-full bg-aurea-navy text-white text-[10px] flex items-center justify-center font-bold">
-                  2
-                </span>
-                <span>Mini-Mapa de Salón — Selecciona la Mesa</span>
-              </h3>
-              {seleccion.mesasMapa.length > 0 && (
-                <span className="text-[11px] text-slate-500">{seleccion.mesasMapa.length} mesas</span>
-              )}
-            </div>
-
-            <p className="text-[11px] text-slate-500 mb-3">
-              Las mesas atenuadas no están disponibles en la hora elegida. Toca una mesa libre para asignarla:
-            </p>
-
-            <SelectorMesasReserva seleccion={seleccion} numPersonas={numPersonas} hayHora={franjaSeleccionada !== null} />
-          </section>
-
-          {/* PASO 3: Ficha del Comensal */}
-          <section className="bg-slate-50/70 p-4 rounded-xl border border-slate-200">
-            <h3 className="font-bold text-slate-900 text-xs uppercase tracking-wider mb-3 flex items-center gap-1.5">
-              <span className="w-4 h-4 rounded-full bg-aurea-navy text-white text-[10px] flex items-center justify-center font-bold">
-                3
-              </span>
-              <span>Ficha de Contacto del Comensal</span>
-            </h3>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                  Nombre Completo / Titular: <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={clienteNombre}
-                  onChange={(e) => setClienteNombre(e.target.value)}
-                  placeholder="Ej. Familia Gómez o Carlos Alva"
-                  maxLength={100}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white text-slate-800 font-medium focus:ring-2 focus:ring-aurea-copper focus:border-transparent"
-                />
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label htmlFor="reserva-telefono" className="block text-[11px] font-semibold text-slate-700">
-                    Teléfono Móvil (WhatsApp Perú): <span className="text-rose-500">*</span>
-                  </label>
-                  {telefonoValido ? (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
-                      <MessageCircle className="w-3 h-3" aria-hidden="true" />
-                      Válido
-                    </span>
-                  ) : digitosTelefono.length > 0 ? (
-                    <span className="text-[11px] font-mono text-slate-500">{digitosTelefono.length}/9</span>
-                  ) : null}
-                </div>
-
-                {/* Estándar de teléfono: prefijo fijo no editable + dígitos con formato progresivo */}
-                <div
-                  className={`flex rounded-xl border bg-white overflow-hidden focus-within:ring-2 ${
-                    telefonoNoEmpiezaCon9
-                      ? 'border-rose-400 focus-within:ring-rose-400'
-                      : 'border-aurea-copper/30 focus-within:ring-aurea-copper'
-                  }`}
-                >
-                  <div className="inline-flex items-center gap-1.5 px-3 bg-aurea-ivory border-r border-aurea-copper/20 text-aurea-navy font-semibold text-xs select-none">
-                    <span aria-hidden="true">🇵🇪</span>
-                    <span className="font-mono">+51</span>
-                  </div>
-                  <input
-                    id="reserva-telefono"
-                    type="tel"
-                    inputMode="numeric"
-                    required
-                    // Sin maxLength: el navegador recortaría el número pegado ("+51 987 654 321") antes de limpiarlo.
-                    // extraerDigitosMovilPeru ya limita a 9 dígitos.
-                    value={formatearTelefonoPeru(clienteTelefono)}
-                    onChange={(e) => {
-                      // Solo los 9 dígitos locales (se descarta cualquier +51 escrito o pegado)
-                      const digits = extraerDigitosMovilPeru(e.target.value);
-                      const formatted = formatearTelefonoPeru(digits);
-                      // Se guarda con el prefijo formal para el backend
-                      setClienteTelefono(digits ? `+51 ${formatted}` : '');
-                    }}
-                    placeholder="987 654 321"
-                    aria-invalid={telefonoNoEmpiezaCon9 ? true : undefined}
-                    className="w-full px-3 py-2.5 bg-transparent text-sm font-mono text-slate-800 placeholder-slate-400 focus:outline-none"
-                  />
-                </div>
-                <p className={`text-[10px] mt-1 ${telefonoNoEmpiezaCon9 ? 'text-rose-700 font-semibold' : 'text-slate-400'}`}>
-                  {telefonoNoEmpiezaCon9
-                    ? 'Un móvil de Perú empieza con el dígito 9.'
-                    : '9 dígitos móviles (inician con 9). Se usará para confirmación de cortesía vía WhatsApp.'}
-                </p>
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className="block text-[11px] font-semibold text-slate-700 mb-1">
-                  Notas de Cortesía o Preferencias (Opcional):
-                </label>
-                <textarea
-                  rows={2}
-                  value={notas}
-                  onChange={(e) => setNotas(e.target.value)}
-                  placeholder="Ej. Viene con niño pequeño, requiere silla alta, mesa tranquila..."
-                  maxLength={500}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs bg-white text-slate-800 focus:ring-2 focus:ring-aurea-copper focus:border-transparent"
-                />
-              </div>
-            </div>
-          </section>
-        </div>
-
-        {/* Pie de Acciones */}
-        <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={onCerrar}
-            className="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-100 transition-colors"
-          >
+    <Modal
+      abierto
+      onCerrar={onCerrar}
+      cerrable={!guardando}
+      soloCierreExplicito
+      etiqueta="Salón"
+      titulo="Nueva reserva"
+      emblema={<EmblemaModal icono={CalendarPlus} />}
+      cabeceraMarina
+      contraste
+      tamano="xl"
+      barra={barra}
+      claseCuerpo="bg-aurea-ivory space-y-3 p-4 sm:px-4 sm:py-4"
+      pie={
+        <>
+          <Button variant="outline" onClick={onCerrar} disabled={guardando} className="hidden sm:inline-flex sm:mr-auto">
             Cancelar
-          </button>
-
-          <button
-            type="button"
+          </Button>
+          {pendiente && <p className="text-center text-sm font-medium text-estado-alerta-800">{pendiente}</p>}
+          <Button
+            size="lg"
             onClick={handleConfirmarSubmit}
+            loading={guardando}
             disabled={!puedeConfirmar}
-            className="px-6 py-2.5 rounded-xl bg-aurea-navy hover:bg-slate-800 text-white font-bold text-xs sm:text-sm shadow-md transition-all flex items-center gap-2 disabled:opacity-50"
-            style={{ minHeight: '44px' }}
+            leftIcon={<Check className="w-4 h-4" aria-hidden="true" />}
           >
-            {guardando ? (
-              <span>Confirmando...</span>
-            ) : (
-              <>
-                <Calendar className="w-4 h-4 text-aurea-copper" />
-                <span>
-                  Confirmar {franjaSeleccionada ? `${franjaSeleccionada.hora} · ` : ''}
-                  {etiquetaMesas}
-                </span>
-              </>
-            )}
-          </button>
+            {franjaSeleccionada && nombreMesa ? `Confirmar ${franjaSeleccionada.hora} · ${nombreMesa}` : 'Confirmar reserva'}
+          </Button>
+        </>
+      }
+    >
+      {errorValidacion && (
+        <div ref={errorRef}>
+          <Aviso tono="error" alerta>
+            {errorValidacion}
+          </Aviso>
         </div>
+      )}
+
+      <div className="grid gap-3 md:grid-cols-2 md:items-start">
+        <Seccion titulo="Cuándo y cuántos" paso={1}>
+          <div className="flex gap-1.5">
+            {botonFecha(fechaOperativa, 'Hoy')}
+            {botonFecha(fechaManana, 'Mañana')}
+            <input
+              type="date"
+              aria-label="Fecha de la reserva"
+              value={fecha}
+              min={fechaOperativa}
+              max={fechaMaxima}
+              onChange={(e) => e.target.value && setFecha(e.target.value)}
+              className={cn(CAMPO, 'flex-1 min-w-0 min-h-tactil px-2 border-aurea-champagne')}
+            />
+          </div>
+
+          <div className="flex items-center rounded-xl border border-aurea-champagne bg-white p-1">
+            {botonPersonas('Quitar persona', Minus, Math.max(1, numPersonas - 1))}
+            <p className="flex-1 text-center" aria-live="polite">
+              <span className="font-serif font-bold text-2xl tabular-nums">{numPersonas}</span>{' '}
+              <span className="text-sm">{numPersonas === 1 ? 'persona' : 'personas'}</span>
+            </p>
+            {botonPersonas('Agregar persona', Plus, Math.min(50, numPersonas + 1))}
+          </div>
+
+          {horas()}
+        </Seccion>
+
+        <Seccion titulo="Mesa" paso={2}>
+          <SelectorMesasReserva
+            seleccion={seleccion}
+            numPersonas={numPersonas}
+            hayHora={franjaSeleccionada !== null}
+            cargandoHorario={cargandoJornada}
+            textoSinHora={diaCerrado ? 'Elige una fecha con atención para ver las mesas.' : undefined}
+          />
+        </Seccion>
       </div>
-    </div>
+
+      <Seccion titulo="Cliente" paso={3}>
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          <label className="flex flex-col gap-1 self-start text-sm font-semibold">
+            Nombre del titular *
+            <input
+              type="text"
+              value={clienteNombre}
+              onChange={(e) => setClienteNombre(e.target.value)}
+              placeholder="Ej. Familia Gómez"
+              maxLength={100}
+              required
+              className={cn(CAMPO, 'min-h-12')}
+            />
+          </label>
+
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center justify-between gap-2 text-sm font-semibold">
+              <label htmlFor="reserva-telefono">Celular (WhatsApp) *</label>
+              {telefonoValido ? (
+                <span className="inline-flex items-center gap-1 text-xs text-estado-ok-700">
+                  <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                  Válido
+                </span>
+              ) : digitosTelefono.length > 0 ? (
+                <span className="text-xs font-normal tabular-nums text-aurea-navy/70">{digitosTelefono.length}/9</span>
+              ) : null}
+            </div>
+
+            {/* Estándar de teléfono: prefijo fijo no editable + dígitos con formato progresivo */}
+            <div
+              className={cn(
+                'flex min-h-12 overflow-hidden rounded-xl border bg-white focus-within:ring-2',
+                telefonoNoEmpiezaCon9
+                  ? 'border-estado-error-500 focus-within:ring-estado-error-400'
+                  : 'border-cobre-300 focus-within:ring-aurea-copper'
+              )}
+            >
+              <span className="grid place-items-center bg-champan-100 px-3 text-sm font-semibold select-none">+51</span>
+              <input
+                id="reserva-telefono"
+                type="tel"
+                inputMode="numeric"
+                required
+                // Sin maxLength: el navegador recortaría el número pegado ("+51 987 654 321") antes de limpiarlo.
+                // extraerDigitosMovilPeru ya limita a 9 dígitos.
+                value={formatearTelefonoPeru(clienteTelefono)}
+                onChange={(e) => {
+                  // Solo los 9 dígitos locales (se descarta cualquier +51 escrito o pegado)
+                  const digits = extraerDigitosMovilPeru(e.target.value);
+                  const formatted = formatearTelefonoPeru(digits);
+                  // Se guarda con el prefijo formal para el backend
+                  setClienteTelefono(digits ? `+51 ${formatted}` : '');
+                }}
+                placeholder="987 654 321"
+                aria-invalid={telefonoNoEmpiezaCon9 ? true : undefined}
+                className="w-full min-w-0 bg-transparent px-3 text-base tabular-nums placeholder:text-aurea-navy/45 focus:outline-none"
+              />
+            </div>
+            {telefonoNoEmpiezaCon9 && (
+              <p className="text-xs font-semibold text-estado-error-700">Un móvil de Perú empieza con el dígito 9.</p>
+            )}
+          </div>
+
+          <label className="flex flex-col gap-1 text-sm font-semibold sm:col-span-2">
+            Notas (opcional)
+            <textarea
+              rows={2}
+              value={notas}
+              onChange={(e) => setNotas(e.target.value)}
+              placeholder="Ej. Silla alta, mesa tranquila…"
+              maxLength={500}
+              className={cn(CAMPO, 'py-2.5')}
+            />
+          </label>
+        </div>
+      </Seccion>
+    </Modal>
   );
 };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ReservaCardDTO } from '@/types/mozo';
-import { fichaDeMesa, situacionReserva } from './estadosReserva';
+import { fichaDeMesa, nombreDeMesas, situacionReserva } from './estadosReserva';
 
 const reserva = (cambios: Partial<ReservaCardDTO>) =>
   ({ estado: 'confirmada', minutos_restantes: 90, fecha_hora: '2026-12-15T14:15:00', ...cambios }) as ReservaCardDTO;
@@ -37,5 +37,7 @@ describe('fichaDeMesa', () => {
     expect(fichaDeMesa('Mesa 08')).toEqual({ rotulo: 'Mesa', numero: '8' });
     expect(fichaDeMesa('Mesa [ 07 ; 08 ]')).toEqual({ rotulo: 'Mesas', numero: '7+8' });
     expect(fichaDeMesa('Sin mesa')).toBeNull();
+    expect(nombreDeMesas('Mesa [ 07 ; 08 ]')).toBe('Mesas 7+8');
+    expect(nombreDeMesas('Sin mesa')).toBe('Sin mesa');
   });
 });

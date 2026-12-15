@@ -1,5 +1,9 @@
 import React from 'react';
-import { AlertCircle, CheckCircle, Info } from 'lucide-react';
+import { Armchair, Check, Clock, Users } from 'lucide-react';
+import { EstadoVacio, Skeleton } from '@/components/ui';
+import { cn } from '@/shared/utils';
+import { nombreDeMesas } from './estadosReserva';
+import { Aviso } from './piezasModalReserva';
 import type { SeleccionMesasReserva } from './useSeleccionMesasReserva';
 
 interface SelectorMesasReservaProps {
@@ -7,10 +11,23 @@ interface SelectorMesasReservaProps {
   numPersonas: number;
   /** Hay hora elegida; sin ella solo se muestra una invitación a elegirla. */
   hayHora: boolean;
+  /** Invitación mientras no hay hora */
+  textoSinHora?: string;
+  /** El horario aún se está consultando: se muestra la carga en lugar de la invitación */
+  cargandoHorario?: boolean;
+  /** Columnas desde sm; en móvil siempre son cuatro */
+  columnas?: 4 | 5;
 }
 
-/** Mini-mapa de mesas con el resumen de capacidad. Compartido por "Nueva reserva" y "Cambiar mesa". */
-export const SelectorMesasReserva: React.FC<SelectorMesasReservaProps> = ({ seleccion, numPersonas, hayHora }) => {
+/** Mapa de mesas con el resumen de capacidad. Compartido por "Nueva reserva" y "Cambiar mesa". */
+export const SelectorMesasReserva: React.FC<SelectorMesasReservaProps> = ({
+  seleccion,
+  numPersonas,
+  hayHora,
+  textoSinHora = 'Elige una hora de llegada para ver las mesas.',
+  cargandoHorario = false,
+  columnas = 4,
+}) => {
   const {
     mesasMapa,
     bloqueoHorario,
@@ -27,112 +44,134 @@ export const SelectorMesasReserva: React.FC<SelectorMesasReservaProps> = ({ sele
 
   const lugaresFaltantes = Math.max(0, numPersonas - capacidadTotal);
   const hayMesaIndividual = mesasMapa.some((m) => m.disponible && m.capacidad >= numPersonas);
+  const rejilla = cn('grid grid-cols-4 gap-2', columnas === 5 && 'sm:grid-cols-5');
+  const mapaVisible = !bloqueoHorario && hayHora && !cargando && mesasMapa.length > 0;
+  const completa = mesasElegidas.length > 0 && capacidadSuficiente && unionValida;
+
+  if (bloqueoHorario) {
+    return (
+      <Aviso tono="alerta" alerta>
+        {bloqueoHorario}
+      </Aviso>
+    );
+  }
+  if (cargando || (!hayHora && cargandoHorario)) {
+    return (
+      <div className={rejilla} role="status" aria-label="Consultando disponibilidad del salón">
+        {Array.from({ length: columnas * 2 }, (_, i) => (
+          <Skeleton key={i} className="h-[4.75rem]" />
+        ))}
+      </div>
+    );
+  }
+  if (!hayHora) {
+    return (
+      <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
+        <span className="w-14 h-14 rounded-full bg-champan-100 text-cobre-600 grid place-items-center" aria-hidden="true">
+          <Clock className="w-7 h-7" />
+        </span>
+        <p className="text-sm max-w-[15rem]">{textoSinHora}</p>
+      </div>
+    );
+  }
+  if (!mapaVisible) {
+    return (
+      <EstadoVacio icono={Armchair} titulo="No hay mesas activas" descripcion="No hay mesas registradas en el salón." />
+    );
+  }
 
   return (
     <>
-      {bloqueoHorario ? (
-        <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-semibold">
-          {bloqueoHorario}
-        </div>
-      ) : !hayHora ? (
-        <div className="p-6 text-center text-slate-400">Elige una hora de llegada para ver las mesas.</div>
-      ) : cargando ? (
-        <div className="p-8 text-center text-slate-400">Consultando disponibilidad de salón...</div>
-      ) : mesasMapa.length === 0 ? (
-        <div className="p-6 text-center text-slate-400">No hay mesas activas registradas en el salón.</div>
-      ) : (
-        <div className="grid grid-cols-3 sm:grid-cols-5 gap-2 sm:gap-2.5">
-          {mesasMapa.map((mesa) => {
-            const seleccionada = seleccionIds.includes(mesa.mesa_id);
-            return (
-              <button
-                key={mesa.mesa_id}
-                type="button"
-                onClick={() => alternarMesa(mesa)}
-                disabled={!mesa.disponible}
-                title={mesa.motivo_bloqueo ?? undefined}
-                className={`p-2 sm:p-2.5 rounded-xl border-2 flex flex-col justify-between text-left transition-all min-h-[74px] touch-manipulation ${
-                  seleccionada
-                    ? 'bg-aurea-navy text-white border-aurea-copper ring-2 ring-aurea-copper/40 shadow-sm'
-                    : mesa.disponible
-                    ? 'bg-white hover:bg-emerald-50 text-slate-800 border-emerald-400/80 shadow-2xs cursor-pointer'
-                    : 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
-                }`}
+      <div className={rejilla}>
+        {mesasMapa.map((mesa) => {
+          const elegida = seleccionIds.includes(mesa.mesa_id);
+          return (
+            <button
+              key={mesa.mesa_id}
+              type="button"
+              onClick={() => alternarMesa(mesa)}
+              disabled={!mesa.disponible}
+              aria-pressed={elegida}
+              title={mesa.motivo_bloqueo ?? undefined}
+              className={cn(
+                'min-h-[4.75rem] min-w-0 rounded-xl border-2 p-1.5 flex flex-col items-center justify-center text-center transition-colors touch-manipulation',
+                elegida
+                  ? 'bg-aurea-navy border-aurea-navy text-aurea-ivory shadow-md'
+                  : mesa.disponible
+                    ? 'bg-white border-estado-ok-300 text-aurea-navy hover:bg-estado-ok-50'
+                    : 'bg-tinta-50 border-dashed border-tinta-200 text-tinta-500 cursor-not-allowed'
+              )}
+            >
+              <span className="font-serif font-bold text-2xl leading-none tabular-nums">
+                <span className="sr-only">Mesa </span>
+                {mesa.numero}
+              </span>
+              <span className={cn('mt-1 flex items-center gap-1 text-xs', elegida && 'text-aurea-champagne')}>
+                <Users className="w-3 h-3" aria-hidden="true" />
+                {mesa.capacidad}
+                <span className="sr-only"> lugares</span>
+              </span>
+              <span
+                className={cn(
+                  'text-xs font-semibold leading-tight break-words',
+                  elegida ? 'flex items-center gap-1' : 'line-clamp-3',
+                  !elegida && mesa.disponible && 'text-estado-ok-700'
+                )}
               >
-                <div className="flex items-center justify-between w-full">
-                  <span
-                    className={`text-[10px] font-bold uppercase tracking-wider ${
-                      seleccionada ? 'text-aurea-champagne' : 'text-slate-400'
-                    }`}
-                  >
-                    Mesa
-                  </span>
-                  <span
-                    className={`text-[9px] font-semibold px-1 py-0.2 rounded ${
-                      seleccionada
-                        ? 'bg-aurea-copper text-aurea-navy'
-                        : mesa.disponible
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-slate-200 text-slate-500'
-                    }`}
-                  >
-                    {seleccionada ? '✓ ELEGIDA' : mesa.disponible ? 'LIBRE' : 'NO DISP.'}
-                  </span>
-                </div>
+                {elegida ? (
+                  <>
+                    <Check className="w-3 h-3" aria-hidden="true" />
+                    Elegida
+                  </>
+                ) : mesa.disponible ? (
+                  'Libre'
+                ) : (
+                  (mesa.motivo_bloqueo ?? 'No disponible')
+                )}
+              </span>
+            </button>
+          );
+        })}
+      </div>
 
-                <div className="font-serif text-lg font-bold my-0.5">{mesa.numero}</div>
-
-                <div className={`text-[10px] truncate ${seleccionada ? 'text-slate-200' : 'text-slate-500'}`}>
-                  {!mesa.disponible && mesa.motivo_bloqueo ? mesa.motivo_bloqueo : `Cap: ${mesa.capacidad}p`}
-                </div>
-              </button>
-            );
-          })}
+      {/* Resumen de capacidad */}
+      <div className="rounded-xl border border-champan-200 bg-aurea-ivory px-3 py-2">
+        <div className="flex flex-wrap justify-between gap-x-2 text-sm">
+          <span className="font-bold">
+            {mesasElegidas.length > 0 ? nombreDeMesas(etiquetaMesas) : 'Ninguna mesa elegida'}
+          </span>
+          <span className={cn('font-semibold tabular-nums', completa ? 'text-estado-ok-700' : 'text-estado-error-700')}>
+            {capacidadTotal} de {numPersonas} lugares
+          </span>
         </div>
-      )}
-
-      {/* Resumen de Asignación */}
-      <div className="mt-3 p-2.5 rounded-lg bg-white border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div className="flex flex-wrap items-center gap-2">
-          <CheckCircle
-            className={`w-4 h-4 ${mesasElegidas.length > 0 && capacidadSuficiente ? 'text-emerald-600' : 'text-slate-300'}`}
+        <div className="mt-1.5 h-2 rounded-full bg-champan-200 overflow-hidden" aria-hidden="true">
+          <div
+            className={cn('h-full', completa ? 'bg-estado-ok-600' : 'bg-estado-error-600')}
+            style={{ width: `${Math.min(100, (capacidadTotal / numPersonas) * 100)}%` }}
           />
-          <span>
-            Mesa seleccionada: <strong>{etiquetaMesas}</strong>
-          </span>
-          <span className="text-slate-400">•</span>
-          <span className="text-slate-600">
-            Capacidad: <strong>{capacidadTotal} de {numPersonas} lugares</strong>
-          </span>
         </div>
         {mesasElegidas.length > 0 && !capacidadSuficiente && (
-          <span className="text-[11px] text-rose-700 font-semibold bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
-            Faltan {lugaresFaltantes} {lugaresFaltantes === 1 ? 'lugar' : 'lugares'}: agrega otra mesa para agrupar
-          </span>
+          <p className="mt-1 text-xs font-semibold text-estado-error-700">
+            Faltan {lugaresFaltantes} {lugaresFaltantes === 1 ? 'lugar' : 'lugares'}: agrega otra mesa para agrupar.
+          </p>
         )}
         {mesasElegidas.length > 0 && !unionValida && (
-          <span className="text-[11px] text-rose-700 font-semibold bg-rose-50 px-2 py-0.5 rounded border border-rose-200">
-            Una de las mesas no permite unión
-          </span>
+          <p className="mt-1 text-xs font-semibold text-estado-error-700">Una de las mesas no permite unión.</p>
         )}
       </div>
 
       {/* Ninguna mesa alcanza sola: hay que agrupar */}
-      {!bloqueoHorario && hayHora && !cargando && mesasMapa.length > 0 && !hayMesaIndividual && (
-        <div className="mt-2 p-2.5 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900 flex items-start gap-2">
-          <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-          <span>
-            Ninguna mesa libre cubre a {numPersonas} personas. Elige varias mesas para agruparlas hasta alcanzar los
-            lugares necesarios.
-          </span>
-        </div>
+      {!hayMesaIndividual && (
+        <Aviso>
+          Ninguna mesa libre cubre a {numPersonas} personas. Elige varias mesas para agruparlas hasta alcanzar los lugares
+          necesarios.
+        </Aviso>
       )}
 
       {avisoMesas && (
-        <div role="alert" className="mt-2 p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-[11px] text-rose-800 font-semibold flex items-start gap-2">
-          <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-          <span>{avisoMesas}</span>
-        </div>
+        <Aviso tono="error" alerta>
+          {avisoMesas}
+        </Aviso>
       )}
     </>
   );
