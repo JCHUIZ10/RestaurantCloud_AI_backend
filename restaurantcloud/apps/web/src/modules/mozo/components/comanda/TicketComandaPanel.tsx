@@ -1,21 +1,24 @@
 import React, { useState } from 'react';
 import {
-  Flame,
-  Zap,
-  Trash2,
-  Plus,
-  Minus,
-  MessageSquare,
   CheckCircle2,
+  ChefHat,
   ChevronDown,
   ChevronUp,
-  Send,
-  RotateCcw,
+  Lock,
+  Minus,
+  MessageSquare,
+  Plus,
   Receipt,
+  RotateCcw,
+  Send,
   ShoppingCart,
+  Trash2,
+  Zap,
 } from 'lucide-react';
 import { ItemPedidoBorrador, ItemDetalleComandaDTO } from '@/types/mozo';
 import { DIVISOR_IGV } from '@/shared/constants/tributario';
+import { Button, EstadoVacio } from '@/components/ui';
+import { cn } from '@/shared/utils';
 
 interface TicketComandaPanelProps {
   mesaNumero: string;
@@ -30,7 +33,181 @@ interface TicketComandaPanelProps {
   onConfirmarEnvio: () => void;
   onDescartarBorrador: () => void;
   enviando: boolean;
+  /** La mesa pidió la cuenta: la comanda queda cerrada y no se puede enviar. */
+  bloqueada?: boolean;
+  /** Dentro de un panel que ya tiene su cabecera y su pie (móvil): solo se dibuja el contenido. */
+  incrustado?: boolean;
 }
+
+const soles = (n: number) => `S/ ${n.toFixed(2)}`;
+
+type DatosPie = Pick<
+  TicketComandaPanelProps,
+  'rondaActual' | 'itemsBorrador' | 'totalPrevio' | 'onConfirmarEnvio' | 'enviando' | 'bloqueada'
+>;
+
+/** Resumen de importes y botón de envío; en móvil se usa como pie fijo del panel. */
+export const PieTicketComanda: React.FC<DatosPie> = ({
+  rondaActual,
+  itemsBorrador,
+  totalPrevio = 0,
+  onConfirmarEnvio,
+  enviando,
+  bloqueada = false,
+}) => {
+  const itemsCocina = itemsBorrador.filter((it) => it.requiere_preparacion);
+  const itemsDirecto = itemsBorrador.filter((it) => !it.requiere_preparacion);
+  const totalRonda = itemsBorrador.reduce((acc, it) => acc + it.precio_unitario * it.cantidad, 0);
+  const subtotalSinIgv = totalRonda / DIVISOR_IGV;
+  const igvCalculado = totalRonda - subtotalSinIgv;
+  const tieneItems = itemsBorrador.length > 0;
+  const esRondaAdicional = rondaActual > 1;
+  const puedeEnviar = tieneItems && !enviando && !bloqueada;
+
+  return (
+    <div className="shrink-0 bg-aurea-ivory border-t border-aurea-champagne/70 p-4 flex flex-col gap-2">
+      <dl className="text-sm flex flex-col gap-1 text-aurea-navy/70">
+        <div className="flex justify-between">
+          <dt>Subtotal (sin IGV)</dt>
+          <dd className="tabular-nums">{soles(subtotalSinIgv)}</dd>
+        </div>
+        <div className="flex justify-between">
+          <dt>IGV incluido</dt>
+          <dd className="tabular-nums">{soles(igvCalculado)}</dd>
+        </div>
+        {esRondaAdicional && totalPrevio > 0 && (
+          <div className="flex justify-between pt-1 border-t border-aurea-champagne">
+            <dt>Ronda 1 ya enviada</dt>
+            <dd className="tabular-nums font-semibold">{soles(totalPrevio)}</dd>
+          </div>
+        )}
+      </dl>
+      <div className="flex items-baseline justify-between pt-2 border-t border-aurea-champagne">
+        <span className="text-sm font-semibold text-aurea-navy">{esRondaAdicional ? 'Total de la mesa' : 'Total de la comanda'}</span>
+        <span className="font-serif font-bold text-2xl text-aurea-navy tabular-nums">
+          {soles(esRondaAdicional ? totalPrevio + totalRonda : totalRonda)}
+        </span>
+      </div>
+
+      <Button
+        size="lg"
+        className={cn('w-full', !puedeEnviar && !enviando && 'bg-tinta-100 text-tinta-400 shadow-none')}
+        disabled={!puedeEnviar}
+        loading={enviando}
+        leftIcon={bloqueada ? <Lock className="w-4 h-4" aria-hidden="true" /> : <Send className="w-4 h-4" aria-hidden="true" />}
+        onClick={onConfirmarEnvio}
+      >
+        {enviando
+          ? 'Enviando a cocina…'
+          : bloqueada
+            ? 'Comanda cerrada'
+            : !tieneItems
+              ? 'Agrega platos para enviar'
+              : esRondaAdicional
+                ? `Enviar ronda ${rondaActual}`
+                : 'Enviar comanda'}
+      </Button>
+      {puedeEnviar && (
+        <p className="text-xs text-aurea-navy/60 text-center">
+          {itemsCocina.length} {itemsCocina.length === 1 ? 'plato' : 'platos'} a cocina · {itemsDirecto.length}{' '}
+          {itemsDirecto.length === 1 ? 'producto' : 'productos'} de entrega directa
+        </p>
+      )}
+    </div>
+  );
+};
+
+const FilaItem: React.FC<{
+  item: ItemPedidoBorrador;
+  directo: boolean;
+  bloqueada: boolean;
+  onIncrementar: (id: string) => void;
+  onDecrementar: (id: string) => void;
+  onEliminar: (id: string) => void;
+  onNota: (item: ItemPedidoBorrador) => void;
+}> = ({ item, directo, bloqueada, onIncrementar, onDecrementar, onEliminar, onNota }) => (
+  <div
+    className={cn(
+      'relative overflow-hidden rounded-xl border bg-white p-3 pl-4 flex flex-col gap-2 shrink-0',
+      directo ? 'border-estado-ok-300' : 'border-aurea-champagne/70'
+    )}
+  >
+    <span className={cn('absolute inset-y-0 left-0 w-1', directo ? 'bg-estado-ok-500' : 'bg-aurea-copper')} aria-hidden="true" />
+    <div className="flex items-start justify-between gap-2">
+      <div>
+        <h4 className="text-sm font-semibold text-aurea-navy">{item.nombre}</h4>
+        <span className="text-xs text-aurea-navy/60 tabular-nums">{soles(item.precio_unitario)} c/u</span>
+      </div>
+      <span className="font-serif font-bold text-lg text-aurea-navy tabular-nums">{soles(item.precio_unitario * item.cantidad)}</span>
+    </div>
+
+    <div className="pt-2 border-t border-aurea-champagne/50 flex items-center justify-between gap-2">
+      <button
+        type="button"
+        disabled={bloqueada}
+        onClick={() => onNota(item)}
+        className={cn(
+          'min-h-tactil px-3 rounded-xl border text-sm font-semibold flex items-center gap-1.5 min-w-0 disabled:opacity-50',
+          item.nota_cocina
+            ? 'bg-aurea-champagne/40 border-aurea-copper/50 text-aurea-navy'
+            : 'bg-white border-aurea-champagne text-aurea-navy/70 hover:bg-aurea-champagne/25'
+        )}
+      >
+        <MessageSquare className="w-4 h-4 text-cobre-700 shrink-0" aria-hidden="true" />
+        <span className="truncate max-w-[150px]">{item.nota_cocina ? item.nota_cocina : directo ? 'Indicación' : 'Nota'}</span>
+      </button>
+
+      <div className="flex items-center rounded-xl border border-aurea-champagne bg-white shrink-0">
+        <button
+          type="button"
+          aria-label={`Quitar una unidad de ${item.nombre}`}
+          disabled={bloqueada}
+          onClick={() => onDecrementar(item.id)}
+          className="min-h-tactil min-w-tactil grid place-items-center text-aurea-navy hover:bg-aurea-champagne/25 rounded-l-xl disabled:opacity-50"
+        >
+          <Minus className="w-4 h-4" aria-hidden="true" />
+        </button>
+        <span className="w-7 text-center font-semibold tabular-nums text-aurea-navy" aria-live="polite">
+          {item.cantidad}
+        </span>
+        <button
+          type="button"
+          aria-label={`Sumar una unidad de ${item.nombre}`}
+          disabled={bloqueada}
+          onClick={() => onIncrementar(item.id)}
+          className="min-h-tactil min-w-tactil grid place-items-center text-aurea-navy hover:bg-aurea-champagne/25 disabled:opacity-50"
+        >
+          <Plus className="w-4 h-4" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          aria-label={`Quitar ${item.nombre} de la comanda`}
+          disabled={bloqueada}
+          onClick={() => onEliminar(item.id)}
+          className="min-h-tactil min-w-tactil grid place-items-center text-estado-error-700 hover:bg-estado-error-50 border-l border-aurea-champagne rounded-r-xl disabled:opacity-50"
+        >
+          <Trash2 className="w-4 h-4" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  </div>
+);
+
+const Grupo: React.FC<{ icono: typeof ChefHat; titulo: string; cantidad: number; children: React.ReactNode }> = ({
+  icono: Icono,
+  titulo,
+  cantidad,
+  children,
+}) => (
+  <section className="flex flex-col gap-2 shrink-0">
+    <div className="flex items-center gap-2">
+      <Icono className="w-4 h-4 text-aurea-copper" aria-hidden="true" />
+      <h3 className="text-sm font-semibold text-aurea-navy">{titulo}</h3>
+      <span className="rounded-full bg-aurea-champagne/50 px-2 text-xs font-semibold tabular-nums text-aurea-navy">{cantidad}</span>
+    </div>
+    {children}
+  </section>
+);
 
 export const TicketComandaPanel: React.FC<TicketComandaPanelProps> = ({
   mesaNumero,
@@ -45,349 +222,135 @@ export const TicketComandaPanel: React.FC<TicketComandaPanelProps> = ({
   onConfirmarEnvio,
   onDescartarBorrador,
   enviando,
+  bloqueada = false,
+  incrustado = false,
 }) => {
   const [mostrarRondaPrevia, setMostrarRondaPrevia] = useState(false);
 
-  // Split transaccional de ítems
   const itemsCocina = itemsBorrador.filter((it) => it.requiere_preparacion);
   const itemsDirecto = itemsBorrador.filter((it) => !it.requiere_preparacion);
-
-  // Cálculos contables de la ronda en curso
-  const totalRonda = itemsBorrador.reduce(
-    (acc, it) => acc + it.precio_unitario * it.cantidad,
-    0
-  );
-  const subtotalSinIgv = totalRonda / DIVISOR_IGV;
-  const igvCalculado = totalRonda - subtotalSinIgv;
-
-  const totalConsolidado = totalPrevio + totalRonda;
   const tieneItems = itemsBorrador.length > 0;
 
-  return (
-    <div className="w-full lg:w-[460px] xl:w-[480px] flex flex-col h-full bg-white border-l border-slate-200 shrink-0 shadow-lg">
-      {/* 1. Cabecera del Ticket */}
-      <div className="p-3.5 sm:p-4 bg-aurea-navy text-white flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-2.5">
-          <Receipt className="w-5 h-5 text-aurea-copper" />
-          <div>
-            <h2 className="text-sm font-bold tracking-tight flex items-center gap-2">
-              <span>COMANDA MESA {mesaNumero}</span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-aurea-copper text-aurea-navy">
-                Ronda #{rondaActual}
-              </span>
-            </h2>
-            <p className="text-[11px] text-slate-300">
-              {rondaActual === 1 ? 'Pedido inicial de mesa' : 'Ronda de consumos adicionales'}
-            </p>
-          </div>
-        </div>
-
-        {tieneItems && (
+  const contenido = (
+    <>
+      {rondaPreviaItems.length > 0 && (
+        <section className="shrink-0 rounded-xl border border-aurea-champagne/70 bg-white overflow-hidden">
           <button
-            onClick={onDescartarBorrador}
-            className="text-[11px] text-rose-300 hover:text-rose-100 flex items-center gap-1 p-1 hover:bg-white/10 rounded transition-colors"
-            title="Limpiar platos del borrador"
+            type="button"
+            aria-expanded={mostrarRondaPrevia}
+            onClick={() => setMostrarRondaPrevia(!mostrarRondaPrevia)}
+            className="w-full min-h-tactil px-3 flex items-center gap-2 text-sm font-semibold text-aurea-navy hover:bg-aurea-champagne/20"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Descartar</span>
+            <CheckCircle2 className="w-4 h-4 text-estado-ok-600" aria-hidden="true" />
+            <span className="mr-auto text-left">Ronda 1 · ya enviada</span>
+            <span className="font-serif font-bold tabular-nums">{soles(totalPrevio)}</span>
+            {mostrarRondaPrevia ? <ChevronUp className="w-4 h-4" aria-hidden="true" /> : <ChevronDown className="w-4 h-4" aria-hidden="true" />}
+          </button>
+          {mostrarRondaPrevia && (
+            <ul className="border-t border-aurea-champagne/50 px-3 py-1 text-sm divide-y divide-aurea-champagne/40">
+              {rondaPreviaItems.map((prev) => (
+                <li key={prev.id} className="py-2 flex justify-between gap-2">
+                  <span>
+                    <strong className="tabular-nums text-cobre-700">{prev.cantidad}×</strong> {prev.producto_nombre}
+                    {prev.nota_cocina && <span className="block text-xs text-aurea-navy/60">Nota: {prev.nota_cocina}</span>}
+                  </span>
+                  <span className="tabular-nums shrink-0">{soles(prev.subtotal)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {!tieneItems && (
+        <div className="shrink-0 rounded-xl border-2 border-dashed border-aurea-champagne bg-white">
+          <EstadoVacio
+            icono={ShoppingCart}
+            titulo="Aún no hay platos"
+            descripcion={
+              <>
+                Toca <strong>Añadir</strong> en la carta para armar el pedido de la mesa {mesaNumero}.
+              </>
+            }
+            className="py-10"
+          />
+        </div>
+      )}
+
+      {itemsCocina.length > 0 && (
+        <Grupo icono={ChefHat} titulo="En cocina" cantidad={itemsCocina.length}>
+          {itemsCocina.map((item) => (
+            <FilaItem
+              key={item.id}
+              item={item}
+              directo={false}
+              bloqueada={bloqueada}
+              onIncrementar={onIncrementarCantidad}
+              onDecrementar={onDecrementarCantidad}
+              onEliminar={onEliminarItem}
+              onNota={onAbrirModalNota}
+            />
+          ))}
+        </Grupo>
+      )}
+
+      {itemsDirecto.length > 0 && (
+        <Grupo icono={Zap} titulo="Entrega directa" cantidad={itemsDirecto.length}>
+          {itemsDirecto.map((item) => (
+            <FilaItem
+              key={item.id}
+              item={item}
+              directo
+              bloqueada={bloqueada}
+              onIncrementar={onIncrementarCantidad}
+              onDecrementar={onDecrementarCantidad}
+              onEliminar={onEliminarItem}
+              onNota={onAbrirModalNota}
+            />
+          ))}
+        </Grupo>
+      )}
+    </>
+  );
+
+  if (incrustado) {
+    return <div className="flex flex-col gap-4">{contenido}</div>;
+  }
+
+  return (
+    <div className="w-full lg:w-[460px] xl:w-[480px] flex flex-col h-full bg-white border-l border-aurea-champagne/70 shrink-0 shadow-lg">
+      <div className="shrink-0 bg-aurea-navy text-white px-4 py-3 flex items-center gap-3">
+        <span className="w-10 h-10 rounded-xl bg-aurea-copper/20 border border-aurea-copper/40 text-aurea-copper grid place-items-center" aria-hidden="true">
+          <Receipt className="w-5 h-5" />
+        </span>
+        <div className="mr-auto min-w-0">
+          <h2 className="font-serif font-bold text-xl leading-none">Comanda de la mesa {mesaNumero}</h2>
+          <p className="text-sm text-tinta-200 mt-1">
+            {rondaActual === 1 ? 'Ronda 1 · pedido inicial' : `Ronda ${rondaActual} · consumos adicionales`}
+          </p>
+        </div>
+        {tieneItems && !bloqueada && (
+          <button
+            type="button"
+            onClick={onDescartarBorrador}
+            className="min-h-tactil px-3 rounded-xl text-sm font-semibold text-estado-error-300 hover:bg-white/10 flex items-center gap-1.5"
+          >
+            <RotateCcw className="w-4 h-4" aria-hidden="true" />
+            Descartar
           </button>
         )}
       </div>
 
-      {/* 2. Cuerpo del Ticket desplazable */}
-      <div className="flex-1 overflow-y-auto p-3 sm:p-4 space-y-4">
-        {/* Acordeón de Ronda Histórica Previa (Vista 3: Segunda Ronda) */}
-        {rondaPreviaItems.length > 0 && (
-          <div className="rounded-xl border border-slate-200 overflow-hidden bg-slate-50">
-            <button
-              onClick={() => setMostrarRondaPrevia(!mostrarRondaPrevia)}
-              className="w-full p-2.5 bg-slate-100/90 text-slate-700 flex items-center justify-between text-xs font-semibold hover:bg-slate-200/70 transition-colors"
-            >
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                <span>Ronda #01 previa (Servida / En cocina)</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="font-mono font-bold text-slate-800">
-                  S/ {totalPrevio.toFixed(2)}
-                </span>
-                {mostrarRondaPrevia ? (
-                  <ChevronUp className="w-4 h-4 text-slate-500" />
-                ) : (
-                  <ChevronDown className="w-4 h-4 text-slate-500" />
-                )}
-              </div>
-            </button>
+      <div className="flex-1 min-h-0 overflow-y-auto scroll-fino p-4 flex flex-col gap-4">{contenido}</div>
 
-            {mostrarRondaPrevia && (
-              <div className="p-3 space-y-2 border-t border-slate-200 bg-white text-xs">
-                {rondaPreviaItems.map((prev) => (
-                  <div
-                    key={prev.id}
-                    className="flex items-center justify-between text-slate-600 border-b border-slate-100 pb-1.5 last:border-0"
-                  >
-                    <div>
-                      <span className="font-bold text-slate-800 mr-1.5">
-                        {prev.cantidad}x
-                      </span>
-                      <span>{prev.producto_nombre}</span>
-                      {prev.nota_cocina && (
-                        <p className="text-[10px] text-amber-700 italic">
-                          Nota: {prev.nota_cocina}
-                        </p>
-                      )}
-                    </div>
-                    <span className="font-mono font-medium">
-                      S/ {prev.subtotal.toFixed(2)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Estado Vacío cuando no hay platos en borrador */}
-        {!tieneItems && (
-          <div className="h-64 flex flex-col items-center justify-center text-center p-6 text-slate-400 border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50/50">
-            <ShoppingCart className="w-10 h-10 mb-2 text-slate-300 stroke-[1.5]" />
-            <p className="text-sm font-semibold text-slate-600">Borrador de Comanda Vacío</p>
-            <p className="text-xs text-slate-400 mt-1 max-w-xs leading-relaxed">
-              Toca <strong>[ ＋ Añadir ]</strong> en los platos del catálogo izquierdo para armar la orden de la Mesa {mesaNumero}.
-            </p>
-          </div>
-        )}
-
-        {/* SECCIÓN 1: COCINA KDS (PREPARACIÓN) */}
-        {itemsCocina.length > 0 && (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between pb-1 border-b border-orange-200">
-              <span className="text-xs font-bold text-orange-950 flex items-center gap-1.5 uppercase tracking-wide">
-                <Flame className="w-3.5 h-3.5 text-orange-600" />
-                <span>Cocina KDS (Preparación)</span>
-              </span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-900 font-mono">
-                {itemsCocina.length} plato{itemsCocina.length > 1 ? 's' : ''}
-              </span>
-            </div>
-
-            <div className="space-y-2">
-              {itemsCocina.map((item) => (
-                <div
-                  key={item.id}
-                  className="p-2.5 rounded-xl bg-orange-50/40 border border-orange-200/80 text-xs space-y-2"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h4 className="font-bold text-slate-900 text-xs sm:text-[13px]">
-                        {item.nombre}
-                      </h4>
-                      <span className="text-[11px] text-slate-500 font-mono">
-                        S/ {item.precio_unitario.toFixed(2)} c/u
-                      </span>
-                    </div>
-
-                    <span className="font-mono font-extrabold text-sm text-aurea-navy">
-                      S/ {(item.precio_unitario * item.cantidad).toFixed(2)}
-                    </span>
-                  </div>
-
-                  {/* Stepper y Acciones */}
-                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-orange-100">
-                    {/* Botón Nota Cocina */}
-                    <button
-                      onClick={() => onAbrirModalNota(item)}
-                      className={`text-[11px] font-medium px-2 py-1 rounded-lg border transition-all flex items-center gap-1 ${
-                        item.nota_cocina
-                          ? 'bg-amber-100 border-amber-300 text-amber-900 font-semibold'
-                          : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
-                      }`}
-                    >
-                      <MessageSquare className="w-3 h-3 text-aurea-copper" />
-                      <span className="truncate max-w-[150px]">
-                        {item.nota_cocina ? `Nota: ${item.nota_cocina}` : '+ Nota a cocina'}
-                      </span>
-                    </button>
-
-                    {/* Stepper táctil */}
-                    <div className="flex items-center gap-1 bg-white rounded-lg border border-slate-200 p-0.5 shadow-2xs">
-                      <button
-                        onClick={() => onDecrementarCantidad(item.id)}
-                        className="w-7 h-7 flex items-center justify-center rounded text-slate-600 hover:bg-slate-100 active:bg-slate-200 transition-colors"
-                        title="Restar 1"
-                      >
-                        <Minus className="w-3.5 h-3.5" />
-                      </button>
-
-                      <span className="w-7 text-center font-mono font-bold text-slate-900 text-xs">
-                        {item.cantidad}
-                      </span>
-
-                      <button
-                        onClick={() => onIncrementarCantidad(item.id)}
-                        className="w-7 h-7 flex items-center justify-center rounded text-slate-600 hover:bg-slate-100 active:bg-slate-200 transition-colors"
-                        title="Sumar 1"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                      </button>
-
-                      <button
-                        onClick={() => onEliminarItem(item.id)}
-                        className="w-7 h-7 ml-1 flex items-center justify-center rounded text-rose-500 hover:bg-rose-50 transition-colors"
-                        title="Quitar plato"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* SECCIÓN 2: PRODUCTOS DE DESPACHO DIRECTO */}
-        {itemsDirecto.length > 0 && (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between pb-1 border-b border-sky-200">
-              <span className="text-xs font-bold text-sky-950 flex items-center gap-1.5 uppercase tracking-wide">
-                <Zap className="w-3.5 h-3.5 text-sky-600" />
-                <span>Productos de Despacho Directo (Entrega directa)</span>
-              </span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-900 font-mono">
-                {itemsDirecto.length} ítem{itemsDirecto.length > 1 ? 's' : ''}
-              </span>
-            </div>
-
-            <div className="space-y-2">
-              {itemsDirecto.map((item) => (
-                <div
-                  key={item.id}
-                  className="p-2.5 rounded-xl bg-sky-50/40 border border-sky-200/80 text-xs space-y-2"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h4 className="font-bold text-slate-900 text-xs sm:text-[13px]">
-                        {item.nombre}
-                      </h4>
-                      <span className="text-[11px] text-slate-500 font-mono">
-                        S/ {item.precio_unitario.toFixed(2)} c/u
-                      </span>
-                    </div>
-
-                    <span className="font-mono font-extrabold text-sm text-aurea-navy">
-                      S/ {(item.precio_unitario * item.cantidad).toFixed(2)}
-                    </span>
-                  </div>
-
-                  {/* Stepper y Acciones */}
-                  <div className="flex items-center justify-between gap-2 pt-1 border-t border-sky-100">
-                    <button
-                      onClick={() => onAbrirModalNota(item)}
-                      className={`text-[11px] font-medium px-2 py-1 rounded-lg border transition-all flex items-center gap-1 ${
-                        item.nota_cocina
-                          ? 'bg-sky-100 border-sky-300 text-sky-900 font-semibold'
-                          : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'
-                      }`}
-                    >
-                      <MessageSquare className="w-3 h-3 text-sky-600" />
-                      <span className="truncate max-w-[150px]">
-                        {item.nota_cocina ? `Servicio: ${item.nota_cocina}` : '+ Indicación'}
-                      </span>
-                    </button>
-
-                    <div className="flex items-center gap-1 bg-white rounded-lg border border-slate-200 p-0.5 shadow-2xs">
-                      <button
-                        onClick={() => onDecrementarCantidad(item.id)}
-                        className="w-7 h-7 flex items-center justify-center rounded text-slate-600 hover:bg-slate-100 active:bg-slate-200 transition-colors"
-                      >
-                        <Minus className="w-3.5 h-3.5" />
-                      </button>
-
-                      <span className="w-7 text-center font-mono font-bold text-slate-900 text-xs">
-                        {item.cantidad}
-                      </span>
-
-                      <button
-                        onClick={() => onIncrementarCantidad(item.id)}
-                        className="w-7 h-7 flex items-center justify-center rounded text-slate-600 hover:bg-slate-100 active:bg-slate-200 transition-colors"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                      </button>
-
-                      <button
-                        onClick={() => onEliminarItem(item.id)}
-                        className="w-7 h-7 ml-1 flex items-center justify-center rounded text-rose-500 hover:bg-rose-50 transition-colors"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* 3. Panel Financiero y Botón de Despacho Principal */}
-      <div className="p-4 bg-slate-50 border-t border-slate-200 shrink-0 space-y-3">
-        {/* Desglose Contable */}
-        <div className="space-y-1 text-xs">
-          <div className="flex justify-between text-slate-500">
-            <span>Subtotal Consumo (sin IGV):</span>
-            <span className="font-mono">S/ {subtotalSinIgv.toFixed(2)}</span>
-          </div>
-
-          <div className="flex justify-between text-slate-500">
-            <span>IGV (18% incluido):</span>
-            <span className="font-mono">S/ {igvCalculado.toFixed(2)}</span>
-          </div>
-
-          {rondaActual > 1 && totalPrevio > 0 && (
-            <div className="flex justify-between text-slate-600 pt-1 border-t border-slate-200">
-              <span>Ronda #01 previa:</span>
-              <span className="font-mono font-semibold">S/ {totalPrevio.toFixed(2)}</span>
-            </div>
-          )}
-
-          <div className="flex justify-between items-baseline pt-2 border-t border-slate-200 text-sm">
-            <span className="font-bold text-slate-900">
-              {rondaActual > 1 ? 'TOTAL CONSOLIDADO:' : 'TOTAL COMANDA:'}
-            </span>
-            <span className="font-serif text-xl sm:text-2xl font-black text-aurea-navy">
-              S/ {(rondaActual > 1 ? totalConsolidado : totalRonda).toFixed(2)}
-            </span>
-          </div>
-        </div>
-
-        {/* Botón Principal de Envío */}
-        <button
-          onClick={onConfirmarEnvio}
-          disabled={!tieneItems || enviando}
-          className={`w-full py-3.5 px-4 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center gap-2 shadow-sm touch-manipulation active:scale-98 ${
-            tieneItems && !enviando
-              ? 'bg-aurea-navy hover:bg-slate-800 text-white cursor-pointer'
-              : 'bg-slate-200 text-slate-400 cursor-not-allowed'
-          }`}
-        >
-          {enviando ? (
-            <div className="flex items-center gap-2">
-              <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              <span>Despachando a Cocina...</span>
-            </div>
-          ) : (
-            <>
-              <Send className="w-4 h-4 text-aurea-copper" />
-              <span>
-                {rondaActual > 1
-                  ? `🚀 Enviar Ronda #${rondaActual} (${itemsCocina.length} Cocina • ${itemsDirecto.length} Salón)`
-                  : `🚀 Confirmar y Enviar (${itemsCocina.length} Cocina • ${itemsDirecto.length} Salón)`}
-              </span>
-            </>
-          )}
-        </button>
-      </div>
+      <PieTicketComanda
+        rondaActual={rondaActual}
+        itemsBorrador={itemsBorrador}
+        totalPrevio={totalPrevio}
+        onConfirmarEnvio={onConfirmarEnvio}
+        enviando={enviando}
+        bloqueada={bloqueada}
+      />
     </div>
   );
 };

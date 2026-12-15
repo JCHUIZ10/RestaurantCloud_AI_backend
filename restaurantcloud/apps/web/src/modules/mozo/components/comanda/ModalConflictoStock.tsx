@@ -1,6 +1,8 @@
 import React from 'react';
-import { AlertTriangle, X, Check, RefreshCw } from 'lucide-react';
+import { Check, OctagonAlert, RefreshCw, Send } from 'lucide-react';
 import { ConflictoStockDTO } from '@/types/mozo';
+import { Button, Modal } from '@/components/ui';
+import { cn } from '@/shared/utils';
 
 interface ModalConflictoStockProps {
   abierto: boolean;
@@ -11,6 +13,31 @@ interface ModalConflictoStockProps {
   onVolverACatalogo: () => void;
 }
 
+const Opcion: React.FC<{
+  principal?: boolean;
+  icono: React.ReactNode;
+  titulo: string;
+  detalle: string;
+  onClick: () => void;
+}> = ({ principal, icono, titulo, detalle, onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className={cn(
+      'w-full text-left rounded-xl px-4 py-3 min-h-tactil flex items-start gap-3 transition-colors',
+      principal
+        ? 'bg-estado-ok-600 text-white hover:bg-estado-ok-700 shadow-sm'
+        : 'bg-white text-aurea-navy border border-aurea-champagne hover:bg-aurea-champagne/25'
+    )}
+  >
+    <span className="mt-0.5 shrink-0">{icono}</span>
+    <span>
+      <span className="block text-sm font-semibold">{titulo}</span>
+      <span className={cn('block text-sm font-normal', principal ? 'text-estado-ok-100' : 'text-aurea-navy/70')}>{detalle}</span>
+    </span>
+  </button>
+);
+
 export const ModalConflictoStock: React.FC<ModalConflictoStockProps> = ({
   abierto,
   conflicto,
@@ -19,132 +46,68 @@ export const ModalConflictoStock: React.FC<ModalConflictoStockProps> = ({
   onAjustarYEnviar,
   onVolverACatalogo,
 }) => {
-  if (!abierto || !conflicto) return null;
+  if (!conflicto) return null;
 
   const esStockInsuficiente = conflicto.codigo === 'ERR_STOCK_INSUFICIENTE';
   const disponibles = conflicto.raciones_disponibles ?? 0;
   const puedeAjustar = esStockInsuficiente && disponibles > 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-xs animate-fade-in">
-      <div className="bg-white rounded-2xl shadow-2xl border border-rose-200 w-full max-w-lg overflow-hidden animate-scale-up">
-        {/* Cabecera de Alerta */}
-        <div className="p-4 bg-rose-600 text-white flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="w-5 h-5 text-amber-300 animate-pulse" />
-            <div>
-              <h2 className="text-sm font-bold tracking-tight">
-                Conflicto de Stock al Enviar la Comanda
-              </h2>
-              <p className="text-[11px] text-rose-100">
-                {esStockInsuficiente
-                  ? 'La cantidad pedida supera el stock disponible'
-                  : 'El producto se agotó mientras armabas la comanda'}
-              </p>
-            </div>
-          </div>
-
-          <button
-            onClick={onCerrar}
-            className="p-1 rounded-lg text-rose-200 hover:text-white hover:bg-white/10 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
+    <Modal
+      abierto={abierto}
+      onCerrar={onCerrar}
+      titulo={`${esStockInsuficiente ? 'Stock insuficiente' : 'Plato agotado'}: ${conflicto.producto_nombre}`}
+      descripcion={
+        esStockInsuficiente
+          ? `Pides ${conflicto.cantidad_solicitada ?? '?'} · Quedan ${disponibles}`
+          : 'Se agotó mientras armabas la comanda'
+      }
+      icono={OctagonAlert}
+      tono="error"
+      tamano="md"
+      pie={
+        <Button variant="ghost" onClick={onCerrar}>
+          Cerrar y mantener la comanda
+        </Button>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <div className="text-sm text-aurea-navy/80">
+          {conflicto.mensaje}
+          {conflicto.insumo_critico && (
+            <>
+              {' '}Falta: <strong className="text-aurea-navy">{conflicto.insumo_critico}</strong>.
+            </>
+          )}
         </div>
 
-        {/* Cuerpo informativo */}
-        <div className="p-5 space-y-4 text-xs">
-          {/* Tarjeta del producto en conflicto */}
-          <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-950 space-y-1.5">
-            <div className="flex items-center justify-between">
-              <span className="font-bold text-sm text-rose-900">
-                {esStockInsuficiente ? 'Stock Insuficiente' : 'Plato Agotado'}: {conflicto.producto_nombre}
-              </span>
-              {esStockInsuficiente && (
-                <span className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-rose-200/80 text-rose-900 border border-rose-300">
-                  Pides {conflicto.cantidad_solicitada ?? '?'} · Quedan {disponibles}
-                </span>
-              )}
-            </div>
-            <p className="text-slate-700 leading-relaxed">
-              {conflicto.mensaje}
-            </p>
-            {conflicto.insumo_critico && (
-              <p className="text-[11px] font-medium text-rose-800">
-                Insumo limitante: <strong>{conflicto.insumo_critico}</strong>
-              </p>
-            )}
-          </div>
+        <p className="text-sm font-semibold text-aurea-navy">¿Cómo lo resuelves con la mesa?</p>
 
-          <p className="text-slate-600 font-medium">
-            ¿Cómo deseas resolver este incidente con la mesa?
-          </p>
-
-          {/* Opciones de resolución rápida */}
-          <div className="space-y-2">
-            {/* Opción 0: Ajustar la cantidad al stock real y enviar */}
-            {puedeAjustar && (
-              <button
-                onClick={() => onAjustarYEnviar(conflicto.producto_id, disponibles)}
-                className="w-full p-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-left transition-all flex items-start gap-3 shadow-xs active:scale-99"
-              >
-                <Check className="w-4 h-4 text-emerald-200 shrink-0 mt-0.5" />
-                <div>
-                  <p className="text-xs">
-                    Ajustar {conflicto.producto_nombre} a {disponibles}{' '}
-                    {disponibles === 1 ? 'unidad' : 'unidades'} y Enviar la Comanda
-                  </p>
-                  <p className="text-[11px] font-normal text-emerald-100">
-                    Despacha lo que sí hay en stock y el resto de la comanda sin cambios.
-                  </p>
-                </div>
-              </button>
-            )}
-
-            {/* Opción 1: Quitar plato y enviar el resto */}
-            <button
-              onClick={() => onQuitarYEnviarRestantes(conflicto.producto_id)}
-              className="w-full p-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-left transition-all flex items-start gap-3 shadow-xs active:scale-99"
-            >
-              <Check className="w-4 h-4 text-emerald-200 shrink-0 mt-0.5" />
-              <div>
-                <p className="text-xs">
-                  Quitar {conflicto.producto_nombre} y Enviar los Demás Platos a Cocina
-                </p>
-                <p className="text-[11px] font-normal text-emerald-100">
-                  Despacha la comanda de inmediato sin hacer esperar el resto de la mesa.
-                </p>
-              </div>
-            </button>
-
-            {/* Opción 2: Volver al catálogo para sustituir */}
-            <button
-              onClick={onVolverACatalogo}
-              className="w-full p-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-left transition-all flex items-start gap-3 border border-slate-200 active:scale-99"
-            >
-              <RefreshCw className="w-4 h-4 text-aurea-navy shrink-0 mt-0.5" />
-              <div>
-                <p className="text-xs">
-                  Volver al Catálogo y Ofrecer Sustitución al Cliente
-                </p>
-                <p className="text-[11px] font-normal text-slate-500">
-                  Conserva los demás platos en el borrador para que puedas seleccionar otro plato alternativo.
-                </p>
-              </div>
-            </button>
-          </div>
-        </div>
-
-        {/* Pie */}
-        <div className="p-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
-          <button
-            onClick={onCerrar}
-            className="px-4 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-200 transition-colors"
-          >
-            Cancelar y Mantener Borrador
-          </button>
+        <div className="flex flex-col gap-2">
+          {puedeAjustar && (
+            <Opcion
+              principal
+              icono={<Check className="w-5 h-5" aria-hidden="true" />}
+              titulo={`Ajustar a ${disponibles} ${disponibles === 1 ? 'unidad' : 'unidades'} y enviar`}
+              detalle="Se envía lo que sí hay y el resto de la comanda sin cambios."
+              onClick={() => onAjustarYEnviar(conflicto.producto_id, disponibles)}
+            />
+          )}
+          <Opcion
+            principal={!puedeAjustar}
+            icono={<Send className="w-5 h-5" aria-hidden="true" />}
+            titulo={`Quitar ${conflicto.producto_nombre} y enviar el resto`}
+            detalle="La mesa recibe sus otros platos sin esperar."
+            onClick={() => onQuitarYEnviarRestantes(conflicto.producto_id)}
+          />
+          <Opcion
+            icono={<RefreshCw className="w-5 h-5" aria-hidden="true" />}
+            titulo="Volver a la carta y ofrecer otro plato"
+            detalle="Los demás platos se quedan en la comanda."
+            onClick={onVolverACatalogo}
+          />
         </div>
       </div>
-    </div>
+    </Modal>
   );
 };
