@@ -1,15 +1,7 @@
 import React from 'react';
-import {
-  Banknote,
-  QrCode,
-  CreditCard,
-  Send,
-  Loader2,
-  CheckCircle2,
-  Info,
-  Wallet,
-  AlertTriangle,
-} from 'lucide-react';
+import { Banknote, QrCode, CreditCard, Send, CheckCircle2, Wallet, AlertTriangle } from 'lucide-react';
+import { Button } from '@/components/ui';
+import { cn } from '@/shared/utils';
 import type { CodigoMetodoPago, OpcionPagoMozoDTO } from '../../../../types/mozo';
 
 interface MetodosPagoSelectorProps {
@@ -23,7 +15,19 @@ interface MetodosPagoSelectorProps {
   actor?: 'mozo' | 'cajero';
   isComprobanteValido?: boolean;
   motivoBloqueoComprobante?: string;
+  /** En pantallas pequeñas el botón principal lo dibuja la página en una barra fija; aquí solo se oculta */
+  accionEnBarraFija?: boolean;
 }
+
+const ICONOS: Partial<Record<CodigoMetodoPago, React.ElementType>> = {
+  efectivo: Banknote,
+  yape: QrCode,
+  plin: QrCode,
+  billetera_digital: QrCode,
+  tarjeta: CreditCard,
+};
+
+const formatoPorcentaje = (n: number) => String(n).replace('.', ',');
 
 export const MetodosPagoSelector: React.FC<MetodosPagoSelectorProps> = ({
   opcionesPago,
@@ -36,175 +40,128 @@ export const MetodosPagoSelector: React.FC<MetodosPagoSelectorProps> = ({
   actor = 'mozo',
   isComprobanteValido = true,
   motivoBloqueoComprobante,
+  accionEnBarraFija = false,
 }) => {
-  const getIcon = (codigo: CodigoMetodoPago) => {
-    switch (codigo) {
-      case 'efectivo':
-        return <Banknote className="w-5 h-5 text-emerald-400" />;
-      case 'yape':
-      case 'plin':
-      case 'billetera_digital':
-        return <QrCode className="w-5 h-5 text-[#D5A06F]" />;
-      case 'tarjeta':
-        return <CreditCard className="w-5 h-5 text-blue-400" />;
-      default:
-        return <Wallet className="w-5 h-5 text-amber-400" />;
-    }
-  };
-
-  // Sin recargo no se muestra nada: un "0%" solo genera dudas
+  const esCajero = actor === 'cajero';
+  // Sin recargo no se muestra nada: un "0 %" solo genera dudas
   const getSubtitulo = (opcion: OpcionPagoMozoDTO): string | null =>
-    opcion.comision_porcentaje > 0 ? `+${opcion.comision_porcentaje}% recargo por uso del medio` : null;
+    opcion.comision_porcentaje > 0
+      ? `Incluye ${formatoPorcentaje(opcion.comision_porcentaje)} % de recargo`
+      : null;
+
+  const textoAccion = esCajero ? 'Generar cuenta' : 'Notificar a Caja';
+  const textoEnviado = esCajero ? 'Cuenta generada' : 'Cuenta enviada a Caja';
 
   return (
-    <div className="bg-[#0B2340]/90 rounded-xl border border-[#D5A06F]/30 p-5 shadow-lg backdrop-blur-sm space-y-4">
-      <div className="flex items-center justify-between pb-3 border-b border-[#D5A06F]/20">
-        <div>
-          <h2 className="text-sm font-semibold tracking-wide text-[#FFF9F0] uppercase font-sans">
-            Método de Pago Acordado
-          </h2>
-          <p className="text-xs text-slate-400">
-            Seleccione cómo abonará el comensal para alertar a Caja
-          </p>
-        </div>
+    <section className="rounded-xl border border-aurea-copper/25 bg-aurea-navy">
+      <div className="flex items-center gap-2 px-4 pt-4 pb-3">
+        <Wallet className="w-4 h-4 text-aurea-copper" aria-hidden="true" />
+        <h2 className="text-sm font-semibold text-white">Método de pago</h2>
+        <span className="ml-auto text-xs text-tinta-300">Elige cómo pagará el cliente</span>
       </div>
 
-      {/* Grid de Métodos de Pago */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {opcionesPago.map((opcion) => {
-          const isSelected = metodoSeleccionado === opcion.codigo;
+      <div className="px-4 pb-4 flex flex-col gap-2">
+        <div role="radiogroup" aria-label="Método de pago" className="flex flex-col gap-2">
+          {opcionesPago.map((opcion) => {
+            const seleccionado = metodoSeleccionado === opcion.codigo;
+            const Icono = ICONOS[opcion.codigo] ?? Wallet;
+            const subtitulo = getSubtitulo(opcion);
 
-          return (
-            <button
-              key={opcion.codigo}
-              type="button"
-              onClick={() => onSeleccionarMetodo(opcion.codigo)}
-              className={`p-3.5 rounded-xl border text-left transition-all relative flex flex-col justify-between ${
-                isSelected
-                  ? 'bg-gradient-to-br from-[#D5A06F]/25 to-transparent border-[#D5A06F] text-white shadow-lg ring-2 ring-[#D5A06F]/70'
-                  : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10 hover:border-white/20'
-              }`}
-            >
-              <div className="flex items-center justify-between w-full mb-2">
-                <div className="p-2 rounded-lg bg-black/30 border border-white/5">
-                  {getIcon(opcion.codigo)}
-                </div>
-                {isSelected && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-[#D5A06F] text-[#0B2340]">
-                    Elegido
-                  </span>
+            return (
+              <button
+                key={opcion.codigo}
+                type="button"
+                role="radio"
+                aria-checked={seleccionado}
+                onClick={() => onSeleccionarMetodo(opcion.codigo)}
+                className={cn(
+                  'w-full text-left rounded-xl border px-3 py-2.5 min-h-14 flex items-center gap-3 transition-colors',
+                  seleccionado
+                    ? 'border-aurea-copper bg-aurea-copper/15 ring-1 ring-aurea-copper'
+                    : 'border-white/15 bg-white/5 hover:bg-white/10'
                 )}
-              </div>
-
-              <div>
-                <h3 className="font-semibold text-xs sm:text-sm text-slate-100">
-                  {opcion.nombre}
-                </h3>
-                {getSubtitulo(opcion) && (
-                  <p className="text-[11px] text-slate-400 mt-0.5">
-                    {getSubtitulo(opcion)}
-                  </p>
-                )}
-              </div>
-
-              <div className="mt-3 pt-2 border-t border-white/10 flex items-baseline justify-between">
-                <span className="text-[10px] text-slate-400">Proyección:</span>
-                <span className="text-sm font-bold text-[#F4D7B0]">
-                  S/ {opcion.total_estimado.toFixed(2)}
+              >
+                <span className="w-9 h-9 shrink-0 rounded-lg bg-black/30 grid place-items-center text-aurea-copper">
+                  <Icono className="w-5 h-5" aria-hidden="true" />
                 </span>
-              </div>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Botón directo de apertura QR para Billeteras Digitales (Yape / Plin) */}
-      {['yape', 'plin', 'billetera_digital'].includes(metodoSeleccionado) && (
-        <div className="p-3.5 rounded-xl bg-[#D5A06F]/10 border border-[#D5A06F]/40 flex flex-wrap items-center justify-between gap-3 animate-fadeIn">
-          <div className="flex items-center space-x-3">
-            <div className="p-2.5 rounded-lg bg-[#D5A06F]/20 text-[#D5A06F]">
-              <QrCode className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-white">
-                Código QR Yape & Plin Listo para Escaneo
-              </p>
-              <p className="text-[11px] text-slate-300">
-                Muestra el código en la pantalla del dispositivo al comensal.
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onAbrirModalQR}
-            className="px-3.5 py-2 rounded-lg bg-[#D5A06F] hover:bg-[#c38e5d] text-[#0B2340] font-bold text-xs shadow-md transition-colors flex items-center space-x-1.5 ml-auto"
-          >
-            <QrCode className="w-3.5 h-3.5" />
-            <span>Presentar QR en Mesa</span>
-          </button>
-        </div>
-      )}
-
-      {/* Acción Final: Notificar a Caja o Generar Cuenta */}
-      <div className="pt-3 border-t border-[#D5A06F]/20 space-y-3">
-        <div className="flex items-center space-x-2 text-xs text-slate-300 bg-black/20 p-2.5 rounded-lg border border-white/5">
-          <Info className="w-4 h-4 text-[#D5A06F] shrink-0" />
-          <span>
-            {actor === 'cajero' ? (
-              <>Al confirmar, se generará la cuenta de la mesa y se mantendrá en estado <strong>[CUENTA PEDIDA]</strong> para control de cobro.</>
-            ) : (
-              <>Al notificar a Caja, la mesa cambiará a estado <strong>[CUENTA PEDIDA]</strong> (color ámbar) y notificará la solicitud al cajero.</>
-            )}
-          </span>
+                <span className="mr-auto min-w-0">
+                  <span className="block text-sm font-semibold text-white">{opcion.nombre}</span>
+                  {subtitulo && <span className="block text-xs text-tinta-300">{subtitulo}</span>}
+                </span>
+                <span className="text-right">
+                  <span className="block text-xs text-tinta-300">Total</span>
+                  <span className="block text-sm font-semibold tabular-nums text-aurea-champagne whitespace-nowrap">
+                    S/ {opcion.total_estimado.toFixed(2)}
+                  </span>
+                </span>
+                <span className="w-5 shrink-0">
+                  {seleccionado && <CheckCircle2 className="w-5 h-5 text-aurea-copper" aria-hidden="true" />}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Banner de Validación Bloqueante de Comprobante */}
-        {!isComprobanteValido && !cuentaPedidaExitosa && (
-          <div className="p-2.5 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-200 text-xs flex items-center gap-2 animate-fadeIn">
-            <AlertTriangle className="w-4 h-4 shrink-0 text-amber-400" />
-            <span>{motivoBloqueoComprobante || 'Complete los datos requeridos del comprobante para habilitar la emisión.'}</span>
+        {['yape', 'plin', 'billetera_digital'].includes(metodoSeleccionado) && (
+          <div className="mt-1 rounded-xl border border-aurea-copper/40 bg-aurea-copper/10 p-3 flex items-center gap-3">
+            <span className="w-9 h-9 shrink-0 rounded-lg bg-aurea-copper/20 text-aurea-copper grid place-items-center">
+              <QrCode className="w-5 h-5" aria-hidden="true" />
+            </span>
+            <p className="text-sm text-tinta-100 mr-auto">Muestra el QR al cliente para que pague.</p>
+            <Button tema="oscuro" onClick={onAbrirModalQR} className="px-3 whitespace-nowrap">
+              Mostrar QR
+            </Button>
           </div>
         )}
 
-        <button
-          type="button"
-          disabled={enviandoNotificacion || cuentaPedidaExitosa || !isComprobanteValido}
-          onClick={onNotificarCaja}
-          className={`w-full py-3.5 px-4 rounded-xl font-bold text-sm tracking-wide shadow-xl transition-all flex items-center justify-center space-x-2 ${
-            cuentaPedidaExitosa
-              ? 'bg-amber-600 text-white cursor-default'
-              : !isComprobanteValido
-              ? 'bg-slate-700/60 text-slate-400 border border-white/10 cursor-not-allowed opacity-60'
-              : 'bg-gradient-to-r from-[#D5A06F] to-[#b88655] hover:from-[#e0aa78] hover:to-[#c4905e] text-[#0B2340] active:scale-[0.99]'
-          }`}
-        >
-          {enviandoNotificacion ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              <span>
-                {actor === 'cajero'
-                  ? 'Generando precuenta y bloqueando mesa...'
-                  : 'Transmitiendo solicitud a terminal de Caja...'}
-              </span>
-            </>
-          ) : cuentaPedidaExitosa ? (
-            <>
-              <CheckCircle2 className="w-4 h-4" />
-              <span>
-                {actor === 'cajero'
-                  ? 'Cuenta Generada en Mesa (Estado Ámbar)'
-                  : 'Cuenta Notificada a Caja (Mesa en Ámbar)'}
-              </span>
-            </>
-          ) : (
-            <>
-              <Send className="w-4 h-4" />
-              <span>{actor === 'cajero' ? '⚡ Generar Cuenta' : '⚡ Confirmar y Notificar a Caja'}</span>
-            </>
-          )}
-        </button>
+        {!isComprobanteValido && !cuentaPedidaExitosa && (
+          <div
+            role="status"
+            className="mt-1 rounded-xl border border-estado-alerta-800 bg-estado-alerta-950/50 p-3 text-sm text-tinta-100 flex items-start gap-2"
+          >
+            <AlertTriangle className="w-4 h-4 text-estado-alerta-300 mt-0.5 shrink-0" aria-hidden="true" />
+            <span>{motivoBloqueoComprobante || 'Completa los datos del comprobante para poder emitir la cuenta.'}</span>
+          </div>
+        )}
+
+        <div className="pt-3 mt-1 border-t border-white/10 flex flex-col gap-2">
+          <Button
+            tema="oscuro"
+            size="lg"
+            loading={enviandoNotificacion}
+            disabled={cuentaPedidaExitosa || !isComprobanteValido}
+            onClick={onNotificarCaja}
+            leftIcon={
+              enviandoNotificacion ? undefined : cuentaPedidaExitosa ? (
+                <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <Send className="w-4 h-4" aria-hidden="true" />
+              )
+            }
+            className={cn(
+              'w-full',
+              accionEnBarraFija && 'hidden lg:inline-flex',
+              cuentaPedidaExitosa && 'bg-estado-ok-950/60 text-estado-ok-300 disabled:opacity-100',
+              !cuentaPedidaExitosa && !isComprobanteValido && 'bg-tinta-800 text-tinta-400'
+            )}
+          >
+            {enviandoNotificacion
+              ? esCajero
+                ? 'Generando cuenta…'
+                : 'Enviando a Caja…'
+              : cuentaPedidaExitosa
+                ? textoEnviado
+                : textoAccion}
+          </Button>
+          <p className="text-xs text-tinta-300 text-center">
+            {cuentaPedidaExitosa
+              ? 'La mesa ya está en Cuenta pedida.'
+              : esCajero
+                ? 'La mesa quedará en Cuenta pedida hasta que se cobre.'
+                : 'La mesa pasará a Cuenta pedida y Caja recibirá el aviso.'}
+          </p>
+        </div>
       </div>
-    </div>
+    </section>
   );
 };

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldCheck, FileText } from 'lucide-react';
+import { FileText } from 'lucide-react';
 import type { DesgloseSUNATMozoDTO } from '../../../../types/mozo';
 
 interface DesgloseSUNATCardProps {
@@ -8,77 +8,45 @@ interface DesgloseSUNATCardProps {
 
 export const DesgloseSUNATCard: React.FC<DesgloseSUNATCardProps> = ({ desglose }) => {
   return (
-    <div className="bg-[#0B2340]/90 rounded-xl border border-[#D5A06F]/30 p-5 shadow-lg backdrop-blur-sm">
-      <div className="flex items-center justify-between pb-3 border-b border-[#D5A06F]/20 mb-4">
-        <div className="flex items-center space-x-2">
-          <FileText className="w-4 h-4 text-[#D5A06F]" />
-          <h2 className="text-sm font-semibold tracking-wide text-[#FFF9F0] uppercase font-sans">
-            Desglose Fiscal SUNAT Perú
-          </h2>
-        </div>
-        <div className="flex items-center space-x-1 text-[11px] text-[#D5A06F] bg-[#D5A06F]/10 px-2 py-0.5 rounded border border-[#D5A06F]/20 font-medium">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-          <span>IGV 18% Conforme</span>
-        </div>
+    <section className="rounded-xl border border-aurea-copper/25 bg-aurea-navy">
+      <div className="flex items-center gap-2 px-4 pt-4 pb-3">
+        <FileText className="w-4 h-4 text-aurea-copper" aria-hidden="true" />
+        <h2 className="text-sm font-semibold text-white">Resumen de la cuenta</h2>
       </div>
 
-      <div className="space-y-2.5 text-sm">
-        {/* Consumo Bruto */}
-        <div className="flex items-center justify-between text-slate-300">
-          <span>Consumo Bruto en Salón</span>
-          <span className="font-semibold text-slate-200">
-            S/ {desglose.consumo_bruto.toFixed(2)}
-          </span>
+      <dl className="px-4 pb-3 flex flex-col gap-1.5 text-sm">
+        <div className="flex justify-between">
+          <dt className="text-tinta-300">Consumo</dt>
+          <dd className="tabular-nums text-white">S/ {desglose.consumo_bruto.toFixed(2)}</dd>
         </div>
-
-        {/* Descuento si aplica */}
         {desglose.descuento_comercial > 0 && (
-          <div className="flex items-center justify-between text-emerald-400">
-            <span>Descuento Comercial Aplicado</span>
-            <span className="font-bold">
-              -S/ {desglose.descuento_comercial.toFixed(2)}
-            </span>
+          <div className="flex justify-between text-estado-ok-300">
+            <dt>Descuento</dt>
+            <dd className="tabular-nums">-S/ {desglose.descuento_comercial.toFixed(2)}</dd>
           </div>
         )}
+      </dl>
 
-        {/* Total Neto Destacado */}
-        <div className="pt-2 pb-2 border-y border-white/10 my-2 flex items-baseline justify-between">
-          <div>
-            <span className="text-base font-serif font-bold text-[#FFF9F0] block">
-              Total Neto a Pagar
-            </span>
-            <span className="text-[11px] text-slate-400">
-              Monto exacto final con IGV incluido
-            </span>
-          </div>
-          <div className="text-right">
-            <span className="text-2xl sm:text-3xl font-serif font-bold text-[#D5A06F] tracking-tight">
-              S/ {desglose.total_neto.toFixed(2)}
-            </span>
-          </div>
+      <div className="mx-4 py-3 border-y border-white/10 flex items-end justify-between gap-3">
+        <div>
+          <p className="text-sm font-semibold text-white">Total a pagar</p>
+          <p className="text-xs text-tinta-300">IGV incluido</p>
         </div>
-
-        {/* Desglose Base Imponible e IGV */}
-        <div className="pt-1 space-y-1.5 text-xs text-slate-400">
-          <div className="flex items-center justify-between">
-            <span>Base Imponible (Operación Gravada)</span>
-            <span className="font-mono text-slate-300">
-              S/ {desglose.base_imponible.toFixed(2)}
-            </span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span>IGV (18.00% según Ley SUNAT)</span>
-            <span className="font-mono text-slate-300">
-              S/ {desglose.igv.toFixed(2)}
-            </span>
-          </div>
-        </div>
+        <span className="font-serif font-bold text-4xl text-aurea-copper tabular-nums leading-none">
+          S/ {desglose.total_neto.toFixed(2)}
+        </span>
       </div>
 
-      <div className="mt-4 pt-3 border-t border-white/5 flex items-center justify-between text-[11px] text-slate-400">
-        <span>Moneda oficial: Soles (PEN)</span>
-        <span className="text-slate-400 italic">Suma exacta garantizada</span>
-      </div>
-    </div>
+      <dl className="px-4 py-3 flex flex-col gap-1 text-xs">
+        <div className="flex justify-between">
+          <dt className="text-tinta-300">Base imponible</dt>
+          <dd className="tabular-nums text-white">S/ {desglose.base_imponible.toFixed(2)}</dd>
+        </div>
+        <div className="flex justify-between">
+          <dt className="text-tinta-300">IGV (18 %)</dt>
+          <dd className="tabular-nums text-white">S/ {desglose.igv.toFixed(2)}</dd>
+        </div>
+      </dl>
+    </section>
   );
 };

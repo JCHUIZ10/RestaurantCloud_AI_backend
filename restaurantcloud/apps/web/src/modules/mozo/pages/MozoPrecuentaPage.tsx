@@ -1,6 +1,8 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Loader2, ArrowLeft, CheckCircle2, AlertCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Send, AlertTriangle, AlertCircle, RefreshCw } from 'lucide-react';
+import { Button, Skeleton } from '@/components/ui';
+import { cn } from '@/shared/utils';
 import { mozoService } from '@/services/serviceAdapter';
 import type {
   PrecuentaMozoResponseDTO,
@@ -35,6 +37,7 @@ export const MozoPrecuentaPage: React.FC = () => {
   const [errorPagoBilletera, setErrorPagoBilletera] = useState<string | null>(null);
   const [enviandoNotificacion, setEnviandoNotificacion] = useState(false);
   const [cuentaPedidaExitosa, setCuentaPedidaExitosa] = useState(false);
+  const [intento, setIntento] = useState(0);
 
   // Carga inicial
   useEffect(() => {
@@ -54,7 +57,7 @@ export const MozoPrecuentaPage: React.FC = () => {
         }
       })
       .catch((err: any) => {
-        if (montado) setError(err.message || 'Error de conexión');
+        if (montado) setError(mensajeDeErrorApi(err, 'Revisa la conexión del dispositivo e inténtalo de nuevo.'));
       })
       .finally(() => {
         if (montado) setCargando(false);
@@ -63,7 +66,7 @@ export const MozoPrecuentaPage: React.FC = () => {
     return () => {
       montado = false;
     };
-  }, [mesaId]);
+  }, [mesaId, intento]);
 
   // Recálculo determinista instantáneo según la promoción seleccionada
   const calculos = useMemo(() => {
@@ -159,39 +162,80 @@ export const MozoPrecuentaPage: React.FC = () => {
 
   if (cargando) {
     return (
-      <div className="min-h-screen bg-[#07172B] flex flex-col items-center justify-center text-white space-y-4">
-        <Loader2 className="w-10 h-10 text-[#D5A06F] animate-spin" />
-        <p className="text-sm font-sans tracking-wide text-slate-300">
-          Calculando precuenta digital y desglose fiscal SUNAT...
-        </p>
+      <div className="flex-1 flex flex-col h-full overflow-hidden bg-tinta-950 text-white" aria-busy="true">
+        <header className="shrink-0 bg-aurea-navy border-b border-aurea-copper/20 px-4 md:px-6 py-3 flex items-center gap-3">
+          <div className="w-11 h-11 rounded-full bg-white/5" aria-hidden="true" />
+          <div>
+            <p className="text-xs uppercase tracking-wide font-semibold text-aurea-copper">Precuenta</p>
+            <h1 className="font-serif font-bold text-2xl leading-none text-white">Mesa</h1>
+          </div>
+        </header>
+        <div className="flex-1 min-h-0 overflow-y-auto grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-5 px-4 md:px-6 py-5 content-start">
+          <div className="flex flex-col gap-4">
+            <Skeleton tema="oscuro" className="h-64" />
+            <Skeleton tema="oscuro" className="h-32" />
+          </div>
+          <div className="flex flex-col gap-4">
+            <Skeleton tema="oscuro" className="h-52" />
+            <Skeleton tema="oscuro" className="h-60" />
+          </div>
+        </div>
       </div>
     );
   }
 
   if (error || !dataOriginal || !calculos) {
     return (
-      <div className="min-h-screen bg-[#07172B] flex flex-col items-center justify-center p-4 text-white">
-        <div className="bg-[#0B2340] border border-red-500/30 rounded-2xl p-6 max-w-md w-full text-center space-y-4 shadow-2xl">
-          <AlertCircle className="w-12 h-12 text-red-400 mx-auto" />
-          <h2 className="text-lg font-serif font-bold text-red-200">
-            Error al consultar la precuenta
-          </h2>
-          <p className="text-xs text-slate-300">{error || 'Mesa no encontrada.'}</p>
-          <button
-            onClick={() => navigate(ROUTES.MOZO_MESAS)}
-            className="inline-flex items-center space-x-2 px-4 py-2 rounded-lg bg-[#D5A06F] text-[#0B2340] font-bold text-xs"
+      <div className="flex-1 flex flex-col h-full overflow-hidden bg-tinta-950 text-white">
+        <header className="shrink-0 bg-aurea-navy border-b border-aurea-copper/20 px-4 md:px-6 py-3 flex items-center gap-3">
+          <div>
+            <p className="text-xs uppercase tracking-wide font-semibold text-aurea-copper">Precuenta</p>
+            <h1 className="font-serif font-bold text-2xl leading-none text-white">Mesa</h1>
+          </div>
+        </header>
+        <div className="flex-1 grid place-items-center p-4 md:p-6">
+          <div
+            role="alert"
+            className="max-w-md w-full rounded-xl border border-aurea-copper/25 bg-aurea-navy flex flex-col items-center text-center gap-3 px-6 py-10"
           >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Volver al plano de salón</span>
-          </button>
+            <span className="w-14 h-14 rounded-2xl border bg-estado-error-950/60 text-estado-error-300 border-estado-error-800 grid place-items-center">
+              <AlertCircle className="w-7 h-7" aria-hidden="true" />
+            </span>
+            <h2 className="font-serif font-bold text-xl text-white">No se pudo cargar la precuenta</h2>
+            <p className="text-sm text-tinta-300 max-w-xs">
+              {error || 'No encontramos esta mesa.'} La mesa no se ha modificado.
+            </p>
+            <div className="w-full flex flex-col-reverse sm:flex-row gap-2 pt-2">
+              <Button
+                tema="oscuro"
+                variant="outline"
+                leftIcon={<ArrowLeft className="w-4 h-4" aria-hidden="true" />}
+                onClick={() => navigate(ROUTES.MOZO_MESAS)}
+                className="flex-1 border-aurea-champagne/30 bg-aurea-champagne/15 text-aurea-champagne hover:bg-aurea-champagne/25"
+              >
+                Volver al salón
+              </Button>
+              <Button
+                tema="oscuro"
+                leftIcon={<RefreshCw className="w-4 h-4" aria-hidden="true" />}
+                onClick={() => setIntento((n) => n + 1)}
+                className="flex-1"
+              >
+                Reintentar
+              </Button>
+            </div>
+          </div>
         </div>
       </div>
     );
   }
 
+  const hayMedios = calculos.opcionesPago.length > 0;
+  const comprobanteValido = calculos.totalNeto >= MONTO_MINIMO_COMPROBANTE;
+  const accionBloqueada = cuentaPedidaExitosa || !comprobanteValido || !hayMedios;
+
   return (
-    <div className="min-h-screen bg-[#07172B] text-slate-100 flex flex-col antialiased selection:bg-[#D5A06F]/30 selection:text-[#FFF9F0] pb-24">
-      {/* 1. Header con metadatos y alerta de cocina */}
+    <div className="flex-1 flex flex-col h-full overflow-hidden bg-tinta-950 text-white antialiased">
       <PrecuentaHeader
         mesaId={mesaId}
         mesaNumero={dataOriginal.mesa_numero}
@@ -203,51 +247,54 @@ export const MozoPrecuentaPage: React.FC = () => {
         alertaCocina={dataOriginal.alerta_cocina}
       />
 
-      {/* Banner de Estado Notificado (Ámbar) */}
       {cuentaPedidaExitosa && (
-        <div className="bg-amber-600/20 border-b border-amber-500/40 px-4 py-3 text-amber-200 text-xs shadow-lg animate-fadeIn">
-          <div className="max-w-5xl mx-auto flex items-center justify-between flex-wrap gap-2">
-            <div className="flex items-center space-x-2 font-medium">
-              <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0" />
-              <span>
-                <strong>¡Precuenta enviada a Caja!</strong> Mesa {dataOriginal.mesa_numero} ahora se encuentra en estado <strong>[CUENTA PEDIDA]</strong>. El cajero ha recibido el monto de S/ {calculos.totalNeto.toFixed(2)}.
-              </span>
-            </div>
-            <button
-              onClick={() => navigate(ROUTES.MOZO_MESAS)}
-              className="px-3 py-1 rounded bg-amber-500 hover:bg-amber-400 text-[#0B2340] font-bold text-[11px] transition-colors shadow-sm ml-auto"
-            >
-              Ver en Plano de Salón →
-            </button>
-          </div>
+        <div
+          role="status"
+          className="relative overflow-hidden shrink-0 mx-4 md:mx-6 mt-4 rounded-xl border border-estado-ok-800 bg-estado-ok-950/50 p-3 pl-5 flex flex-col sm:flex-row sm:items-center gap-3 text-sm"
+        >
+          <span className="absolute inset-y-0 left-0 w-1 bg-estado-ok-500" aria-hidden="true" />
+          <span className="flex items-start gap-3 mr-auto">
+            <CheckCircle2 className="w-5 h-5 text-estado-ok-300 mt-0.5 shrink-0" aria-hidden="true" />
+            <span className="text-tinta-100">
+              <strong className="text-estado-ok-300">Precuenta enviada a Caja.</strong> La mesa{' '}
+              {dataOriginal.mesa_numero} quedó en Cuenta pedida y Caja recibió S/ {calculos.totalNeto.toFixed(2)}.
+            </span>
+          </span>
+          <Button
+            tema="oscuro"
+            leftIcon={<ArrowLeft className="w-4 h-4" aria-hidden="true" />}
+            onClick={() => navigate(ROUTES.MOZO_MESAS)}
+            className="self-end sm:self-auto"
+          >
+            Volver al salón
+          </Button>
         </div>
       )}
 
-      {/* 2. Contenedor Principal (Grid Adaptable) */}
-      <main className="max-w-5xl mx-auto w-full px-4 sm:px-6 pt-5 flex-1 space-y-5">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* Columna Izquierda: Consumo en mesa + Promociones (7 cols) */}
-          <div className="lg:col-span-7 space-y-4">
-            <PrecuentaConsolidadoCard items={dataOriginal.items} />
+      <div className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-4 lg:gap-5 p-4 md:px-6 md:py-5 content-start">
+        <div className="lg:min-h-0 lg:overflow-y-auto scroll-fino flex flex-col gap-4 lg:pr-1 [&>*]:shrink-0">
+          <PrecuentaConsolidadoCard items={dataOriginal.items} />
+          <PromocionComercialSelector
+            promocionesDisponibles={dataOriginal.promociones_disponibles}
+            promocionSeleccionada={promocionSeleccionada}
+            onSeleccionarPromocion={setPromocionSeleccionada}
+            consumoBruto={calculos.consumoBruto}
+          />
+        </div>
 
-            <PromocionComercialSelector
-              promocionesDisponibles={dataOriginal.promociones_disponibles}
-              promocionSeleccionada={promocionSeleccionada}
-              onSeleccionarPromocion={setPromocionSeleccionada}
-              consumoBruto={calculos.consumoBruto}
-            />
-          </div>
+        <div className="lg:min-h-0 lg:overflow-y-auto scroll-fino flex flex-col gap-4 [&>*]:shrink-0">
+          <DesgloseSUNATCard desglose={calculos.desgloseSUNAT} />
 
-          {/* Columna Derecha: Desglose SUNAT + Métodos de Pago (5 cols) */}
-          <div className="lg:col-span-5 space-y-4">
-            <DesgloseSUNATCard desglose={calculos.desgloseSUNAT} />
-
-            {calculos.opcionesPago.length === 0 ? (
-              <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium">
-                  La sede no tiene medios de pago habilitados. Configúralos en Formas de pago para poder emitir la cuenta.
-                </div>
-            ) : (
-              <MetodosPagoSelector
+          {!hayMedios ? (
+            <div
+              role="status"
+              className="rounded-xl border border-estado-alerta-800 bg-estado-alerta-950/50 p-3 text-sm text-tinta-100 flex items-start gap-2"
+            >
+              <AlertTriangle className="w-4 h-4 text-estado-alerta-300 mt-0.5 shrink-0" aria-hidden="true" />
+              La sede no tiene medios de pago habilitados. Pide a un administrador que los configure en Formas de pago.
+            </div>
+          ) : (
+            <MetodosPagoSelector
               opcionesPago={calculos.opcionesPago}
               metodoSeleccionado={metodoSeleccionado}
               onSeleccionarMetodo={setMetodoSeleccionado}
@@ -255,18 +302,49 @@ export const MozoPrecuentaPage: React.FC = () => {
               onNotificarCaja={() => handleNotificarCaja()}
               enviandoNotificacion={enviandoNotificacion}
               cuentaPedidaExitosa={cuentaPedidaExitosa}
-              isComprobanteValido={calculos.totalNeto >= MONTO_MINIMO_COMPROBANTE}
+              isComprobanteValido={comprobanteValido}
+              accionEnBarraFija
               motivoBloqueoComprobante={
-                `El total a pagar debe ser como mínimo S/ ${MONTO_MINIMO_COMPROBANTE.toFixed(2)}. Los productos de S/ 0.00 deben acompañar a un producto con precio.` +
+                `El total a pagar debe ser de al menos S/ ${MONTO_MINIMO_COMPROBANTE.toFixed(2)}. Los productos de S/ 0.00 deben ir con un producto que tenga precio.` +
                 (calculos.consumoBruto === 0
                   ? ' Si la mesa consumió solo cortesías, usa "Anular Comanda Completa" en el detalle de la mesa para liberarla.'
                   : '')
               }
             />
-            )}
-          </div>
+          )}
         </div>
-      </main>
+      </div>
+
+      {hayMedios && (
+        <div className="lg:hidden shrink-0 bg-aurea-navy border-t border-aurea-copper/30 p-3 flex items-center gap-3">
+          <div className="mr-auto">
+            <p className="text-xs text-tinta-300">Total a pagar</p>
+            <p className="font-serif font-bold text-2xl text-aurea-copper tabular-nums leading-none">
+              S/ {calculos.totalNeto.toFixed(2)}
+            </p>
+          </div>
+          <Button
+            tema="oscuro"
+            size="lg"
+            loading={enviandoNotificacion}
+            disabled={accionBloqueada}
+            onClick={() => handleNotificarCaja()}
+            leftIcon={
+              enviandoNotificacion ? undefined : cuentaPedidaExitosa ? (
+                <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+              ) : (
+                <Send className="w-4 h-4" aria-hidden="true" />
+              )
+            }
+            className={cn(
+              cuentaPedidaExitosa && 'bg-estado-ok-950/60 text-estado-ok-300 disabled:opacity-100',
+              !cuentaPedidaExitosa && !comprobanteValido && 'bg-tinta-800 text-tinta-400'
+            )}
+          >
+            {enviandoNotificacion ? 'Enviando…' : cuentaPedidaExitosa ? 'Enviada a Caja' : 'Notificar a Caja'}
+          </Button>
+        </div>
+      )}
 
       {/* 3. Modal de Código QR para Billetera Digital (Yape / Plin) */}
       <ModalQRBilletera

@@ -1,5 +1,7 @@
 import React from 'react';
-import { Tag, Check, Sparkles } from 'lucide-react';
+import { Tag, Check } from 'lucide-react';
+import { EstadoBadge } from '@/components/ui';
+import { cn } from '@/shared/utils';
 import type { PromocionSedeDTO } from '../../../../types/mozo';
 import { calcularDescuentoPromocion, etiquetaPromocion } from '../../utils/descuentoPromocion';
 
@@ -10,6 +12,14 @@ interface PromocionComercialSelectorProps {
   consumoBruto: number;
 }
 
+const claseOpcion = (seleccionada: boolean) =>
+  cn(
+    'text-left rounded-xl border p-3 flex flex-col gap-1 min-h-24 min-w-44 shrink-0 sm:min-w-0 transition-colors',
+    seleccionada
+      ? 'border-aurea-copper bg-aurea-copper/15 ring-1 ring-aurea-copper'
+      : 'border-white/15 bg-white/5 hover:bg-white/10'
+  );
+
 export const PromocionComercialSelector: React.FC<PromocionComercialSelectorProps> = ({
   promocionesDisponibles,
   promocionSeleccionada,
@@ -17,75 +27,56 @@ export const PromocionComercialSelector: React.FC<PromocionComercialSelectorProp
   consumoBruto,
 }) => {
   return (
-    <div className="bg-[#0B2340]/90 rounded-xl border border-[#D5A06F]/30 p-4 shadow-lg backdrop-blur-sm">
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center space-x-2">
-          <Tag className="w-4 h-4 text-[#D5A06F]" />
-          <h2 className="text-sm font-semibold tracking-wide text-[#FFF9F0] uppercase font-sans">
-            Promociones & Descuentos de Sede
-          </h2>
-        </div>
-        <span className="text-[11px] text-[#D5A06F] bg-[#D5A06F]/10 px-2 py-0.5 rounded border border-[#D5A06F]/20 flex items-center gap-1">
-          <Sparkles className="w-3 h-3" /> 1-Click
-        </span>
+    <section className="rounded-xl border border-aurea-copper/25 bg-aurea-navy">
+      <div className="flex items-center gap-2 px-4 pt-4 pb-3">
+        <Tag className="w-4 h-4 text-aurea-copper" aria-hidden="true" />
+        <h2 className="text-sm font-semibold text-white">Promociones de la sede</h2>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-        {/* Opción Sin Descuento */}
+      <div className="px-4 pb-4 flex sm:grid sm:grid-cols-3 gap-2.5 overflow-x-auto scroll-fino">
         <button
           type="button"
+          aria-pressed={promocionSeleccionada === null}
           onClick={() => onSeleccionarPromocion(null)}
-          className={`p-3 rounded-lg border text-left transition-all relative ${
-            promocionSeleccionada === null
-              ? 'bg-[#D5A06F]/20 border-[#D5A06F] text-white shadow-md ring-1 ring-[#D5A06F]'
-              : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10 hover:border-white/20'
-          }`}
+          className={claseOpcion(promocionSeleccionada === null)}
         >
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-xs font-semibold">Sin Descuento</span>
-            {promocionSeleccionada === null && (
-              <Check className="w-3.5 h-3.5 text-[#D5A06F]" />
-            )}
-          </div>
-          <p className="text-[11px] text-slate-400">Tarifa plena regular</p>
-          <span className="text-xs font-bold text-slate-200 mt-2 block">
-            S/ 0.00
+          <span className="flex items-center justify-between gap-2">
+            <span className="text-sm font-semibold text-white truncate">Sin descuento</span>
+            {promocionSeleccionada === null && <Check className="w-4 h-4 text-aurea-copper shrink-0" aria-hidden="true" />}
           </span>
+          <span className="text-xs text-tinta-300">Tarifa regular</span>
+          <span className="mt-auto pt-1 text-sm font-semibold tabular-nums text-tinta-200">S/ 0.00</span>
         </button>
 
-        {/* Lista de Promociones de la Sede */}
         {promocionesDisponibles.map((promo) => {
-          const isSelected = promocionSeleccionada?.id === promo.id;
+          const seleccionada = promocionSeleccionada?.id === promo.id;
           const montoAhorro = calcularDescuentoPromocion(promo, consumoBruto);
 
           return (
             <button
               key={promo.id}
               type="button"
+              aria-pressed={seleccionada}
               onClick={() => onSeleccionarPromocion(promo)}
-              className={`p-3 rounded-lg border text-left transition-all relative ${
-                isSelected
-                  ? 'bg-[#D5A06F]/20 border-[#D5A06F] text-white shadow-md ring-1 ring-[#D5A06F]'
-                  : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10 hover:border-white/20'
-              }`}
+              className={claseOpcion(seleccionada)}
             >
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-xs font-semibold truncate pr-2">{promo.nombre}</span>
-                {isSelected && <Check className="w-3.5 h-3.5 text-[#D5A06F] shrink-0" />}
-              </div>
-              <p className="text-[11px] text-slate-400 line-clamp-1">{promo.descripcion || (promo as any).descripcion_condicion || ''}</p>
-              <div className="flex items-center justify-between mt-2">
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                  {etiquetaPromocion(promo)}
-                </span>
-                <span className="text-xs font-bold text-emerald-300">
+              <span className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-white truncate">{promo.nombre}</span>
+                {seleccionada && <Check className="w-4 h-4 text-aurea-copper shrink-0" aria-hidden="true" />}
+              </span>
+              <span className="text-xs text-tinta-300 line-clamp-1">
+                {promo.descripcion || (promo as any).descripcion_condicion || ''}
+              </span>
+              <span className="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-1">
+                <EstadoBadge tema="oscuro" tono="ok">{etiquetaPromocion(promo)}</EstadoBadge>
+                <span className="text-sm font-semibold tabular-nums text-estado-ok-300 whitespace-nowrap">
                   -S/ {montoAhorro.toFixed(2)}
                 </span>
-              </div>
+              </span>
             </button>
           );
         })}
       </div>
-    </div>
+    </section>
   );
 };

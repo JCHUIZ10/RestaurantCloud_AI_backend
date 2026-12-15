@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { X, Check, Copy, CheckCircle2, ShieldCheck, Smartphone, AlertCircle } from 'lucide-react';
+import { X, Check, Copy, CheckCircle2, Smartphone, AlertCircle } from 'lucide-react';
+import { Button, IconButton } from '@/components/ui';
 import { QRCodeSVG } from 'qrcode.react';
 import type { DetalleBilleteraDigitalDTO } from '../../../../types/mozo';
 import { esNumeroOperacionValido, normalizarNumeroOperacion } from '@/shared/utils';
@@ -42,20 +43,16 @@ export const ModalQRBilletera: React.FC<ModalQRBilleteraProps> = ({
 
   if (!qrPayload.trim()) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
-        <div className="bg-[#0B2340] border border-[#D5A06F]/40 rounded-2xl max-w-md w-full shadow-2xl p-5 space-y-4">
-          <h3 className="text-base font-serif font-bold text-[#FFF9F0]">Yape / Plin sin configurar</h3>
-          <p className="text-sm text-slate-300">
-            La sede no tiene registrado el QR de Yape/Plin. Un administrador debe subirlo en
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+        <div role="dialog" aria-modal="true" aria-labelledby="qr-sin-configurar" className="bg-aurea-navy border border-aurea-copper/40 rounded-2xl max-w-md w-full shadow-2xl p-5 flex flex-col gap-4">
+          <h2 id="qr-sin-configurar" className="font-serif font-bold text-xl text-white">Yape o Plin sin configurar</h2>
+          <p className="text-sm text-tinta-200">
+            La sede no tiene registrado el QR de Yape o Plin. Un administrador debe subirlo en
             Formas de pago antes de cobrar por este medio.
           </p>
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-full py-2.5 px-4 rounded-xl bg-[#D5A06F] text-[#0B2340] font-bold text-xs"
-          >
+          <Button tema="oscuro" size="lg" onClick={onClose} className="w-full">
             Cerrar
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -78,158 +75,126 @@ export const ModalQRBilletera: React.FC<ModalQRBilleteraProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fadeIn">
-      <div className="bg-[#0B2340] border border-[#D5A06F]/40 rounded-2xl max-w-md w-full shadow-2xl overflow-hidden flex flex-col">
-        {/* Header Modal */}
-        <div className="px-5 py-4 border-b border-[#D5A06F]/20 flex items-center justify-between bg-black/20">
-          <div className="flex items-center space-x-2">
-            <div className="p-2 rounded-lg bg-[#D5A06F]/20 text-[#D5A06F]">
-              <Smartphone className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-base font-serif font-bold text-[#FFF9F0]">
-                Pago Yape / Plin en Mesa
-              </h3>
-              <p className="text-[11px] text-slate-400">Escaneo directo para el comensal</p>
-            </div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fadeIn">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="qr-titulo"
+        className="w-full max-w-md max-h-[92vh] rounded-2xl bg-aurea-navy border border-aurea-copper/40 shadow-2xl overflow-hidden flex flex-col"
+      >
+        <div className="px-5 py-4 flex items-center gap-3 border-b border-aurea-copper/20 shrink-0">
+          <span className="w-10 h-10 shrink-0 rounded-xl bg-aurea-copper/20 text-aurea-copper grid place-items-center">
+            <Smartphone className="w-5 h-5" aria-hidden="true" />
+          </span>
+          <div className="mr-auto min-w-0">
+            <h2 id="qr-titulo" className="font-serif font-bold text-xl text-white leading-none">Pago con Yape o Plin</h2>
+            <p className="text-sm text-tinta-300 mt-1">El cliente escanea el código</p>
           </div>
-
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
-            aria-label="Cerrar modal"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <IconButton tema="oscuro" etiqueta="Cerrar" icono={X} onClick={onClose} className="-mr-2" />
         </div>
 
-        {/* Cuerpo del QR y Datos de Cobro */}
-        <div className="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
-          {/* Monto prominente */}
-          <div className="text-center bg-black/30 p-3 rounded-xl border border-white/5">
-            <span className="text-xs text-slate-400 uppercase tracking-wider block mb-1">
-              Monto Exacto a Transferir
-            </span>
-            <span className="text-3xl font-serif font-bold text-[#D5A06F]">
-              S/ {monto.toFixed(2)}
-            </span>
+        <div className="p-5 flex flex-col gap-4 overflow-y-auto scroll-fino">
+          <div className="text-center rounded-xl bg-black/30 border border-white/10 py-3">
+            <p className="text-xs uppercase tracking-wide text-tinta-300">Monto exacto a transferir</p>
+            <p className="font-serif font-bold text-4xl text-aurea-copper tabular-nums">S/ {monto.toFixed(2)}</p>
           </div>
 
-          {/* QR oficial de la sede, redibujado en vectorial */}
-          <div className="flex flex-col items-center justify-center bg-white p-4 rounded-xl shadow-inner border-2 border-[#D5A06F]/40 mx-auto max-w-[220px]">
-            <QRCodeSVG
-              value={qrPayload}
-              size={172}
-              level="M"
-              includeMargin={false}
-              className="w-40 h-40"
-            />
-            <div className="text-center mt-2">
-              <span className="text-[10px] font-bold tracking-wider uppercase text-[#0B2340] block">
-                Escanea con Yape o Plin
-              </span>
-              <span className="text-[9px] text-slate-500 font-medium">
-                Ingresa S/ {monto.toFixed(2)} en tu app
-              </span>
-            </div>
+          <div className="mx-auto w-48 rounded-xl bg-white p-3 flex flex-col items-center gap-1.5">
+            <QRCodeSVG value={qrPayload} size={172} level="M" includeMargin={false} className="w-40 h-40" />
+            <p className="text-xs font-semibold text-aurea-navy text-center">Escanea con Yape o Plin</p>
           </div>
 
-          {/* Datos de cuenta destino configurados en BD */}
-          <div className="bg-white/5 rounded-xl p-3 border border-white/10 space-y-2 text-xs">
+          <dl className="rounded-xl bg-white/5 border border-white/10 p-3 flex flex-col gap-1.5 text-sm">
             {telefono && (
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400">Número Yape/Plin:</span>
-                <div className="flex items-center space-x-1.5 font-mono font-bold text-white">
-                  <span>{telefono}</span>
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-tinta-300">Número Yape o Plin</dt>
+                <dd className="font-semibold tabular-nums flex items-center gap-1.5 text-white">
+                  {telefono}
                   <button
                     type="button"
                     onClick={handleCopiarNumero}
-                    className="p-1 rounded hover:bg-white/10 text-[#D5A06F]"
+                    aria-label="Copiar número"
                     title="Copiar número"
+                    className="min-h-9 min-w-9 -my-1.5 -mr-1.5 rounded-lg grid place-items-center text-aurea-copper hover:bg-white/10"
                   >
-                    {copiado ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                    {copiado ? <Check className="w-4 h-4 text-estado-ok-300" aria-hidden="true" /> : <Copy className="w-4 h-4" aria-hidden="true" />}
                   </button>
-                </div>
+                </dd>
               </div>
             )}
-
-            <div className="flex items-center justify-between">
-              <span className="text-slate-400">Titular de Cuenta:</span>
-              <span className="font-semibold text-slate-200">{titular}</span>
+            <div className="flex items-center justify-between gap-3">
+              <dt className="text-tinta-300">Titular</dt>
+              <dd className="font-semibold text-white text-right">{titular}</dd>
             </div>
-
             {ruc && (
-              <div className="flex items-center justify-between">
-                <span className="text-slate-400">RUC Vinculado:</span>
-                <span className="font-mono text-slate-300">{ruc}</span>
+              <div className="flex items-center justify-between gap-3">
+                <dt className="text-tinta-300">RUC</dt>
+                <dd className="tabular-nums text-white">{ruc}</dd>
               </div>
             )}
-          </div>
+          </dl>
 
-          {/* Formulario de Verificación del Mozo / Cajero */}
-          <form onSubmit={handleConfirmar} className="space-y-3 pt-2 border-t border-[#D5A06F]/20">
+          <form onSubmit={handleConfirmar} className="flex flex-col gap-4">
             <div>
-              <label htmlFor="qr-numero-operacion" className="block text-xs font-semibold text-slate-300 mb-1">
-                N° de Operación de la constancia <span className="text-rose-400">*</span>
+              <label htmlFor="qr-numero-operacion" className="text-sm font-semibold text-white">
+                N° de operación <span className="text-estado-error-300">*</span>
               </label>
               <input
                 id="qr-numero-operacion"
                 type="text"
                 value={numeroOperacion}
                 onChange={(e) => setNumeroOperacion(e.target.value)}
-                placeholder="N° de operación de Yape/Plin"
+                placeholder="N° de operación de Yape o Plin"
                 maxLength={30}
                 autoComplete="off"
                 aria-invalid={mostrarErrorNumero}
-                className={`w-full px-3 py-2 rounded-lg bg-black/40 border text-white font-mono text-sm uppercase placeholder:normal-case focus:outline-none focus:ring-2 ${
+                className={`mt-1 w-full min-h-11 px-3 rounded-xl bg-black/30 border text-white text-sm uppercase placeholder:normal-case placeholder:text-tinta-400 focus:outline-none focus:ring-2 ${
                   mostrarErrorNumero
-                    ? 'border-rose-400 focus:ring-rose-400'
-                    : 'border-white/20 focus:ring-[#D5A06F]'
+                    ? 'border-estado-error-400 focus:ring-estado-error-400'
+                    : 'border-white/20 focus:ring-aurea-copper'
                 }`}
               />
-              <p className="mt-1 text-[11px] text-slate-400">
+              <p className="text-xs text-tinta-300 mt-1">
                 Lo ves en la constancia de pago del cliente. Es obligatorio para registrar el cobro.
               </p>
               {mostrarErrorNumero && (
-                <p role="alert" className="mt-1 text-[11px] text-rose-400 flex items-center gap-1">
-                  <AlertCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
+                <p role="alert" className="mt-1 text-xs text-estado-error-300 flex items-center gap-1">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   Debe tener de 4 a 30 letras o números.
                 </p>
               )}
             </div>
 
-            <label className="flex items-center space-x-2 text-xs text-slate-300 cursor-pointer select-none">
+            <label className="flex items-center gap-2 text-sm text-tinta-100 min-h-11 cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={verificadoMozo}
                 onChange={(e) => setVerificadoMozo(e.target.checked)}
-                className="w-4 h-4 rounded border-slate-700 text-[#D5A06F] focus:ring-[#D5A06F] bg-black/40"
+                className="w-5 h-5 rounded border-white/30 bg-black/30 text-aurea-copper focus:ring-aurea-copper"
               />
-              <span className="flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                {actor === 'cajero'
-                  ? 'Transferencia validada en pantalla del cliente o voucher'
-                  : 'Transferencia validada en pantalla del cliente'}
-              </span>
+              {actor === 'cajero'
+                ? 'Validé la transferencia en la pantalla del cliente o en el voucher'
+                : 'Validé la transferencia en la pantalla del cliente'}
             </label>
 
             {errorExterno && (
-              <p role="alert" className="text-xs text-rose-400 flex items-start gap-1 font-medium">
-                <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" aria-hidden="true" />
+              <p role="alert" className="text-sm text-estado-error-300 flex items-start gap-1.5">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                 {errorExterno}
               </p>
             )}
 
-            <button
+            <Button
               type="submit"
+              tema="oscuro"
+              size="lg"
+              loading={enviando}
               disabled={!puedeConfirmar}
-              className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#D5A06F] to-[#b88655] hover:from-[#e0aa78] hover:to-[#c4905e] text-[#0B2340] font-bold text-xs tracking-wide shadow-lg transition-all flex items-center justify-center space-x-2 disabled:opacity-50"
+              leftIcon={<CheckCircle2 className="w-4 h-4" aria-hidden="true" />}
+              className="w-full"
             >
-              <CheckCircle2 className="w-4 h-4" />
-              <span>
-                {actor === 'cajero' ? 'Confirmar y Generar Cuenta' : 'Confirmar y Notificar a Caja'}
-              </span>
-            </button>
+              {actor === 'cajero' ? 'Generar cuenta' : 'Notificar a Caja'}
+            </Button>
           </form>
         </div>
       </div>
