@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { codigoDeErrorApi, mensajeDeErrorApi } from '@/shared/utils/errorApi';
 import {
   PlanoCompletoMozoDTO,
@@ -32,13 +32,16 @@ import { generarEnlaceWhatsApp } from '@/shared/utils/whatsapp';
 import { ModalResolucionIncidencia } from '../components/quiebre/ModalResolucionIncidencia';
 import { ModalSustitucionCarta } from '../components/quiebre/ModalSustitucionCarta';
 import { ModalAnulacionQuiebre } from '../components/quiebre/ModalAnulacionQuiebre';
-import { AlertTriangle, Bell, ChevronRight, Check } from 'lucide-react';
+import { Bell, ChevronUp } from 'lucide-react';
+import { Drawer, EstadoError, Skeleton, useToast } from '@/components/ui';
 import { CajaCerradaBloqueoView } from '@/components/feedback/CajaCerradaBloqueoView';
 import { BannerSinConexion } from '@/components/feedback/BannerSinConexion';
 import { usePollingSeguro } from '@/shared/hooks/usePollingSeguro';
 
 export const MozoMesasPage: React.FC = () => {
   const [cargando, setCargando] = useState(true);
+  // La primera carga del plano falló y todavía no hay datos que mostrar
+  const [errorCarga, setErrorCarga] = useState(false);
   const [planoData, setPlanoData] = useState<PlanoCompletoMozoDTO | null>(null);
   const [pisoActivoId, setPisoActivoId] = useState('piso-01-salon');
   const [filtroActivo, setFiltroActivo] = useState<FiltroMesaTipo>('todas');
@@ -100,17 +103,11 @@ export const MozoMesasPage: React.FC = () => {
   const [modalResolucionQuiebreAbierto, setModalResolucionQuiebreAbierto] = useState(false);
   const [modalSustitucionCartaAbierto, setModalSustitucionCartaAbierto] = useState(false);
   const [modalAnulacionQuiebreAbierto, setModalAnulacionQuiebreAbierto] = useState(false);
-  const [toastNotificacion, setToastNotificacion] = useState<{
-    mensaje: string;
-    tipo: 'exito' | 'advertencia';
-  } | null>(null);
-  const temporizadorToastRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const toast = useToast();
 
   // 'exito' (verde) confirma una operación; 'advertencia' (ámbar) informa un error o conflicto
   const mostrarToast = (mensaje: string, tipo: 'exito' | 'advertencia' = 'exito') => {
-    if (temporizadorToastRef.current) clearTimeout(temporizadorToastRef.current);
-    setToastNotificacion({ mensaje, tipo });
-    temporizadorToastRef.current = setTimeout(() => setToastNotificacion(null), 3500);
+    toast.mostrar(mensaje, tipo === 'exito' ? 'ok' : 'alerta');
   };
 
   // Polling del plano cada 3,5 s: sin solapar consultas, pausado con la pestaña oculta y descartando
@@ -132,6 +129,7 @@ export const MozoMesasPage: React.FC = () => {
     invalidar();
     try {
       const res = await mozoService.obtenerPlanoCompleto(pisoId);
+      setErrorCarga(!(res.exito && res.datos));
       if (res.exito && res.datos) {
         setPlanoData(res.datos);
         if (
@@ -142,6 +140,9 @@ export const MozoMesasPage: React.FC = () => {
           setPisoActivoId(res.datos.piso_activo.id);
         }
       }
+    } catch (error) {
+      setErrorCarga(true);
+      throw error;
     } finally {
       if (!silencioso) setCargando(false);
     }
@@ -149,7 +150,7 @@ export const MozoMesasPage: React.FC = () => {
 
   // Carga inicial y al cambiar de piso
   useEffect(() => {
-    cargarPlano(pisoActivoId);
+    cargarPlano(pisoActivoId).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- cargarPlano se recrea en cada render; solo debe correr al cambiar de piso
   }, [pisoActivoId]);
 
@@ -780,7 +781,7 @@ export const MozoMesasPage: React.FC = () => {
   const totalListos = planoData?.items_despacho.length || 0;
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-slate-100">
+    <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden bg-aurea-ivory">
       {/* 1. Header con Ambientes, Disponibilidad de Mesas y Filtros */}
       <SalonHeaderMozo
         pisos={planoData?.pisos_disponibles || []}
@@ -794,66 +795,43 @@ export const MozoMesasPage: React.FC = () => {
         ocupadasCount={conteos.ocupadas}
         reservasCount={planoData?.reservas_activas_count}
         moduloReservas={planoData?.modulo_reservas === true}
-        mozoNombre={planoData?.mozo_actual.nombre || 'Carlos Mendoza'}
+        mozoNombre={planoData?.mozo_actual.nombre}
       />
 
       {sinConexion && <BannerSinConexion onReintentar={refrescar} />}
 
-      {/* Toast reactivo flotante de confirmación */}
-      {toastNotificacion && (
-        <div
-          role="status"
-          className={`fixed top-4 right-4 z-50 rounded-xl bg-slate-900 border p-3 shadow-xl text-xs font-semibold flex items-center gap-2 animate-in fade-in slide-in-from-top-3 duration-300 ${
-            toastNotificacion.tipo === 'advertencia'
-              ? 'border-amber-500/60 text-amber-300'
-              : 'border-emerald-500/50 text-emerald-300'
-          }`}
-        >
-          {toastNotificacion.tipo === 'advertencia' ? (
-            <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0" />
-          ) : (
-            <Check className="h-4 w-4 text-emerald-400 shrink-0" />
-          )}
-          <span>{toastNotificacion.mensaje}</span>
-        </div>
-      )}
-
-      {/* Banner Superior de Incidencia en Cocina (CU-MOZO-07 Vista 1) */}
+      {/* Aviso de plato agotado en cocina (CU-MOZO-07 Vista 1) */}
       {mesaConQuiebre && !bannerQuiebreOculto && (
-        <div className="pt-3">
-          <BannerIncidenciaCocina
-            mesaNumero={mesaConQuiebre.numero}
-            productoNombre={mesaConQuiebre.quiebre_producto_nombre || 'Lomo Saltado Criollo'}
-            minutosDesdeAlerta={2}
-            onAtender={handleAtenderQuiebreDesdeBanner}
-            onCerrar={() => setBannerQuiebreOculto(true)}
-          />
-        </div>
+        <BannerIncidenciaCocina
+          mesaNumero={mesaConQuiebre.numero}
+          productoNombre={mesaConQuiebre.quiebre_producto_nombre || 'Plato agotado'}
+          onAtender={handleAtenderQuiebreDesdeBanner}
+          onCerrar={() => setBannerQuiebreOculto(true)}
+        />
       )}
 
-      {/* Botón flotante móvil para acceder al despacho (< 1024px) */}
-      <div className="lg:hidden p-2 bg-slate-900 border-b border-slate-800 flex items-center justify-between px-4 text-xs">
-        <span className="text-slate-300 font-medium flex items-center gap-1.5">
-          <Bell className="w-3.5 h-3.5 text-aurea-copper" />
-          Despacho en Sala:
-        </span>
-        <button
-          onClick={() => setSidebarMovilAbierto(true)}
-          className="px-3 py-1 rounded-full text-xs font-bold bg-amber-500 text-slate-950 flex items-center gap-1.5 active:scale-95 transition-all"
-        >
-          <span>{totalListos} Listos</span>
-          <ChevronRight className="w-3.5 h-3.5" />
-        </button>
-      </div>
-
-      {/* 2. Cuerpo Principal: Layout 70% Plano + 30% Sidebar de Despacho */}
-      <div className="flex-1 flex overflow-hidden relative">
-        {/* Skeleton o Grilla de Mesas (Área 70%) */}
+      {/* 2. Cuerpo principal: plano de mesas + despacho en vivo */}
+      <div className="flex-1 flex min-h-0 overflow-hidden relative">
         {cargando ? (
-          <div className="flex-1 p-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 animate-pulse">
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-              <div key={i} className="h-36 rounded-xl bg-slate-200" />
-            ))}
+          <div className="flex-1 min-w-0 p-4 md:p-6 bg-aurea-ivory" aria-busy="true" aria-label="Cargando el salón">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4">
+              {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+                <Skeleton key={i} className="h-36" />
+              ))}
+            </div>
+          </div>
+        ) : errorCarga && !planoData ? (
+          <div className="flex-1 min-w-0 p-4 md:p-6 bg-aurea-ivory">
+            <div className="rounded-xl border border-aurea-champagne/70 bg-white">
+              <EstadoError
+                titulo="No se pudo cargar el salón"
+                mensaje="Revisa la conexión del dispositivo e inténtalo de nuevo. Tus mesas no se han modificado."
+                onReintentar={() => {
+                  cargarPlano(pisoActivoId).catch(() => undefined);
+                }}
+                className="py-14"
+              />
+            </div>
           </div>
         ) : (
           <PlanoMesasGrid
@@ -862,50 +840,65 @@ export const MozoMesasPage: React.FC = () => {
             onAbrirMesaRapido={handleAbrirMesa}
             onAtenderQuiebre={handleAtenderQuiebreMesaCard}
             mesaSeleccionadaId={mesaSeleccionada?.id}
+            onVerTodo={filtroActivo !== 'todas' ? () => setFiltroActivo('todas') : undefined}
           />
         )}
 
-        {/* Sidebar persistente en Desktop (Área 30%, ~390px) */}
-        <div className="hidden lg:flex">
-          <SidebarDespachoVivo
-            itemsDespacho={planoData?.items_despacho || []}
-            comandasPreparacion={planoData?.comandas_preparacion || []}
-            alertas={planoData?.alertas_operativas || []}
-            onMarcarServido={handleMarcarServido}
-            misMesasActivas={planoData?.mis_mesas_activas || conteos.misMesas}
-            totalVentaTurno={planoData?.total_venta_turno || 0}
-          />
-        </div>
-      </div>
-
-      {/* Drawer Móvil de Despacho en Vivo (< 1024px) */}
-      {sidebarMovilAbierto && (
-        <div className="lg:hidden fixed inset-0 z-50 flex justify-end">
-          <div
-            className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs"
-            onClick={() => setSidebarMovilAbierto(false)}
-          />
-          <div className="relative w-full max-w-sm bg-slate-900 h-full shadow-2xl flex flex-col z-10">
-            <div className="p-3 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
-              <span className="font-bold text-sm text-white">Despacho en Vivo</span>
-              <button
-                onClick={() => setSidebarMovilAbierto(false)}
-                className="text-xs text-slate-400 hover:text-white px-2 py-1 bg-slate-800 rounded"
-              >
-                Cerrar ✕
-              </button>
-            </div>
+        {/* Despacho persistente en escritorio y tablet horizontal */}
+        {planoData && (
+          <div className="hidden lg:flex">
             <SidebarDespachoVivo
-              itemsDespacho={planoData?.items_despacho || []}
-              comandasPreparacion={planoData?.comandas_preparacion || []}
-              alertas={planoData?.alertas_operativas || []}
+              itemsDespacho={planoData.items_despacho || []}
+              comandasPreparacion={planoData.comandas_preparacion || []}
+              alertas={planoData.alertas_operativas || []}
               onMarcarServido={handleMarcarServido}
-              misMesasActivas={planoData?.mis_mesas_activas || conteos.misMesas}
-              totalVentaTurno={planoData?.total_venta_turno || 0}
+              misMesasActivas={planoData.mis_mesas_activas || conteos.misMesas}
+              totalVentaTurno={planoData.total_venta_turno || 0}
             />
           </div>
+        )}
+      </div>
+
+      {/* Barra inferior de despacho en móvil y tablet vertical (al alcance del pulgar) */}
+      {planoData && (
+        <div className="lg:hidden shrink-0 bg-white border-t border-aurea-champagne/70 p-3">
+          <button
+            type="button"
+            onClick={() => setSidebarMovilAbierto(true)}
+            className="w-full min-h-12 rounded-xl bg-aurea-navy text-aurea-ivory flex items-center justify-between px-4 text-sm font-semibold active:scale-[0.98] transition-transform"
+          >
+            <span className="flex items-center gap-2">
+              <Bell className="w-5 h-5 text-aurea-copper" aria-hidden="true" />
+              Despacho en sala
+            </span>
+            <span className="flex items-center gap-2">
+              <span className="rounded-full bg-aurea-copper text-aurea-navy px-2.5 py-0.5 text-xs tabular-nums">
+                {totalListos} {totalListos === 1 ? 'listo' : 'listos'}
+              </span>
+              <ChevronUp className="w-4 h-4" aria-hidden="true" />
+            </span>
+          </button>
         </div>
       )}
+
+      {/* Despacho en móvil: panel base con foco atrapado y cierre con Esc */}
+      <Drawer
+        abierto={sidebarMovilAbierto && planoData !== null}
+        onCerrar={() => setSidebarMovilAbierto(false)}
+        titulo="Despacho en sala"
+        descripcion={`${totalListos} ${totalListos === 1 ? 'listo' : 'listos'} para entregar`}
+        tema="oscuro"
+      >
+        <SidebarDespachoVivo
+          incrustado
+          itemsDespacho={planoData?.items_despacho || []}
+          comandasPreparacion={planoData?.comandas_preparacion || []}
+          alertas={planoData?.alertas_operativas || []}
+          onMarcarServido={handleMarcarServido}
+          misMesasActivas={planoData?.mis_mesas_activas || conteos.misMesas}
+          totalVentaTurno={planoData?.total_venta_turno || 0}
+        />
+      </Drawer>
 
       {/* 3. Quick-Drawer de Inspección Lateral (440px) */}
       <MesaInspeccionDrawer

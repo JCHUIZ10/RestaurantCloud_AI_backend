@@ -1,6 +1,22 @@
 import React from 'react';
-import { Clock, User, Bell, Link2, CheckCircle2, AlertTriangle } from 'lucide-react';
+import {
+  Bell,
+  CalendarDays,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  Flame,
+  Link2,
+  OctagonAlert,
+  Plus,
+  Receipt,
+  Timer,
+  User,
+  Users,
+} from 'lucide-react';
 import { MesaCardDTO } from '@/types/mozo';
+import { Button, EstadoBadge } from '@/components/ui';
+import { cn } from '@/shared/utils';
 
 interface MesaCardProps {
   mesa: MesaCardDTO;
@@ -9,6 +25,61 @@ interface MesaCardProps {
   onAtenderQuiebre?: (mesa: MesaCardDTO) => void;
   esSeleccionada?: boolean;
 }
+
+const importe = (valor?: number | null) => `S/ ${(valor ?? 0).toFixed(2)}`;
+
+/** Marco común: franja lateral del color de estado, elevación 1 y un botón invisible que cubre la tarjeta. */
+const Marco: React.FC<{
+  mesa: MesaCardDTO;
+  franja: string;
+  className?: string;
+  seleccionada: boolean;
+  etiqueta: string;
+  onSeleccionar: (mesa: MesaCardDTO) => void;
+  children: React.ReactNode;
+}> = ({ mesa, franja, className, seleccionada, etiqueta, onSeleccionar, children }) => (
+  <div
+    className={cn(
+      'group relative overflow-hidden flex flex-col gap-2 rounded-xl border bg-white p-4 pl-5 min-h-36 text-left transition-all duration-200',
+      'shadow-[0_8px_24px_-12px_rgba(11,35,64,0.18)] hover:shadow-[0_12px_28px_-10px_rgba(11,35,64,0.28)] active:scale-[0.98] motion-reduce:transition-none',
+      'border-aurea-champagne/70',
+      seleccionada && 'ring-2 ring-aurea-copper ring-offset-2',
+      className
+    )}
+  >
+    <span className={cn('absolute inset-y-0 left-0 w-1', franja)} aria-hidden="true" />
+    <button
+      type="button"
+      aria-label={etiqueta}
+      aria-pressed={seleccionada}
+      onClick={() => onSeleccionar(mesa)}
+      className="absolute inset-0 w-full h-full rounded-xl"
+    />
+    {/* El contenido deja pasar el toque al botón de fondo; solo las acciones propias lo capturan */}
+    <div className="relative flex flex-col gap-2 flex-1 pointer-events-none [&_button]:pointer-events-auto">{children}</div>
+  </div>
+);
+
+const Numero: React.FC<{ valor: string; largo?: boolean }> = ({ valor, largo }) => (
+  <div className="min-w-0">
+    <span className="text-xs font-semibold uppercase tracking-wide text-aurea-navy/60">Mesa</span>
+    <div
+      className={cn(
+        'font-serif font-bold leading-none text-aurea-navy break-words',
+        largo ? 'text-2xl' : 'text-3xl'
+      )}
+    >
+      {valor}
+    </div>
+  </div>
+);
+
+const MiMesa: React.FC = () => (
+  <span className="inline-flex items-center gap-1 text-xs font-semibold text-cobre-700">
+    <User className="w-3.5 h-3.5 text-aurea-copper" aria-hidden="true" />
+    Mi mesa
+  </span>
+);
 
 export const MesaCard: React.FC<MesaCardProps> = ({
   mesa,
@@ -20,7 +91,6 @@ export const MesaCard: React.FC<MesaCardProps> = ({
   const {
     numero,
     capacidad,
-    forma,
     estado,
     etiqueta_union,
     minutos_ocupada,
@@ -34,266 +104,203 @@ export const MesaCard: React.FC<MesaCardProps> = ({
     reserva_hora,
   } = mesa;
 
-  // Icono o indicador de forma
-  const formaBadge =
-    forma === 'redonda' ? '● Redonda' : forma === 'rectangular' ? '▭ Rectangular' : null;
-
-  // Render según estado
   if (estado === 'libre') {
     return (
-      <div
-        onClick={() => onSeleccionar(mesa)}
-        className={`group relative flex flex-col justify-between p-4 rounded-xl border-2 transition-all cursor-pointer select-none min-h-[148px] bg-white hover:bg-emerald-50/40 ${
-          esSeleccionada
-            ? 'border-emerald-600 ring-2 ring-emerald-500/30 shadow-md'
-            : 'border-emerald-500/30 hover:border-emerald-500 shadow-sm'
-        }`}
+      <Marco
+        mesa={mesa}
+        franja="bg-estado-ok-500"
+        seleccionada={esSeleccionada}
+        etiqueta={`Mesa ${numero}, libre. Sentar comensales`}
+        onSeleccionar={onSeleccionar}
       >
-        <div className="flex items-start justify-between">
-          <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">
-              Mesa
-            </span>
-            <h3 className="font-serif text-2xl font-bold text-slate-800 group-hover:text-emerald-800 transition-colors">
-              {numero}
-            </h3>
-          </div>
-          <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
-            LIBRE
-          </span>
+        <div className="flex items-start justify-between gap-2">
+          <Numero valor={numero} />
+          <EstadoBadge tono="ok" icono={CheckCircle2}>Libre</EstadoBadge>
         </div>
-
-        <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
-          <span className="flex items-center gap-1 font-medium">
-            <User className="w-3.5 h-3.5 text-slate-400" />
-            Cap: {capacidad}
-          </span>
-          {formaBadge && (
-            <span className="text-[10px] text-slate-400">{formaBadge}</span>
-          )}
-        </div>
-
-        <button
+        <p className="text-sm text-aurea-navy/70 flex items-center gap-1.5">
+          <Users className="w-4 h-4" aria-hidden="true" />
+          Capacidad {capacidad}
+        </p>
+        <Button
+          variant="outline"
+          leftIcon={<Plus className="w-4 h-4" aria-hidden="true" />}
+          className="mt-auto w-full px-2 whitespace-nowrap"
           onClick={(e) => {
             e.stopPropagation();
             (onAbrirMesaRapido ?? onSeleccionar)(mesa);
           }}
-          className="w-full mt-2 py-1.5 px-3 rounded-lg text-xs font-semibold bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 hover:border-transparent transition-all flex items-center justify-center gap-1"
         >
-          <span>＋ Sentar Comensales</span>
-        </button>
-      </div>
+          Sentar comensales
+        </Button>
+      </Marco>
     );
   }
 
   if (estado === 'bloqueada') {
     return (
-      <div
-        onClick={() => onSeleccionar(mesa)}
-        className="group relative flex flex-col justify-between p-4 rounded-xl border-2 border-dashed border-sky-400 bg-sky-50/50 hover:bg-sky-50 shadow-sm cursor-pointer select-none min-h-[148px] transition-all"
+      <Marco
+        mesa={mesa}
+        franja="bg-aurea-copper"
+        className="border-dashed border-aurea-copper bg-aurea-ivory"
+        seleccionada={esSeleccionada}
+        etiqueta={`Mesa ${numero}, reservada. Ver reserva`}
+        onSeleccionar={onSeleccionar}
       >
-        <div className="flex items-start justify-between">
-          <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-sky-700">
-              Mesa
-            </span>
-            <h3 className="font-serif text-2xl font-bold text-slate-800">{numero}</h3>
-          </div>
-          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-300">
-            RESERVA
-          </span>
+        <div className="flex items-start justify-between gap-2">
+          <Numero valor={numero} />
+          <EstadoBadge tono="info" icono={CalendarDays}>Reservada</EstadoBadge>
         </div>
-
-        <div className="my-1.5 bg-white/80 p-2 rounded-lg border border-sky-200/60 text-xs">
-          <div className="font-semibold text-slate-800 truncate">
-            {reserva_cliente || 'Reserva confirmada'}
-          </div>
-          <div className="flex items-center gap-1 text-[11px] text-sky-700 font-mono mt-0.5">
-            <Clock className="w-3 h-3" />
-            <span>Hora: {reserva_hora || '14:00'}</span>
-          </div>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-aurea-navy truncate">{reserva_cliente || 'Reserva confirmada'}</p>
+          <p className="text-sm text-aurea-navy/70 flex items-center gap-1.5 tabular-nums">
+            <Clock className="w-4 h-4" aria-hidden="true" />
+            {reserva_hora ? `${reserva_hora} · ` : ''}
+            {capacidad} personas
+          </p>
         </div>
-
-        <div className="flex items-center justify-between text-xs text-sky-800 pt-1">
-          <span className="text-[11px]">Cap: {capacidad}p</span>
-          <span className="font-semibold text-[11px] underline group-hover:text-sky-900">
-            [ Sentar ]
-          </span>
-        </div>
-      </div>
+        <span className="mt-auto inline-flex items-center gap-1 text-sm font-semibold text-cobre-700">
+          Ver reserva
+          <ChevronRight className="w-4 h-4" aria-hidden="true" />
+        </span>
+      </Marco>
     );
   }
 
   if (estado === 'cuenta_pedida') {
     return (
-      <div
-        onClick={() => onSeleccionar(mesa)}
-        className={`group relative flex flex-col justify-between p-4 rounded-xl border-2 transition-all cursor-pointer select-none min-h-[148px] bg-amber-50/90 hover:bg-amber-100/80 ${
-          esSeleccionada
-            ? 'border-amber-600 ring-2 ring-amber-500/40 shadow-lg'
-            : 'border-amber-500 shadow-md animate-pulse-slow'
-        }`}
+      <Marco
+        mesa={mesa}
+        franja="bg-estado-alerta-500"
+        className="border-estado-alerta-300 bg-estado-alerta-50/40"
+        seleccionada={esSeleccionada}
+        etiqueta={`Mesa ${numero}, cuenta pedida`}
+        onSeleccionar={onSeleccionar}
       >
-        <div className="flex items-start justify-between">
-          <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800">
-              Mesa
-            </span>
-            <h3 className="font-serif text-2xl font-bold text-amber-950">{numero}</h3>
-          </div>
-          <span className="px-2 py-0.5 rounded text-[10px] font-black bg-amber-500 text-slate-900 shadow-sm flex items-center gap-1">
-            <Clock className="w-3 h-3" />
-            {mesa.es_cuenta_dividida ? `DIVIDIDA (${mesa.partes_subcuentas || 2})` : 'CUENTA PEDIDA'}
+        <div className="flex items-start justify-between gap-2">
+          <Numero valor={numero} />
+          <EstadoBadge tono="alerta" icono={Receipt}>
+            {mesa.es_cuenta_dividida ? `Dividida en ${mesa.partes_subcuentas || 2}` : 'Cuenta pedida'}
+          </EstadoBadge>
+        </div>
+        <div>
+          <div className="font-serif font-bold text-2xl text-aurea-navy tabular-nums">{importe(total_consumo)}</div>
+          <p className="text-sm text-aurea-navy/70">
+            Esperando en caja
+            {mesa.es_cuenta_dividida ? ` · ${mesa.partes_subcuentas || 2} comprobantes` : ''}
+          </p>
+        </div>
+        <div className="mt-auto flex items-center justify-between gap-2 text-xs text-aurea-navy/70">
+          <span className="flex items-center gap-1 tabular-nums">
+            <Timer className="w-3.5 h-3.5" aria-hidden="true" />
+            {minutos_ocupada || 0} min
           </span>
+          {es_mi_mesa ? <MiMesa /> : mozo_nombre && <span className="truncate">{mozo_nombre}</span>}
         </div>
-
-        <div className="my-1 text-center bg-white/90 p-2 rounded-lg border border-amber-300/80">
-          <div className="text-[11px] text-slate-500">
-            {mesa.es_cuenta_dividida ? 'Espera en Caja (Dividida):' : 'Espera en Caja POS:'}
-          </div>
-          <div className="font-serif text-lg font-bold text-slate-900">
-            S/ {total_consumo?.toFixed(2) || '0.00'}
-          </div>
-          {mesa.es_cuenta_dividida && (
-            <div className="mt-1 text-[10px] font-bold text-amber-800 bg-amber-100 rounded px-1.5 py-0.5">
-              ➗ {mesa.partes_subcuentas || 2} comprobantes
-            </div>
-          )}
-        </div>
-
-        <div className="flex items-center justify-between text-[11px] text-amber-900 font-medium pt-1">
-          <span>⏱️ {minutos_ocupada || 0} min</span>
-          <span className="font-semibold truncate max-w-[100px]">{mozo_nombre}</span>
-        </div>
-      </div>
+      </Marco>
     );
   }
 
-  // Estado Ocupada (Por defecto)
-  return (
-    <div
-      onClick={() => onSeleccionar(mesa)}
-      className={`group relative flex flex-col justify-between p-4 rounded-xl border-2 transition-all cursor-pointer select-none min-h-[156px] text-white ${
-        mesa.tiene_quiebre_cocina
-          ? 'bg-[#1a140d] border-amber-500 ring-2 ring-amber-500/50 shadow-lg shadow-amber-950/60'
-          : mesa.mesa_principal_id
-          ? esSeleccionada
-            ? 'bg-[#0B223D] border-amber-500 ring-2 ring-amber-500/40 shadow-lg'
-            : 'bg-[#091E36] hover:bg-[#0c2747] border-amber-500/40 hover:border-amber-400 shadow-md'
-          : esSeleccionada
-          ? 'bg-aurea-navy border-aurea-copper ring-2 ring-aurea-copper/40 shadow-lg'
-          : 'bg-[#0B2340] hover:bg-[#0f2c52] border-slate-700/60 hover:border-aurea-copper/60 shadow-md'
-      }`}
-    >
-      {/* Encabezado: Número y Badge de Estado */}
-      <div className="flex items-start justify-between">
-        <div>
-          <div className="flex items-center gap-1.5">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-aurea-champagne/80">
-              Mesa
-            </span>
-            {mesa.mesa_principal_id ? (
-              <span className="px-1.5 py-0.2 rounded text-[9px] font-mono bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-0.5">
-                <Link2 className="w-2.5 h-2.5" />
-                Anexa ({capacidad}p)
-              </span>
-            ) : etiqueta_union ? (
-              <span className="px-1.5 py-0.2 rounded text-[9px] font-mono bg-aurea-copper/30 text-aurea-champagne border border-aurea-copper/40 flex items-center gap-0.5">
-                <Link2 className="w-2.5 h-2.5" />
-                Total: {capacidad}p
-              </span>
-            ) : null}
-          </div>
-          {mesa.mesa_principal_id ? (
-            <div>
-              <h3 className="font-serif text-xl sm:text-2xl font-bold text-white tracking-wide">
-                M-{numero}
-              </h3>
-              <span className="text-[10px] text-amber-300/80 font-medium flex items-center gap-1 mt-0.5">
-                <Link2 className="w-2.5 h-2.5 text-amber-400 shrink-0" />
-                <span className="truncate max-w-[130px]">{etiqueta_union || 'Anexa al grupo'}</span>
-              </span>
-            </div>
-          ) : (
-            <h3 className="font-serif text-xl sm:text-2xl font-bold text-white tracking-wide">
-              {etiqueta_union || numero}
-            </h3>
-          )}
+  // Mesa anexa a un grupo: no tiene consumo propio
+  if (mesa.mesa_principal_id) {
+    return (
+      <Marco
+        mesa={mesa}
+        franja="bg-aurea-navy"
+        seleccionada={esSeleccionada}
+        etiqueta={`Mesa ${numero}, unida a ${etiqueta_union || 'un grupo'}`}
+        onSeleccionar={onSeleccionar}
+      >
+        <div className="flex items-start justify-between gap-2">
+          <Numero valor={numero} />
+          <EstadoBadge tono="info" icono={Link2}>Unida</EstadoBadge>
         </div>
+        <p className="text-sm text-aurea-navy/70">
+          Forma parte de
+          <br />
+          <strong className="text-aurea-navy">{etiqueta_union || 'un grupo de mesas'}</strong>
+        </p>
+        {es_mi_mesa && (
+          <div className="mt-auto">
+            <MiMesa />
+          </div>
+        )}
+      </Marco>
+    );
+  }
 
+  // Ocupada (con o sin quiebre de cocina)
+  const quiebre = Boolean(mesa.tiene_quiebre_cocina);
+  const mozoCorto = mozo_nombre?.split(' ')[0];
+  const personas = comensales_sentados ? ` · ${comensales_sentados} pers.` : '';
+
+  return (
+    <Marco
+      mesa={mesa}
+      franja={quiebre ? 'bg-estado-error-600' : 'bg-aurea-navy'}
+      className={quiebre ? 'border-estado-error-300 ring-2 ring-estado-error-200' : undefined}
+      seleccionada={esSeleccionada}
+      etiqueta={`Mesa ${etiqueta_union || numero}, ocupada`}
+      onSeleccionar={onSeleccionar}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <Numero valor={etiqueta_union || numero} largo={Boolean(etiqueta_union)} />
         <div className="flex flex-col items-end gap-1">
-          {mesa.tiene_quiebre_cocina ? (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                (onAtenderQuiebre ?? onSeleccionar)(mesa);
-              }}
-              className="px-2 py-0.5 rounded text-[10px] font-black bg-amber-500 hover:bg-amber-400 text-slate-950 flex items-center gap-1 shadow-sm border border-amber-400 animate-pulse transition-all active:scale-95 cursor-pointer"
-              title="Resolver quiebre de stock en esta mesa"
-            >
-              <AlertTriangle className="w-3 h-3" />
-              QUIEBRE COCINA
-            </button>
-          ) : mesa.mesa_principal_id ? (
-            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/25 text-amber-300 border border-amber-500/40 flex items-center gap-1 shadow-xs">
-              <Link2 className="w-3 h-3 text-amber-400" />
-              VINCULADA
+          {quiebre ? (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-estado-error-700 text-white motion-safe:animate-pulse whitespace-nowrap">
+              <OctagonAlert className="w-3.5 h-3.5" aria-hidden="true" />
+              Plato agotado
             </span>
           ) : etiqueta_union ? (
-            <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-aurea-copper/25 text-aurea-champagne border border-aurea-copper/40 flex items-center gap-1 shadow-xs">
-              <Link2 className="w-3 h-3 text-aurea-copper" />
-              UNIFICADA
-            </span>
+            <EstadoBadge tono="info" icono={Link2}>Unificada</EstadoBadge>
           ) : (
-            <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-800/80 text-slate-300 border border-slate-700">
-              OCUPADA
-            </span>
+            <EstadoBadge tono="info">Ocupada</EstadoBadge>
           )}
-          {es_mi_mesa && (
-            <span className="text-[9px] font-bold text-aurea-copper bg-aurea-copper/10 px-1.5 py-0.2 rounded border border-aurea-copper/30">
-              ● Mi Mesa
-            </span>
-          )}
+          {es_mi_mesa && !quiebre && <MiMesa />}
         </div>
       </div>
 
-      {/* Métricas: Consumo acumulado y tiempo */}
-      <div className="my-1.5 py-1.5 px-2.5 rounded-lg bg-black/25 border border-white/10 flex items-center justify-between">
-        <div className="flex items-center gap-1 text-xs text-slate-300 font-mono">
-          <Clock className="w-3.5 h-3.5 text-aurea-copper" />
-          <span>{minutos_ocupada || 0} min</span>
-        </div>
-        <div className="font-serif text-sm font-bold text-aurea-champagne">
-          S/ {total_consumo?.toFixed(2) || '0.00'}
-        </div>
-      </div>
-
-      {/* Alertas de Pase / Cocina o Comensales */}
-      <div className="flex items-center justify-between text-xs pt-1 border-t border-white/10">
-        <span className="text-[11px] text-slate-400 truncate max-w-[100px]">
-          {mozo_nombre?.split(' ')[0] || 'Mozo'} {comensales_sentados ? `(${comensales_sentados}p)` : ''}
+      <div className="flex items-end justify-between gap-2">
+        <div className="font-serif font-bold text-2xl text-aurea-navy tabular-nums">{importe(total_consumo)}</div>
+        <span className="text-xs text-aurea-navy/70 flex items-center gap-1 tabular-nums">
+          <Timer className="w-3.5 h-3.5" aria-hidden="true" />
+          {minutos_ocupada || 0} min
         </span>
+      </div>
 
-        {platos_listos > 0 ? (
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500 text-slate-950 flex items-center gap-1 animate-bounce">
-            <Bell className="w-3 h-3" />
-            {platos_listos} {platos_listos === 1 ? 'LISTO' : 'LISTOS'}
-          </span>
-        ) : platos_en_cocina > 0 ? (
-          <span className="text-[10px] font-mono text-slate-400">
-            ⏳ {platos_en_cocina} en prep
-          </span>
-        ) : mesa.mesa_principal_id ? (
-          <span className="text-[10px] text-amber-300 flex items-center gap-0.5 font-medium">
-            <CheckCircle2 className="w-3 h-3 text-amber-400" /> Grupo activo
-          </span>
+      <div className="mt-auto">
+        {quiebre ? (
+          <Button
+            variant="danger"
+            leftIcon={<OctagonAlert className="w-4 h-4" aria-hidden="true" />}
+            className="w-full bg-estado-error-700 hover:bg-estado-error-800"
+            onClick={(e) => {
+              e.stopPropagation();
+              (onAtenderQuiebre ?? onSeleccionar)(mesa);
+            }}
+          >
+            Resolver ahora
+          </Button>
         ) : (
-          <span className="text-[10px] text-emerald-400 flex items-center gap-0.5">
-            <CheckCircle2 className="w-3 h-3" /> Servido
-          </span>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs text-aurea-navy/70 truncate">
+              {mozoCorto}
+              {personas}
+            </span>
+            {platos_listos > 0 ? (
+              <EstadoBadge tono="alerta" icono={Bell}>
+                {platos_listos} {platos_listos === 1 ? 'listo' : 'listos'}
+              </EstadoBadge>
+            ) : platos_en_cocina > 0 ? (
+              <span className="text-xs text-aurea-navy/70 flex items-center gap-1 whitespace-nowrap">
+                <Flame className="w-3.5 h-3.5 text-aurea-copper" aria-hidden="true" />
+                {platos_en_cocina} en cocina
+              </span>
+            ) : (
+              <EstadoBadge tono="ok" icono={CheckCircle2}>Servido</EstadoBadge>
+            )}
+          </div>
         )}
       </div>
-    </div>
+    </Marco>
   );
 };

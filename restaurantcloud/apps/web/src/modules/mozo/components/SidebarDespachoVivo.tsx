@@ -1,18 +1,20 @@
 import React, { useState } from 'react';
 import {
-  PackageCheck,
+  AlertTriangle,
   Bell,
   CheckCircle2,
-  AlertTriangle,
-  Flame,
   ChefHat,
   ChevronDown,
+  ChevronUp,
+  Flame,
+  NotebookPen,
+  PackageCheck,
+  Timer,
+  type LucideIcon,
 } from 'lucide-react';
-import {
-  ItemDespachoListoDTO,
-  ComandaEnPreparacionDTO,
-  AlertaOperativaDTO,
-} from '@/types/mozo';
+import { ItemDespachoListoDTO, ComandaEnPreparacionDTO, AlertaOperativaDTO } from '@/types/mozo';
+import { Button } from '@/components/ui';
+import { cn } from '@/shared/utils';
 
 interface SidebarDespachoVivoProps {
   itemsDespacho: ItemDespachoListoDTO[];
@@ -21,7 +23,67 @@ interface SidebarDespachoVivoProps {
   onMarcarServido: (itemId: string) => void;
   misMesasActivas: number;
   totalVentaTurno: number;
+  /** Dentro de un panel que ya trae título y desplazamiento propios (móvil): sin cabecera ni fondo. */
+  incrustado?: boolean;
 }
+
+const hace = (segundos: number) => (segundos < 60 ? `${segundos} s` : `${Math.floor(segundos / 60)} min`);
+
+type Seccion = 'directo' | 'cocina' | 'preparacion' | 'alertas';
+
+interface GrupoProps {
+  icono: LucideIcon;
+  titulo: string;
+  cantidad: number;
+  abierto: boolean;
+  onAlternar: () => void;
+  colorTitulo: string;
+  colorCuenta: string;
+  borde?: string;
+  children: React.ReactNode;
+}
+
+const Grupo: React.FC<GrupoProps> = ({
+  icono: Icono,
+  titulo,
+  cantidad,
+  abierto,
+  onAlternar,
+  colorTitulo,
+  colorCuenta,
+  borde = 'border-tinta-700 bg-tinta-950/50',
+  children,
+}) => (
+  <section className={cn('rounded-xl border', borde)}>
+    <button
+      type="button"
+      aria-expanded={abierto}
+      onClick={onAlternar}
+      className="w-full min-h-tactil px-3 flex items-center gap-2.5 text-left rounded-xl"
+    >
+      <Icono className={cn('w-5 h-5 shrink-0', colorTitulo)} aria-hidden="true" />
+      <h3 className={cn('text-sm font-semibold mr-auto', colorTitulo)}>{titulo}</h3>
+      <span
+        className={cn(
+          'rounded-full px-2 text-xs font-semibold tabular-nums',
+          cantidad > 0 ? colorCuenta : 'bg-tinta-800 text-tinta-300'
+        )}
+      >
+        {cantidad}
+      </span>
+      {abierto ? (
+        <ChevronUp className="w-4 h-4 text-tinta-300" aria-hidden="true" />
+      ) : (
+        <ChevronDown className="w-4 h-4 text-tinta-300" aria-hidden="true" />
+      )}
+    </button>
+    {abierto && <div className="p-3 pt-0 flex flex-col gap-2.5">{children}</div>}
+  </section>
+);
+
+const Vacio: React.FC<{ texto: string }> = ({ texto }) => (
+  <p className="text-sm text-tinta-300 text-center py-2">{texto}</p>
+);
 
 export const SidebarDespachoVivo: React.FC<SidebarDespachoVivoProps> = ({
   itemsDespacho,
@@ -30,366 +92,208 @@ export const SidebarDespachoVivo: React.FC<SidebarDespachoVivoProps> = ({
   onMarcarServido,
   misMesasActivas,
   totalVentaTurno,
+  incrustado = false,
 }) => {
-  // Estado para acordeones interactivos colapsables
-  const [seccionesAbiertas, setSeccionesAbiertas] = useState({
-    directo: true,      // Productos de Despacho Directo (Entrega directa)
-    cocina: true,       // Listos en Pase de Cocina KDS
-    preparacion: false, // En Preparación KDS (colapsado por defecto para ahorrar espacio)
-    alertas: true,      // Alertas operativas activas
+  const [abiertas, setAbiertas] = useState<Record<Seccion, boolean>>({
+    directo: true,
+    cocina: true,
+    preparacion: false, // colapsada por defecto para ahorrar espacio
+    alertas: true,
   });
+  const alternar = (clave: Seccion) => setAbiertas((prev) => ({ ...prev, [clave]: !prev[clave] }));
 
-  const toggleSeccion = (clave: keyof typeof seccionesAbiertas) => {
-    setSeccionesAbiertas((prev) => ({ ...prev, [clave]: !prev[clave] }));
-  };
-
-  // Separamos en dos bloques: Despacho Directo vs Cocina KDS
   const productosDirectos = itemsDespacho.filter((i) => !i.requiere_preparacion);
   const platosCocina = itemsDespacho.filter((i) => i.requiere_preparacion);
   const totalListos = itemsDespacho.length;
 
-  return (
-    <aside className="w-full lg:w-[390px] bg-slate-900 text-slate-100 border-l border-slate-800 flex flex-col shrink-0 overflow-hidden select-none">
-      {/* Encabezado del Despacho General */}
-      <div className="p-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-aurea-copper/20 border border-aurea-copper/40 flex items-center justify-center text-aurea-copper">
-            <Bell className="w-4 h-4 animate-pulse" />
-          </div>
-          <div>
-            <h3 className="font-semibold text-sm tracking-tight text-white flex items-center gap-1.5">
-              <span>Despacho en Salón</span>
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-            </h3>
-            <p className="text-[11px] text-slate-400 font-mono">
-              Entrega directa y pase de cocina
-            </p>
-          </div>
-        </div>
-
+  const tarjetaItem = (item: ItemDespachoListoDTO, pase: boolean) => (
+    <div
+      key={item.item_id}
+      className={cn(
+        'relative overflow-hidden rounded-xl bg-tinta-800/90 border p-3 flex flex-col gap-2',
+        pase ? 'border-estado-alerta-500/50' : 'border-tinta-700'
+      )}
+    >
+      {pase && <span className="absolute inset-x-0 top-0 h-1 bg-estado-alerta-500" aria-hidden="true" />}
+      <div className="flex items-center justify-between gap-2 pt-0.5">
         <span
-          className={`px-2.5 py-1 rounded-full text-xs font-bold font-mono ${
-            totalListos > 0
-              ? 'bg-amber-500 text-slate-950 shadow-sm animate-bounce-slow'
-              : 'bg-slate-800 text-slate-400'
-          }`}
+          className={cn(
+            'font-serif font-bold text-lg px-2 py-0.5 rounded-lg border bg-tinta-950',
+            pase ? 'text-estado-alerta-300 border-estado-alerta-500/40' : 'text-white border-tinta-700'
+          )}
         >
-          {totalListos} {totalListos === 1 ? 'LISTO' : 'LISTOS'}
+          Mesa {item.mesa_numero}
+        </span>
+        <span
+          className={cn(
+            'text-xs flex items-center gap-1 tabular-nums',
+            pase ? 'text-estado-alerta-300 font-semibold' : 'text-estado-ok-300'
+          )}
+        >
+          <Timer className="w-3.5 h-3.5" aria-hidden="true" />
+          Hace {hace(item.segundos_listo)}
         </span>
       </div>
-
-      {/* Contenido scrolleable con Acordeones */}
-      <div className="flex-1 overflow-y-auto p-3.5 space-y-3.5 scrollbar-thin">
-        {/* ========================================================================= */}
-        {/* ACORDEÓN 1: ⚡ Productos de Despacho Directo (Entrega directa)           */}
-        {/* ========================================================================= */}
-        <div className="rounded-xl border border-slate-800 bg-slate-950/40 overflow-hidden transition-all">
-          <button
-            onClick={() => toggleSeccion('directo')}
-            className="w-full p-3 flex items-center justify-between text-left hover:bg-slate-800/40 transition-colors cursor-pointer touch-manipulation min-h-[44px]"
-          >
-            <div className="flex items-center gap-2.5">
-              <PackageCheck className="w-4 h-4 text-aurea-copper shrink-0" />
-              <div>
-                <span className="text-xs font-bold text-aurea-champagne tracking-wider uppercase block">
-                  Productos de Despacho Directo
-                </span>
-                <span className="text-[10px] text-slate-400 font-mono">
-                  Entrega directa
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span
-                className={`px-2 py-0.5 rounded-full text-[11px] font-bold font-mono ${
-                  productosDirectos.length > 0
-                    ? 'bg-sky-500/20 text-sky-300 border border-sky-400/30'
-                    : 'bg-slate-800 text-slate-500'
-                }`}
-              >
-                {productosDirectos.length}
-              </span>
-              <ChevronDown
-                className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
-                  seccionesAbiertas.directo ? 'rotate-180 text-white' : ''
-                }`}
-              />
-            </div>
-          </button>
-
-          {seccionesAbiertas.directo && (
-            <div className="p-3 pt-1 border-t border-slate-800/80 space-y-2.5 animate-fade-in">
-              {productosDirectos.length === 0 ? (
-                <div className="p-3 rounded-lg bg-slate-900/60 border border-slate-800/60 text-center text-xs text-slate-500">
-                  No hay productos pendientes de entrega directa.
-                </div>
-              ) : (
-                productosDirectos.map((item) => (
-                  <div
-                    key={item.item_id}
-                    className="p-3 rounded-xl bg-slate-800/90 border border-slate-700/80 hover:border-aurea-copper/60 transition-all shadow-sm"
-                  >
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className="font-serif text-base font-bold text-white bg-slate-900 px-2 py-0.5 rounded border border-slate-700">
-                          Mesa {item.mesa_numero}
-                        </span>
-                        <span className="text-[11px] text-slate-400">({item.ambiente})</span>
-                      </div>
-                      <span className="text-[10px] text-emerald-400 font-mono">
-                        ⏱️ Hace {item.segundos_listo}s
-                      </span>
-                    </div>
-
-                    <div className="my-2">
-                      <div className="font-semibold text-sm text-slate-100 flex items-center gap-1.5">
-                        <span className="text-aurea-copper font-mono font-bold">
-                          {item.cantidad}x
-                        </span>
-                        <span>{item.producto_nombre}</span>
-                      </div>
-                      {item.nota_especial && (
-                        <p className="text-[11px] text-amber-300/90 mt-0.5 italic">
-                          ↳ Nota: {item.nota_especial}
-                        </p>
-                      )}
-                    </div>
-
-                    <button
-                      onClick={() => onMarcarServido(item.item_id)}
-                      className="w-full py-1.5 px-3 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-all flex items-center justify-center gap-1.5 shadow-sm active:scale-98"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>✓ Marcar Producto Servido</span>
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* ========================================================================= */}
-        {/* ACORDEÓN 2: 🔔 Listos en Pase de Cocina KDS                               */}
-        {/* ========================================================================= */}
-        <div className="rounded-xl border border-slate-800 bg-slate-950/40 overflow-hidden transition-all">
-          <button
-            onClick={() => toggleSeccion('cocina')}
-            className="w-full p-3 flex items-center justify-between text-left hover:bg-slate-800/40 transition-colors cursor-pointer touch-manipulation min-h-[44px]"
-          >
-            <div className="flex items-center gap-2.5">
-              <ChefHat className="w-4 h-4 text-amber-400 shrink-0" />
-              <div>
-                <span className="text-xs font-bold text-amber-400 tracking-wider uppercase block">
-                  Listos en Pase de Cocina
-                </span>
-                <span className="text-[10px] text-slate-400 font-mono">KDS Fuego</span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span
-                className={`px-2 py-0.5 rounded-full text-[11px] font-bold font-mono ${
-                  platosCocina.length > 0
-                    ? 'bg-amber-500 text-slate-950 font-black'
-                    : 'bg-slate-800 text-slate-500'
-                }`}
-              >
-                {platosCocina.length}
-              </span>
-              <ChevronDown
-                className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
-                  seccionesAbiertas.cocina ? 'rotate-180 text-white' : ''
-                }`}
-              />
-            </div>
-          </button>
-
-          {seccionesAbiertas.cocina && (
-            <div className="p-3 pt-1 border-t border-slate-800/80 space-y-2.5 animate-fade-in">
-              {platosCocina.length === 0 ? (
-                <div className="p-3 rounded-lg bg-slate-900/60 border border-slate-800/60 text-center text-xs text-slate-500">
-                  Cocina no tiene platos esperando en pase caliente.
-                </div>
-              ) : (
-                platosCocina.map((item) => (
-                  <div
-                    key={item.item_id}
-                    className="p-3 rounded-xl bg-slate-800/90 border border-amber-500/50 hover:border-amber-400 transition-all shadow-md relative overflow-hidden"
-                  >
-                    <div className="absolute top-0 left-0 right-0 h-1 bg-amber-500" />
-
-                    <div className="flex items-start justify-between pt-0.5">
-                      <div className="flex items-center gap-2">
-                        <span className="font-serif text-base font-bold text-amber-300 bg-slate-950 px-2 py-0.5 rounded border border-amber-500/40">
-                          Mesa {item.mesa_numero}
-                        </span>
-                        <span className="text-[10px] text-amber-200/80 font-mono">
-                          {item.pase_cocina || 'Pase Principal'}
-                        </span>
-                      </div>
-                      <span className="text-[10px] text-amber-400 font-mono font-semibold">
-                        ⏱️ Hace {item.segundos_listo}s
-                      </span>
-                    </div>
-
-                    <div className="my-2">
-                      <div className="font-semibold text-sm text-white flex items-center gap-1.5">
-                        <span className="text-amber-400 font-mono font-bold">
-                          {item.cantidad}x
-                        </span>
-                        <span>{item.producto_nombre}</span>
-                      </div>
-                      {item.nota_especial && (
-                        <p className="text-[11px] text-slate-300 mt-0.5 italic">
-                          ↳ Nota cocina: {item.nota_especial}
-                        </p>
-                      )}
-                    </div>
-
-                    <button
-                      onClick={() => onMarcarServido(item.item_id)}
-                      className="w-full py-1.5 px-3 rounded-lg text-xs font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition-all flex items-center justify-center gap-1.5 shadow-sm active:scale-98"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>✓ Retirar del Pase y Servir</span>
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* ========================================================================= */}
-        {/* ACORDEÓN 3: ⏳ En Preparación Cocina KDS                                   */}
-        {/* ========================================================================= */}
-        <div className="rounded-xl border border-slate-800 bg-slate-950/40 overflow-hidden transition-all">
-          <button
-            onClick={() => toggleSeccion('preparacion')}
-            className="w-full p-3 flex items-center justify-between text-left hover:bg-slate-800/40 transition-colors cursor-pointer touch-manipulation min-h-[44px]"
-          >
-            <div className="flex items-center gap-2.5">
-              <Flame className="w-4 h-4 text-orange-400 shrink-0" />
-              <div>
-                <span className="text-xs font-semibold text-slate-300 tracking-wider uppercase block">
-                  En Preparación KDS
-                </span>
-                <span className="text-[10px] text-slate-400 font-mono">
-                  Cocción en fogones
-                </span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-slate-800 text-orange-300 border border-slate-700">
-                {comandasPreparacion.length}
-              </span>
-              <ChevronDown
-                className={`w-4 h-4 text-slate-400 transition-transform duration-200 ${
-                  seccionesAbiertas.preparacion ? 'rotate-180 text-white' : ''
-                }`}
-              />
-            </div>
-          </button>
-
-          {seccionesAbiertas.preparacion && (
-            <div className="p-3 pt-1 border-t border-slate-800/80 space-y-1.5 animate-fade-in">
-              {comandasPreparacion.length === 0 ? (
-                <div className="p-3 rounded-lg bg-slate-900/60 text-center text-xs text-slate-500">
-                  No hay órdenes en cocción actualmente.
-                </div>
-              ) : (
-                comandasPreparacion.map((c) => (
-                  <div
-                    key={c.pedido_id}
-                    className="px-3 py-2 rounded-lg bg-slate-950/60 border border-slate-800 flex items-center justify-between text-xs"
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-white font-serif">Mesa {c.mesa_numero}</span>
-                      <span className="text-[10px] text-slate-400 font-mono">
-                        Comanda #{c.numero_comanda}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[11px] text-orange-400 font-mono">
-                        ⏳ {c.minutos_transcurridos} min
-                      </span>
-                      <span className="text-[10px] text-slate-400">
-                        ({c.items_en_fuego} platos)
-                      </span>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* ========================================================================= */}
-        {/* ACORDEÓN 4: ⚠️ Alertas Operativas                                        */}
-        {/* ========================================================================= */}
-        {alertas.length > 0 && (
-          <div className="rounded-xl border border-rose-900/60 bg-rose-950/20 overflow-hidden transition-all">
-            <button
-              onClick={() => toggleSeccion('alertas')}
-              className="w-full p-3 flex items-center justify-between text-left hover:bg-rose-950/40 transition-colors cursor-pointer touch-manipulation min-h-[44px]"
-            >
-              <div className="flex items-center gap-2.5">
-                <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
-                <div>
-                  <span className="text-xs font-bold text-rose-300 tracking-wider uppercase block">
-                    Alertas Operativas
-                  </span>
-                  <span className="text-[10px] text-rose-400/80 font-mono">
-                    Quiebres / demoras
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold font-mono bg-rose-600 text-white">
-                  {alertas.length}
-                </span>
-                <ChevronDown
-                  className={`w-4 h-4 text-rose-400 transition-transform duration-200 ${
-                    seccionesAbiertas.alertas ? 'rotate-180 text-white' : ''
-                  }`}
-                />
-              </div>
-            </button>
-
-            {seccionesAbiertas.alertas && (
-              <div className="p-3 pt-1 border-t border-rose-900/40 space-y-2 animate-fade-in">
-                {alertas.map((a) => (
-                  <div key={a.id} className="p-2.5 rounded-lg bg-rose-950/50 border border-rose-900/50 text-xs">
-                    <div className="flex items-center justify-between text-rose-200 font-semibold mb-1">
-                      <span>{a.titulo}</span>
-                    </div>
-                    <p className="text-slate-300 text-[11px] leading-relaxed">
-                      {a.descripcion}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+      <p className="text-sm font-semibold text-white">
+        <span className={cn('tabular-nums', pase ? 'text-estado-alerta-400' : 'text-aurea-copper')}>
+          {item.cantidad}×
+        </span>{' '}
+        {item.producto_nombre}
+      </p>
+      {item.nota_especial && (
+        <p className="text-xs text-tinta-200 flex items-start gap-1.5">
+          <NotebookPen className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden="true" />
+          {item.nota_especial}
+        </p>
+      )}
+      <Button
+        onClick={() => onMarcarServido(item.item_id)}
+        leftIcon={<CheckCircle2 className="w-4 h-4" aria-hidden="true" />}
+        className={cn(
+          pase
+            ? 'bg-estado-alerta-400 text-estado-alerta-950 hover:bg-estado-alerta-300'
+            : 'bg-estado-ok-600 text-white hover:bg-estado-ok-500'
         )}
-      </div>
+      >
+        {pase ? 'Retirar y servir' : 'Marcar como servido'}
+      </Button>
+    </div>
+  );
 
-      {/* Pie de Estadísticas del Mozo */}
-      <div className="p-3.5 bg-slate-950 border-t border-slate-800 flex items-center justify-between text-xs">
-        <div className="text-slate-400">
-          Mis mesas activas: <strong className="text-white">{misMesasActivas}</strong>
-        </div>
-        <div className="text-slate-400">
-          Venta acumulada:{' '}
-          <strong className="text-aurea-champagne font-serif text-sm">
-            S/ {totalVentaTurno.toFixed(2)}
-          </strong>
-        </div>
+  const grupos = (
+    <>
+      <Grupo
+        icono={PackageCheck}
+        titulo="Entrega directa"
+        cantidad={productosDirectos.length}
+        abierto={abiertas.directo}
+        onAlternar={() => alternar('directo')}
+        colorTitulo="text-estado-ok-300"
+        colorCuenta="bg-estado-ok-600 text-white"
+      >
+        {productosDirectos.length === 0 ? (
+          <Vacio texto="Nada pendiente de entrega." />
+        ) : (
+          productosDirectos.map((i) => tarjetaItem(i, false))
+        )}
+      </Grupo>
+
+      <Grupo
+        icono={ChefHat}
+        titulo="Listos en el pase de cocina"
+        cantidad={platosCocina.length}
+        abierto={abiertas.cocina}
+        onAlternar={() => alternar('cocina')}
+        colorTitulo="text-estado-alerta-300"
+        colorCuenta="bg-estado-alerta-400 text-estado-alerta-950"
+      >
+        {platosCocina.length === 0 ? (
+          <Vacio texto="Cocina no tiene platos esperando." />
+        ) : (
+          platosCocina.map((i) => tarjetaItem(i, true))
+        )}
+      </Grupo>
+
+      <Grupo
+        icono={Flame}
+        titulo="En preparación"
+        cantidad={comandasPreparacion.length}
+        abierto={abiertas.preparacion}
+        onAlternar={() => alternar('preparacion')}
+        colorTitulo="text-tinta-100"
+        colorCuenta="bg-tinta-700 text-white"
+      >
+        {comandasPreparacion.length === 0 ? (
+          <Vacio texto="No hay órdenes en preparación." />
+        ) : (
+          comandasPreparacion.map((c) => (
+            <div
+              key={c.pedido_id}
+              className="px-3 py-2 rounded-lg bg-tinta-800/60 border border-tinta-700 flex items-center justify-between gap-2 text-sm"
+            >
+              <span className="font-serif font-bold text-white">Mesa {c.mesa_numero}</span>
+              <span className="text-xs text-tinta-200 flex items-center gap-2 tabular-nums">
+                <span className="flex items-center gap-1">
+                  <Timer className="w-3.5 h-3.5" aria-hidden="true" />
+                  {c.minutos_transcurridos} min
+                </span>
+                <span>{c.items_en_fuego} platos</span>
+              </span>
+            </div>
+          ))
+        )}
+      </Grupo>
+
+      {alertas.length > 0 && (
+        <Grupo
+          icono={AlertTriangle}
+          titulo="Avisos"
+          cantidad={alertas.length}
+          abierto={abiertas.alertas}
+          onAlternar={() => alternar('alertas')}
+          colorTitulo="text-estado-error-200"
+          colorCuenta="bg-estado-error-600 text-white"
+          borde="border-estado-error-800 bg-estado-error-950/40"
+        >
+          {alertas.map((a) => (
+            <div key={a.id} className="p-2.5 rounded-lg bg-estado-error-950/50 border border-estado-error-800/60">
+              <h4 className="text-sm font-semibold text-estado-error-200">{a.titulo}</h4>
+              <p className="text-xs text-tinta-200 mt-0.5">{a.descripcion}</p>
+            </div>
+          ))}
+        </Grupo>
+      )}
+    </>
+  );
+
+  const resumen = (
+    <div className={cn('px-4 py-3 grid grid-cols-2 gap-3', incrustado ? 'rounded-xl bg-tinta-950 border border-tinta-800' : 'bg-tinta-950 border-t border-tinta-800')}>
+      <div>
+        <p className="text-xs uppercase tracking-wide text-tinta-300">Mis mesas activas</p>
+        <p className="font-serif font-bold text-2xl text-white tabular-nums">{misMesasActivas}</p>
       </div>
+      <div>
+        <p className="text-xs uppercase tracking-wide text-tinta-300">Venta del turno</p>
+        <p className="font-serif font-bold text-2xl text-aurea-champagne tabular-nums">
+          S/ {totalVentaTurno.toFixed(2)}
+        </p>
+      </div>
+    </div>
+  );
+
+  if (incrustado) {
+    return (
+      <div className="flex flex-col gap-3 text-white">
+        {grupos}
+        {resumen}
+      </div>
+    );
+  }
+
+  return (
+    <aside
+      aria-label="Despacho en sala"
+      className="w-full lg:w-80 xl:w-96 bg-tinta-900 text-white border-l border-tinta-800 flex flex-col shrink-0 min-h-0 overflow-hidden"
+    >
+      <div className="px-4 py-3 flex items-center gap-3 bg-tinta-950 border-b border-tinta-800">
+        <span className="w-10 h-10 rounded-xl bg-aurea-copper/20 border border-aurea-copper/40 text-aurea-copper grid place-items-center" aria-hidden="true">
+          <Bell className="w-5 h-5" />
+        </span>
+        <div className="mr-auto">
+          <h2 className="font-serif font-bold text-xl leading-none text-white">Despacho</h2>
+          <p className="text-xs text-tinta-200 mt-1">Entregas pendientes en sala</p>
+        </div>
+        <span
+          className={cn(
+            'rounded-full px-2.5 py-1 text-xs font-bold tabular-nums',
+            totalListos > 0 ? 'bg-estado-alerta-400 text-estado-alerta-950' : 'bg-tinta-800 text-tinta-300'
+          )}
+        >
+          {totalListos} {totalListos === 1 ? 'listo' : 'listos'}
+        </span>
+      </div>
+      <div className="flex-1 overflow-y-auto scroll-fino p-3 flex flex-col gap-3">{grupos}</div>
+      {resumen}
     </aside>
   );
 };

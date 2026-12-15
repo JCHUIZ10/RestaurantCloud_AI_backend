@@ -41,3 +41,25 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* Barra de desplazamiento delgada y discreta para listas internas (plano de mesas, despacho) */
+@layer utilities {
+  .scroll-fino {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(213, 160, 111, 0.55) transparent;
+  }
+  .scroll-fino::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scroll-fino::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scroll-fino::-webkit-scrollbar-thumb {
+    background: rgba(213, 160, 111, 0.55);
+    border-radius: 9999px;
+  }
+  .scroll-fino::-webkit-scrollbar-thumb:hover {
+    background: rgba(213, 160, 111, 0.85);
+  }
+}

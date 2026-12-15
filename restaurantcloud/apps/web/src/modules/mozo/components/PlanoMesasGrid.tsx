@@ -1,6 +1,7 @@
 import React from 'react';
-import { Utensils } from 'lucide-react';
+import { CalendarDays, LayoutGrid, OctagonAlert, Receipt, UtensilsCrossed } from 'lucide-react';
 import { MesaCardDTO } from '@/types/mozo';
+import { Button, EstadoBadge, EstadoVacio } from '@/components/ui';
 import { MesaCard } from './MesaCard';
 
 interface PlanoMesasGridProps {
@@ -9,6 +10,8 @@ interface PlanoMesasGridProps {
   onAbrirMesaRapido: (mesa: MesaCardDTO) => void;
   onAtenderQuiebre?: (mesa: MesaCardDTO) => void;
   mesaSeleccionadaId?: string | null;
+  /** Quita el filtro activo; si no se entrega, el estado vacío no ofrece el botón. */
+  onVerTodo?: () => void;
 }
 
 export const PlanoMesasGrid: React.FC<PlanoMesasGridProps> = ({
@@ -17,28 +20,38 @@ export const PlanoMesasGrid: React.FC<PlanoMesasGridProps> = ({
   onAbrirMesaRapido,
   onAtenderQuiebre,
   mesaSeleccionadaId,
+  onVerTodo,
 }) => {
-  // Estado cuando el piso no registra mesas o no hay resultados con el filtro activo
+  // El ambiente no registra mesas o ninguna coincide con el filtro activo
   if (mesas.length === 0) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center p-8 text-center bg-slate-50/70">
-        <div className="w-16 h-16 rounded-2xl bg-slate-100 border border-slate-300 flex items-center justify-center text-slate-500 mb-4 shadow-sm">
-          <Utensils className="w-8 h-8 text-slate-400" />
+      <div className="flex-1 min-w-0 overflow-y-auto scroll-fino p-4 md:p-6 bg-aurea-ivory">
+        <div className="rounded-xl border border-aurea-champagne/70 bg-white">
+          <EstadoVacio
+            icono={UtensilsCrossed}
+            titulo="No hay mesas para mostrar"
+            descripcion="Este ambiente no tiene mesas o ninguna coincide con el filtro. Prueba con otro ambiente o muestra todo el salón."
+            accion={
+              onVerTodo && (
+                <Button
+                  variant="outline"
+                  leftIcon={<LayoutGrid className="w-4 h-4" aria-hidden="true" />}
+                  onClick={onVerTodo}
+                >
+                  Ver todo el salón
+                </Button>
+              )
+            }
+            className="py-14"
+          />
         </div>
-        <h3 className="font-serif text-xl font-bold text-slate-800 mb-2">
-          No hay mesas en este ambiente o filtro
-        </h3>
-        <p className="text-slate-600 text-sm max-w-md leading-relaxed">
-          Selecciona otro piso en el menú superior o ajusta los filtros para visualizar las mesas del salón.
-        </p>
       </div>
     );
   }
 
   return (
-    <div className="flex-1 flex flex-col p-4 sm:p-6 overflow-y-auto">
-      {/* Grilla visual de mesas touch-first */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-4">
+    <div className="flex-1 min-w-0 overflow-y-auto scroll-fino p-4 md:p-6 bg-aurea-ivory">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-4">
         {mesas.map((mesa) => (
           <MesaCard
             key={mesa.id}
@@ -51,37 +64,15 @@ export const PlanoMesasGrid: React.FC<PlanoMesasGridProps> = ({
         ))}
       </div>
 
-      {/* Simbología / Leyenda cromática al pie */}
-      <div className="mt-6 pt-4 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
-        <div className="flex flex-wrap items-center gap-4">
-          <span className="font-semibold text-slate-700">Simbología:</span>
-          <div className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded bg-emerald-100 border border-emerald-300" />
-            <span>Libre</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded bg-[#0B2340] border border-aurea-copper/40" />
-            <span className="text-slate-800 font-medium">Ocupada</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded bg-amber-400 border border-amber-600" />
-            <span>Cuenta Pedida</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="w-3 h-3 rounded border border-dashed border-sky-400 bg-sky-50" />
-            <span>Reserva</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <span className="text-[10px] font-mono px-1 rounded bg-slate-200 text-slate-700 font-semibold">
-              🔗
-            </span>
-            <span>Mesas Unidas</span>
-          </div>
-        </div>
-
-        <div className="text-[11px] text-slate-400">
-          Toca cualquier mesa ocupada para desplegar el panel de comanda
-        </div>
+      {/* Leyenda de estados */}
+      <div className="mt-6 pt-4 border-t border-cobre-200 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <span className="text-xs font-semibold uppercase tracking-wide text-aurea-navy/60">Estados</span>
+        <EstadoBadge tono="ok">Libre</EstadoBadge>
+        <EstadoBadge tono="info">Ocupada</EstadoBadge>
+        <EstadoBadge tono="alerta" icono={Receipt}>Cuenta pedida</EstadoBadge>
+        <EstadoBadge tono="info" icono={CalendarDays}>Reservada</EstadoBadge>
+        <EstadoBadge tono="error" icono={OctagonAlert}>Plato agotado</EstadoBadge>
+        <span className="text-xs font-semibold text-cobre-700">Toca «¿Qué significa cada estado?» para ver el detalle</span>
       </div>
     </div>
   );
