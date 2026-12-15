@@ -2,8 +2,10 @@ import React from 'react';
 import { DetalleNotasCreditoTurno } from './DetalleNotasCreditoTurno';
 import { DetalleEgresosCajaTurno } from './DetalleEgresosCajaTurno';
 import { ResumenRecargosTurno } from './ResumenRecargosTurno';
-import { Receipt, Coins, CreditCard, Smartphone, Calendar, Clock, Building, ShieldAlert } from 'lucide-react';
+import { Banknote, Building2, CreditCard, Receipt, ShieldAlert, Smartphone, type LucideIcon } from 'lucide-react';
 import { ReporteZDTO } from '@/types/caja';
+import { cn, formatPEN } from '@/shared/utils';
+import { CLASE_TARJETA } from './estilosCierre';
 import { esMedioVisible } from '../../utils/mediosVisibles';
 
 const ETIQUETA_TIPO_COMPROBANTE: Record<'boleta' | 'factura' | 'nota_venta', string> = {
@@ -11,6 +13,63 @@ const ETIQUETA_TIPO_COMPROBANTE: Record<'boleta' | 'factura' | 'nota_venta', str
   factura: 'Facturas',
   nota_venta: 'Notas de venta',
 };
+
+/** Dato del reporte: rótulo y cifra; `tono` lo pinta de verde o rojo cuando importa (discrepancia). */
+const Dato: React.FC<{
+  rotulo: React.ReactNode;
+  children: React.ReactNode;
+  tono?: 'ok' | 'error';
+}> = ({ rotulo, children, tono }) => (
+  <div
+    className={cn(
+      'rounded-xl border p-3 text-center',
+      tono === 'ok' && 'border-estado-ok-200 bg-estado-ok-50 text-estado-ok-800',
+      tono === 'error' && 'border-estado-error-200 bg-estado-error-50 text-estado-error-800',
+      !tono && 'border-aurea-champagne'
+    )}
+  >
+    <p className={cn('text-xs uppercase flex items-center justify-center gap-1', !tono && 'text-aurea-navy/70')}>
+      {rotulo}
+    </p>
+    <p className="font-bold tabular-nums text-lg">{children}</p>
+  </div>
+);
+
+const MedioDato: React.FC<{ icono: LucideIcon; color: string; nombre: string; monto: number }> = ({
+  icono: Icono,
+  color,
+  nombre,
+  monto,
+}) => (
+  <Dato
+    rotulo={
+      <>
+        <Icono className={cn('w-3.5 h-3.5', color)} aria-hidden="true" />
+        {nombre}
+      </>
+    }
+  >
+    {formatPEN(monto)}
+  </Dato>
+);
+
+const Bloque: React.FC<{ titulo: string; children: React.ReactNode }> = ({ titulo, children }) => (
+  <section className="p-4 sm:p-6 space-y-3">
+    <h3 className="text-xs font-bold uppercase tracking-wide text-aurea-navy/70">{titulo}</h3>
+    {children}
+  </section>
+);
+
+const Insignia: React.FC<{ children: React.ReactNode; error?: boolean }> = ({ children, error }) => (
+  <span
+    className={cn(
+      'inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold',
+      error ? 'bg-estado-error-100 text-estado-error-800' : 'bg-aurea-navy/5 text-aurea-navy'
+    )}
+  >
+    {children}
+  </span>
+);
 
 interface ReporteZDocumentoProps {
   reporte: ReporteZDTO;
@@ -56,301 +115,194 @@ export const ReporteZDocumento: React.FC<ReporteZDocumentoProps> = ({ reporte, p
       : 'grid-cols-1';
 
   const isCuadrada = Math.abs(reporte.discrepancia) < 0.001;
+  const numeroTurno = String(reporte.turno_correlativo).padStart(3, '0');
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden font-mono">
-      {/* Encabezado Fiscal */}
-      <div className="p-6 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 space-y-2 text-center">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-bold">
-          <Building className="w-3.5 h-3.5" />
-          <span>{reporte.local_nombre}</span>
-          <span>•</span>
-          <span>RUC: {reporte.empresa_ruc}</span>
-        </div>
-
-        <h2 className="text-xl font-bold font-serif text-slate-900 dark:text-white tracking-tight">
-          REPORTE Z — CIERRE FORMAL DE TURNO #{String(reporte.turno_correlativo).padStart(3, '0')}
-        </h2>
-
-        <div className="pt-2 flex flex-wrap items-center justify-center gap-4 text-xs text-slate-500 dark:text-slate-400">
-          <span className="flex items-center gap-1">
-            <Calendar className="w-3.5 h-3.5 text-aurea-copper" />
-            <span>Apertura: {fechaAperturaStr}</span>
+    <article className={cn(CLASE_TARJETA, 'overflow-hidden divide-y divide-cobre-200 text-sm')}>
+      {/* Encabezado fiscal */}
+      <header className="p-4 sm:p-6 bg-champan-100 text-center space-y-2">
+        <span className="inline-flex flex-wrap items-center justify-center gap-x-2 rounded-full bg-white px-3 py-1 text-xs font-semibold">
+          <Building2 className="w-3.5 h-3.5" aria-hidden="true" />
+          {reporte.local_nombre}
+          <span aria-hidden="true">·</span>
+          RUC {reporte.empresa_ruc}
+        </span>
+        <h2 className="font-serif font-bold text-xl sm:text-2xl">Reporte Z · cierre formal del turno #{numeroTurno}</h2>
+        <p className="text-sm text-aurea-navy/70 flex flex-wrap justify-center gap-x-4 gap-y-1">
+          <span>Apertura {fechaAperturaStr}</span>
+          <span>Cierre {fechaCierreStr}</span>
+          <span>Duración {reporte.duracion_turno}</span>
+          <span>
+            Cajero <b className="text-aurea-navy">{reporte.cajero_nombre}</b>
           </span>
-          <span className="flex items-center gap-1">
-            <Clock className="w-3.5 h-3.5 text-aurea-copper" />
-            <span>Cierre: {fechaCierreStr}</span>
-          </span>
-          <span>Duración: <strong>{reporte.duracion_turno}</strong></span>
-          <span>Cajero: <strong>{reporte.cajero_nombre}</strong></span>
-        </div>
-      </div>
+        </p>
+      </header>
 
       {/* Cierre de rescate: lo ejecutó la administración, no el cajero del turno */}
       {reporte.cierre_forzado && (
-        <div className="px-6 py-3 border-b border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-2.5 font-sans">
-          <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+        <div className="px-4 sm:px-6 py-3 bg-estado-alerta-50 text-estado-alerta-800 text-sm flex items-start gap-2.5">
+          <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
           <div>
-            <span className="font-bold block">
+            <p className="font-bold">
               Cierre forzado por administración{reporte.cerrado_por_nombre ? ` — ${reporte.cerrado_por_nombre}` : ''}
-            </span>
-            {reporte.justificacion_forzado && <span className="italic">&ldquo;{reporte.justificacion_forzado}&rdquo;</span>}
+            </p>
+            {reporte.justificacion_forzado && <p className="italic">&ldquo;{reporte.justificacion_forzado}&rdquo;</p>}
           </div>
         </div>
       )}
 
-      {/* Cuerpo del Reporte Z */}
-      <div className="p-6 space-y-6 text-xs divide-y divide-slate-100 dark:divide-slate-800">
-        {/* Bloque 1: Movimiento y Arqueo Físico de Efectivo en Gaveta */}
-        <div className="space-y-3">
-          <span className="text-[11px] font-bold uppercase text-slate-400 tracking-wider block">
-            1. MOVIMIENTO Y ARQUEO FÍSICO DE EFECTIVO EN GAVETA
-          </span>
+      {/* 1. Movimiento y arqueo de efectivo en gaveta */}
+      <Bloque titulo="1. Movimiento y arqueo de efectivo en gaveta">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <Dato rotulo="Fondo de apertura">{formatPEN(reporte.monto_apertura)}</Dato>
+          <Dato rotulo="Efectivo real contado">{formatPEN(reporte.efectivo_real_contado)}</Dato>
+          <Dato rotulo="Discrepancia" tono={isCuadrada ? 'ok' : 'error'}>
+            {isCuadrada
+              ? `${formatPEN(0)} · cuadrada`
+              : reporte.discrepancia < 0
+              ? `− ${formatPEN(Math.abs(reporte.discrepancia))} · faltante`
+              : `+ ${formatPEN(reporte.discrepancia)} · sobrante`}
+          </Dato>
+        </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 text-center">
-              <span className="text-[10px] text-slate-400 block uppercase">Fondo Apertura</span>
-              <span className="text-sm font-bold text-slate-800 dark:text-slate-200">
-                S/ {reporte.monto_apertura.toFixed(2)}
-              </span>
-            </div>
+        <p className="text-sm text-aurea-navy/70">
+          Fondo {formatPEN(reporte.monto_apertura)} + ventas en efectivo {formatPEN(reporte.total_ventas_efectivo)}
+          {(reporte.total_devoluciones_efectivo ?? 0) > 0 ? ` − devoluciones NC ${formatPEN(reporte.total_devoluciones_efectivo ?? 0)}` : ''}
+          {(reporte.total_gastos_caja_efectivo ?? 0) > 0 ? ` − gastos de caja ${formatPEN(reporte.total_gastos_caja_efectivo ?? 0)}` : ''}
+          {(reporte.total_compras_caja_efectivo ?? 0) > 0 ? ` − compras de insumos ${formatPEN(reporte.total_compras_caja_efectivo ?? 0)}` : ''} = {formatPEN(reporte.efectivo_esperado)} esperado en gaveta.
+        </p>
 
-            <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 text-center">
-              <span className="text-[10px] text-slate-400 block uppercase">Efectivo Real Contado</span>
-              <span className="text-sm font-bold text-slate-800 dark:text-slate-200">
-                S/ {reporte.efectivo_real_contado.toFixed(2)}
-              </span>
-            </div>
-
-            <div
-              className={`p-3 rounded-2xl border text-center ${
-                isCuadrada
-                  ? 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200'
-                  : 'bg-rose-50 dark:bg-rose-950/30 border-rose-300 dark:border-rose-800 text-rose-800 dark:text-rose-200'
-              }`}
-            >
-              <span className="text-[10px] uppercase block opacity-80">Discrepancia</span>
-              <span className="text-sm font-bold">
-                {isCuadrada
-                  ? 'S/ 0.00 (CUADRADA)'
-                  : reporte.discrepancia < 0
-                  ? `- S/ ${Math.abs(reporte.discrepancia).toFixed(2)} (FALTANTE)`
-                  : `+ S/ ${reporte.discrepancia.toFixed(2)} (SOBRANTE)`}
-              </span>
-            </div>
-          </div>
-
-          <p className="text-[11px] text-slate-500">
-            Fondo S/ {reporte.monto_apertura.toFixed(2)} + Ventas Efectivo S/ {reporte.total_ventas_efectivo.toFixed(2)}{(reporte.total_devoluciones_efectivo ?? 0) > 0 ? ` - Devoluciones NC S/ ${(reporte.total_devoluciones_efectivo ?? 0).toFixed(2)}` : ''}{(reporte.total_gastos_caja_efectivo ?? 0) > 0 ? ` - Gastos de caja S/ ${(reporte.total_gastos_caja_efectivo ?? 0).toFixed(2)}` : ''}{(reporte.total_compras_caja_efectivo ?? 0) > 0 ? ` - Compras de insumos S/ ${(reporte.total_compras_caja_efectivo ?? 0).toFixed(2)}` : ''} = S/{reporte.efectivo_esperado.toFixed(2)} esperado en gaveta.
+        {reporte.comentario_discrepancia && (
+          <p className="rounded-xl bg-estado-alerta-50 text-estado-alerta-800 p-3 text-sm">
+            <b>Justificación registrada:</b> <i>{reporte.comentario_discrepancia}</i>
           </p>
+        )}
+      </Bloque>
 
-          {reporte.comentario_discrepancia && (
-            <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs">
-              <span className="font-bold block">Justificación de Discrepancia Registrada:</span>
-              <span className="font-sans italic">{reporte.comentario_discrepancia}</span>
-            </div>
+      {/* 2. Total recaudado por medio de pago */}
+      <Bloque titulo="2. Total recaudado por medio de pago">
+        <div className={cn('grid gap-3', claseGrillaMedios)}>
+          <MedioDato
+            icono={Banknote}
+            color="text-estado-ok-700"
+            nombre="Efectivo gaveta"
+            monto={reporte.total_efectivo_neto ?? reporte.total_ventas_efectivo}
+          />
+          {mostrarTarjetas && (
+            <MedioDato icono={CreditCard} color="text-cobre-700" nombre="Tarjetas POS" monto={reporte.total_tarjetas_pos} />
+          )}
+          {mostrarBilleteras && (
+            <MedioDato
+              icono={Smartphone}
+              color="text-estado-info-700"
+              nombre="Yape / Plin"
+              monto={reporte.total_billeteras_digital}
+            />
+          )}
+          {mostrarOtros && (
+            <MedioDato icono={Receipt} color="text-estado-alerta-700" nombre="Otros medios" monto={reporte.otros_medios_total ?? 0.0} />
           )}
         </div>
 
-        {/* Bloque 2: Total Recaudado por Método de Pago */}
-        <div className="pt-5 space-y-3">
-          <span className="text-[11px] font-bold uppercase text-slate-400 tracking-wider block">
-            2. TOTAL RECAUDADO POR MÉTODO DE PAGO
-          </span>
-
-          <div className={`grid ${claseGrillaMedios} gap-2 text-center text-xs`}>
-            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800">
-              <span className="text-[10px] text-slate-400 block flex items-center justify-center gap-1">
-                <Coins className="w-3 h-3 text-aurea-copper" /> Efectivo Gaveta
-              </span>
-              <span className="font-bold text-slate-800 dark:text-slate-200">
-                S/ {(reporte.total_efectivo_neto ?? reporte.total_ventas_efectivo).toFixed(2)}
-              </span>
-            </div>
-
-            {mostrarTarjetas && (
-            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800">
-              <span className="text-[10px] text-slate-400 block flex items-center justify-center gap-1">
-                <CreditCard className="w-3 h-3 text-sky-500" /> Tarjetas POS
-              </span>
-              <span className="font-bold text-slate-800 dark:text-slate-200">
-                S/ {reporte.total_tarjetas_pos.toFixed(2)}
-              </span>
-            </div>
-
-            )}
-
-            {mostrarBilleteras && (
-            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800">
-              <span className="text-[10px] text-slate-400 block flex items-center justify-center gap-1">
-                <Smartphone className="w-3 h-3 text-purple-500" /> Billeteras Digital
-              </span>
-              <span className="font-bold text-slate-800 dark:text-slate-200">
-                S/ {reporte.total_billeteras_digital.toFixed(2)}
-              </span>
-            </div>
-
-            )}
-
-            {mostrarOtros && (
-            <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800">
-              <span className="text-[10px] text-slate-400 block flex items-center justify-center gap-1">
-                <Receipt className="w-3 h-3 text-amber-500" /> Otros Medios
-              </span>
-              <span className="font-bold text-slate-800 dark:text-slate-200">
-                S/ {(reporte.otros_medios_total ?? 0.0).toFixed(2)}
-              </span>
-            </div>
-            )}
-          </div>
-
-          <div className="p-3 rounded-2xl bg-slate-900 text-white flex items-center justify-between">
-            <span className="font-bold uppercase tracking-wider text-slate-300">
-              TOTAL FACTURADO NETO EN EL TURNO:
-            </span>
-            <span className="text-xl font-bold text-emerald-400">
-              S/ {reporte.total_neto_facturado.toFixed(2)}
-            </span>
-          </div>
+        <div className="rounded-xl bg-marino text-aurea-ivory p-4 flex flex-wrap items-center justify-between gap-2">
+          <span className="text-sm font-bold uppercase tracking-wide">Total facturado neto del turno</span>
+          <span className="font-serif font-bold text-3xl sm:text-4xl tabular-nums">{formatPEN(reporte.total_neto_facturado)}</span>
         </div>
+      </Bloque>
 
-        {/* Consumo vs recargos (solo en Z que lo guardaron y con recargos en el turno) */}
-        {(reporte.total_recargos ?? 0) > 0 && (
-          <div className="pt-5">
-            <ResumenRecargosTurno
-              totalNeto={reporte.total_neto_facturado}
-              recargoTarjetas={reporte.recargo_tarjetas ?? 0}
-              recargoBilleteras={reporte.recargo_billeteras ?? 0}
-              totalRecargos={reporte.total_recargos ?? 0}
-              ingresoConsumo={reporte.ingreso_consumo ?? reporte.total_neto_facturado}
-            />
-          </div>
-        )}
-
-        {/* Bloque 3: Resumen Tributario Oficial SUNAT Perú */}
-        <div className="pt-5 space-y-3">
-          <span className="text-[11px] font-bold uppercase text-slate-400 tracking-wider block">
-            3. RESUMEN TRIBUTARIO OFICIAL SUNAT PERÚ
-          </span>
-
-          <div className="grid grid-cols-3 gap-3 text-center">
-            <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800">
-              <span className="text-[10px] text-slate-400 block">Base Imponible Gravada</span>
-              <span className="font-bold text-slate-900 dark:text-white">
-                S/ {reporte.base_imponible_gravada.toFixed(2)}
-              </span>
-            </div>
-
-            <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800">
-              <span className="text-[10px] text-slate-400 block">IGV (18.00%)</span>
-              <span className="font-bold text-slate-900 dark:text-white">
-                S/ {reporte.igv_18.toFixed(2)}
-              </span>
-            </div>
-
-            <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800">
-              <span className="text-[10px] text-slate-400 block">Inafecto / Exonerado</span>
-              <span className="font-bold text-slate-900 dark:text-white">S/ 0.00</span>
-            </div>
-          </div>
+      {/* Consumo vs recargos (solo en Z que lo guardaron y con recargos en el turno) */}
+      {(reporte.total_recargos ?? 0) > 0 && (
+        <div className="p-4 sm:p-6">
+          <ResumenRecargosTurno
+            totalNeto={reporte.total_neto_facturado}
+            recargoTarjetas={reporte.recargo_tarjetas ?? 0}
+            recargoBilleteras={reporte.recargo_billeteras ?? 0}
+            totalRecargos={reporte.total_recargos ?? 0}
+            ingresoConsumo={reporte.ingreso_consumo ?? reporte.total_neto_facturado}
+          />
         </div>
+      )}
 
-        {/* Bloque 4: Auditoría de Documentos y Series Emitidas */}
-        <div className="pt-5 space-y-3">
-          <span className="text-[11px] font-bold uppercase text-slate-400 tracking-wider block">
-            4. AUDITORÍA DE DOCUMENTOS Y SERIES EMITIDAS
-          </span>
-
-          <div className="flex items-center gap-2 flex-wrap text-xs">
-            <span className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-bold">
-              {reporte.boletas_emitidas} Boletas B001
-            </span>
-            <span className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-bold">
-              {reporte.facturas_emitidas} Facturas F001
-            </span>
-            <span className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 font-bold">
-              {reporte.notas_venta_emitidas} Notas de Venta NV01
-            </span>
-            <span className="px-3 py-1 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-800 text-rose-700 dark:text-rose-300 font-bold">
-              {reporte.notas_credito_emitidas} Nota de Crédito BC01
-            </span>
-          </div>
+      {/* 3. Resumen tributario SUNAT */}
+      <Bloque titulo="3. Resumen tributario SUNAT">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <Dato rotulo="Base imponible gravada">{formatPEN(reporte.base_imponible_gravada)}</Dato>
+          <Dato rotulo="IGV 18%">{formatPEN(reporte.igv_18)}</Dato>
+          <Dato rotulo="Inafecto / exonerado">{formatPEN(0)}</Dato>
         </div>
+      </Bloque>
 
-        {/* Ventas por tipo de comprobante y descuentos (solo en Z que lo guardaron al cerrar) */}
-        {(reporte.ventas_por_tipo?.length ?? 0) > 0 && (
-          <div className="pt-5 space-y-3">
-            <span className="text-[11px] font-bold uppercase text-slate-400 tracking-wider block">
-              Ventas vigentes por tipo de comprobante
-            </span>
-            <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
-              <table className="w-full text-left text-[11px] font-mono">
-                <thead>
-                  <tr className="bg-slate-50 dark:bg-slate-900/60 text-slate-500 uppercase tracking-wide">
-                    <th className="px-3 py-2 font-bold">Tipo</th>
-                    <th className="px-3 py-2 text-center font-bold">Cantidad</th>
-                    <th className="px-3 py-2 text-right font-bold">Monto</th>
+      {/* 4. Documentos y series emitidas */}
+      <Bloque titulo="4. Documentos y series emitidas">
+        <div className="flex flex-wrap gap-2">
+          <Insignia>{reporte.boletas_emitidas} boletas B001</Insignia>
+          <Insignia>{reporte.facturas_emitidas} facturas F001</Insignia>
+          <Insignia>{reporte.notas_venta_emitidas} notas de venta NV01</Insignia>
+          <Insignia error>{reporte.notas_credito_emitidas} notas de crédito BC01</Insignia>
+        </div>
+      </Bloque>
+
+      {/* Ventas por tipo de comprobante y descuentos (solo en Z que lo guardaron al cerrar) */}
+      {(reporte.ventas_por_tipo?.length ?? 0) > 0 && (
+        <Bloque titulo="Ventas vigentes por tipo de comprobante">
+          <div className="overflow-x-auto rounded-xl border border-aurea-champagne">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="bg-champan-100 uppercase tracking-wide">
+                  <th scope="col" className="px-3 py-2 font-bold">Tipo</th>
+                  <th scope="col" className="px-3 py-2 text-center font-bold">Cantidad</th>
+                  <th scope="col" className="px-3 py-2 text-right font-bold">Monto</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-cobre-200">
+                {(reporte.ventas_por_tipo ?? []).map((t) => (
+                  <tr key={t.tipo}>
+                    <td className="px-3 py-2">
+                      {ETIQUETA_TIPO_COMPROBANTE[t.tipo]}
+                      {t.tipo === 'nota_venta' && (
+                        <span className="block text-aurea-navy/70">Documento interno, no es comprobante SUNAT</span>
+                      )}
+                    </td>
+                    <td className="px-3 py-2 text-center tabular-nums">{t.cantidad}</td>
+                    <td className="px-3 py-2 text-right font-bold tabular-nums">{formatPEN(t.monto)}</td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
-                  {(reporte.ventas_por_tipo ?? []).map((t) => (
-                    <tr key={t.tipo}>
-                      <td className="px-3 py-2 font-sans text-slate-700 dark:text-slate-300">
-                        {ETIQUETA_TIPO_COMPROBANTE[t.tipo]}
-                        {t.tipo === 'nota_venta' && (
-                          <span className="block text-[10px] text-slate-400">Documento interno, no es comprobante SUNAT</span>
-                        )}
-                      </td>
-                      <td className="px-3 py-2 text-center text-slate-600 dark:text-slate-400">{t.cantidad}</td>
-                      <td className="px-3 py-2 text-right font-bold text-slate-900 dark:text-white">S/ {t.monto.toFixed(2)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {(reporte.descuentos_turno?.total ?? 0) > 0 && (
-              <p className="text-xs text-slate-600 dark:text-slate-400">
-                Descuentos y promociones aplicados: <strong>S/ {(reporte.descuentos_turno?.total ?? 0).toFixed(2)}</strong>{' '}
-                en {reporte.descuentos_turno?.comprobantes} comprobante{reporte.descuentos_turno?.comprobantes === 1 ? '' : 's'}.
-              </p>
-            )}
+                ))}
+              </tbody>
+            </table>
           </div>
-        )}
-
-        {/* Detalle de notas de crédito (solo en Z que lo guardaron al cerrar) */}
-        {(reporte.notas_credito_detalle?.length ?? 0) > 0 && (
-          <div className="pt-5 space-y-3">
-            <span className="text-[11px] font-bold uppercase text-slate-400 tracking-wider block">
-              Detalle de notas de crédito del turno
-            </span>
-            <DetalleNotasCreditoTurno notas={reporte.notas_credito_detalle ?? []} />
-          </div>
-        )}
-
-        {/* Gastos y compras pagados con efectivo de la gaveta (solo en Z que los guardaron al cerrar) */}
-        {(reporte.gastos_caja_detalle?.length ?? 0) > 0 && (
-          <div className="pt-5 space-y-3">
-            <span className="text-[11px] font-bold uppercase text-slate-400 tracking-wider block">
-              Egresos pagados con efectivo de la gaveta
-            </span>
-            <DetalleEgresosCajaTurno egresos={reporte.gastos_caja_detalle ?? []} />
-          </div>
-        )}
-
-        {/* Bloque 5: Notas de Cierre y Traspaso */}
-        {reporte.notas_cierre && (
-          <div className="pt-5 space-y-1">
-            <span className="text-[11px] font-bold uppercase text-slate-400 tracking-wider block">
-              5. NOTAS DE CIERRE Y TRASPASO
-            </span>
-            <p className="text-xs text-slate-700 dark:text-slate-300 font-sans italic p-3 rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800">
-              &ldquo;{reporte.notas_cierre}&rdquo;
+          {(reporte.descuentos_turno?.total ?? 0) > 0 && (
+            <p className="text-sm text-aurea-navy/80">
+              Descuentos y promociones aplicados: <strong>{formatPEN(reporte.descuentos_turno?.total ?? 0)}</strong>{' '}
+              en {reporte.descuentos_turno?.comprobantes} comprobante{reporte.descuentos_turno?.comprobantes === 1 ? '' : 's'}.
             </p>
-          </div>
-        )}
-      </div>
+          )}
+        </Bloque>
+      )}
+
+      {/* Detalle de notas de crédito (solo en Z que lo guardaron al cerrar) */}
+      {(reporte.notas_credito_detalle?.length ?? 0) > 0 && (
+        <Bloque titulo="Detalle de notas de crédito del turno">
+          <DetalleNotasCreditoTurno notas={reporte.notas_credito_detalle ?? []} />
+        </Bloque>
+      )}
+
+      {/* Gastos y compras pagados con efectivo de la gaveta (solo en Z que los guardaron al cerrar) */}
+      {(reporte.gastos_caja_detalle?.length ?? 0) > 0 && (
+        <Bloque titulo="Egresos pagados con efectivo de la gaveta">
+          <DetalleEgresosCajaTurno egresos={reporte.gastos_caja_detalle ?? []} />
+        </Bloque>
+      )}
+
+      {/* 5. Notas de cierre y traspaso */}
+      {reporte.notas_cierre && (
+        <Bloque titulo="5. Notas de cierre y traspaso">
+          <p className="italic rounded-xl bg-aurea-ivory border border-aurea-champagne/70 p-3">
+            &ldquo;{reporte.notas_cierre}&rdquo;
+          </p>
+        </Bloque>
+      )}
 
       {pie}
-    </div>
+    </article>
   );
 };

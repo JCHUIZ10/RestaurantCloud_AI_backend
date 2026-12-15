@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { NotaCreditoTurnoDTO } from '@/types/caja';
+import { IconButton } from '@/components/ui';
+import { formatPEN } from '@/shared/utils';
 
 const ETIQUETA_MEDIO: Record<string, string> = {
   efectivo: 'Efectivo',
@@ -26,66 +29,66 @@ export const DetalleNotasCreditoTurno: React.FC<DetalleNotasCreditoTurnoProps> =
   const visibles = porPagina ? notas.slice((pagina - 1) * porPagina, pagina * porPagina) : notas;
 
   return (
-  <div className="space-y-2">
-  <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
-    <table className="w-full text-left text-[11px] font-mono">
-      <thead>
-        <tr className="bg-slate-50 dark:bg-slate-900/60 text-slate-500 uppercase tracking-wide">
-          <th className="px-3 py-2 font-bold">Nota de crédito</th>
-          <th className="px-3 py-2 font-bold">Anula a</th>
-          <th className="px-3 py-2 font-bold">Medio</th>
-          <th className="px-3 py-2 font-bold">Motivo</th>
-          <th className="px-3 py-2 text-right font-bold">Monto</th>
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
-        {visibles.map((nc) => (
-          <tr key={nc.documento}>
-            <td className="px-3 py-2 font-semibold text-slate-800 dark:text-slate-200">{nc.documento}</td>
-            <td className="px-3 py-2 text-slate-600 dark:text-slate-400">{nc.documento_modificado ?? '—'}</td>
-            <td className="px-3 py-2 text-slate-600 dark:text-slate-400">
-              {ETIQUETA_MEDIO[nc.medio_pago] ?? nc.medio_pago}
-              <span className="block text-[10px] text-slate-400">
-                {nc.afecta_gaveta ? 'Salió de la gaveta' : 'No afecta la gaveta'}
-              </span>
-            </td>
-            <td className="px-3 py-2 font-sans text-slate-600 dark:text-slate-400">
-              {nc.motivo_texto ?? nc.motivo_codigo_sunat ?? '—'}
-              {nc.sustento_motivo && (
-                <span className="block text-[10px] text-slate-400 italic line-clamp-2">{nc.sustento_motivo}</span>
-              )}
-            </td>
-            <td className="px-3 py-2 text-right font-bold text-rose-500">- S/ {nc.monto.toFixed(2)}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  </div>
-  {totalPaginas > 1 && (
-    <div className="flex items-center justify-between text-[11px] text-slate-500">
-      <span>
-        Página {pagina} de {totalPaginas} · {notas.length} notas
-      </span>
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setPaginaSolicitada(pagina - 1)}
-          disabled={pagina <= 1}
-          className="px-3 py-1 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none"
-        >
-          Anterior
-        </button>
-        <button
-          type="button"
-          onClick={() => setPaginaSolicitada(pagina + 1)}
-          disabled={pagina >= totalPaginas}
-          className="px-3 py-1 rounded-xl border border-slate-200 dark:border-slate-700 font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 disabled:pointer-events-none"
-        >
-          Siguiente
-        </button>
+    <div className="space-y-2">
+      <div className="overflow-x-auto rounded-xl border border-aurea-champagne">
+        <table className="w-full text-left text-xs">
+          <thead>
+            <tr className="bg-champan-100 uppercase tracking-wide">
+              <th scope="col" className="px-3 py-2 font-bold">Nota de crédito</th>
+              <th scope="col" className="px-3 py-2 font-bold">Anula a</th>
+              <th scope="col" className="px-3 py-2 font-bold">Medio</th>
+              <th scope="col" className="px-3 py-2 font-bold">Motivo</th>
+              <th scope="col" className="px-3 py-2 text-right font-bold">Monto</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-cobre-200">
+            {visibles.map((nc) => (
+              <tr key={nc.documento}>
+                <td className="px-3 py-2 font-semibold whitespace-nowrap">{nc.documento}</td>
+                <td className="px-3 py-2 text-aurea-navy/80 whitespace-nowrap">{nc.documento_modificado ?? '—'}</td>
+                <td className="px-3 py-2 text-aurea-navy/80">
+                  {ETIQUETA_MEDIO[nc.medio_pago] ?? nc.medio_pago}
+                  <span className="block text-aurea-navy/70">
+                    {nc.afecta_gaveta ? 'Salió de la gaveta' : 'No afecta la gaveta'}
+                  </span>
+                </td>
+                <td className="px-3 py-2 text-aurea-navy/80">
+                  {nc.motivo_texto ?? nc.motivo_codigo_sunat ?? '—'}
+                  {nc.sustento_motivo && (
+                    <span className="block text-aurea-navy/70 italic line-clamp-2">{nc.sustento_motivo}</span>
+                  )}
+                </td>
+                <td className="px-3 py-2 text-right font-bold tabular-nums text-estado-error-700 whitespace-nowrap">
+                  − {formatPEN(nc.monto)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
+      {totalPaginas > 1 && (
+        <div className="flex items-center justify-between gap-2 text-xs text-aurea-navy/70">
+          <span>
+            Página {pagina} de {totalPaginas} · {notas.length} notas
+          </span>
+          <div className="flex items-center gap-1">
+            <IconButton
+              etiqueta="Página anterior"
+              icono={ChevronLeft}
+              variant="outline"
+              onClick={() => setPaginaSolicitada(pagina - 1)}
+              disabled={pagina <= 1}
+            />
+            <IconButton
+              etiqueta="Página siguiente"
+              icono={ChevronRight}
+              variant="outline"
+              onClick={() => setPaginaSolicitada(pagina + 1)}
+              disabled={pagina >= totalPaginas}
+            />
+          </div>
+        </div>
+      )}
     </div>
-  )}
-  </div>
   );
 };

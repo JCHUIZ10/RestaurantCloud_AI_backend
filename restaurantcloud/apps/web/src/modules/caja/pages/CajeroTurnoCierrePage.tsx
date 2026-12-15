@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { RefreshCw, CheckCircle2, AlertCircle, Lock, ChevronRight, WifiOff, FileText } from 'lucide-react';
+import { ChevronRight, FileText, Lock } from 'lucide-react';
+import { Button, EstadoError, EstadoVacio, Skeleton, useToast } from '@/components/ui';
 import { ROUTES } from '@/router/routes.constants';
 import { BalancePreArqueoDTO, CerrarCajaRequest, ReporteZDTO } from '@/types/caja';
 import { cajaService } from '@/services/serviceAdapter';
@@ -8,6 +9,7 @@ import { BalancePreArqueoView } from '../components/cierre/BalancePreArqueoView'
 import { ModalArqueoConteo } from '../components/cierre/ModalArqueoConteo';
 import { ReporteZCerradoView } from '../components/cierre/ReporteZCerradoView';
 import { useCerrarSesion } from '@/shared/hooks/useCerrarSesion';
+import { CLASE_TARJETA } from '../components/cierre/estilosCierre';
 
 // Códigos del backend que indican que el estado de la caja cambió mientras el cajero trabajaba
 const ERR_CAJA_NO_ABIERTA = 'ERR_CAJA_NO_ABIERTA';
@@ -32,25 +34,12 @@ export const CajeroTurnoCierrePage: React.FC = () => {
   const [isModalArqueoOpen, setIsModalArqueoOpen] = useState<boolean>(false);
   const abriendoArqueoRef = useRef<boolean>(false);
 
-  // Toast de feedback
-  const [toast, setToast] = useState<{ tipo: 'success' | 'error' | 'info'; mensaje: string } | null>(null);
-  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const showToast = useCallback((tipo: 'success' | 'error' | 'info', mensaje: string) => {
-    // Un toast nuevo cancela el temporizador del anterior para que éste no lo borre antes de tiempo
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    setToast({ tipo, mensaje });
-    toastTimerRef.current = setTimeout(() => {
-      setToast(null);
-      toastTimerRef.current = null;
-    }, 4500);
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    };
-  }, []);
+  // Avisos globales: la página los pide con los tonos de siempre y se traducen a los del sistema de avisos
+  const { mostrar } = useToast();
+  const showToast = useCallback(
+    (tipo: 'success' | 'error' | 'info', mensaje: string) => mostrar(mensaje, tipo === 'success' ? 'ok' : tipo),
+    [mostrar]
+  );
 
   // Vuelve a consultar el balance y lo deja en el estado. Devuelve el balance vigente
   // o null si la consulta falló (el estado previo se conserva).
@@ -266,108 +255,79 @@ export const CajeroTurnoCierrePage: React.FC = () => {
     setModoReporte('cierre');
   };
 
-  // Toast Flotante: se dibuja en todas las vistas (carga, error, vacía y principal)
-  const toastEl = toast ? (
-    <div
-      className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-2xl shadow-xl border text-xs font-medium flex items-center gap-2.5 animate-in slide-in-from-top-3 max-w-md ${
-        toast.tipo === 'success'
-          ? 'bg-emerald-900/90 text-emerald-100 border-emerald-600'
-          : toast.tipo === 'error'
-          ? 'bg-rose-900/90 text-rose-100 border-rose-600'
-          : 'bg-slate-900/90 text-slate-100 border-slate-700'
-      }`}
-    >
-      {toast.tipo === 'success' ? (
-        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-      ) : (
-        <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
-      )}
-      <span>{toast.mensaje}</span>
-    </div>
-  ) : null;
+  // Todas las pantallas comparten el fondo marfil y el margen de las demás páginas de caja
+  const contenedor = 'relative -m-3 sm:-m-4 p-3 sm:p-4 pb-20 min-h-[calc(100%+1.5rem)] sm:min-h-[calc(100%+2rem)] bg-aurea-ivory text-aurea-navy';
 
   if (loading) {
     return (
-      <>
-        {toastEl}
-        <div className="min-h-[70vh] flex flex-col items-center justify-center p-6 text-slate-500">
-          <RefreshCw className="w-8 h-8 animate-spin text-aurea-copper mb-3" />
-          <p className="text-sm font-medium">Calculando balance consolidado del turno...</p>
+      <div className={contenedor} role="status" aria-label="Calculando el balance del turno">
+        <div className="space-y-4">
+          <Skeleton className="h-20" />
+          <div className="grid grid-cols-2 xl:grid-cols-[1.5fr_1fr_1.1fr_1fr] gap-3">
+            <Skeleton className="h-40 col-span-2 md:col-span-1" />
+            <Skeleton className="h-40 col-span-2 md:col-span-1" />
+            <Skeleton className="h-40" />
+            <Skeleton className="h-40" />
+          </div>
+          <Skeleton className="h-16" />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <Skeleton className="h-80" />
+            <Skeleton className="h-80" />
+          </div>
         </div>
-      </>
+      </div>
     );
   }
 
   // Fallo de comunicación: no se asume nada sobre el estado de la caja
   if (errorCarga && !reporteEmitido && !balance) {
     return (
-      <>
-        {toastEl}
-        <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center max-w-md mx-auto animate-in fade-in">
-          <div className="w-16 h-16 rounded-3xl bg-rose-50 dark:bg-rose-950/40 flex items-center justify-center mb-4 shadow-sm border border-rose-200 dark:border-rose-800">
-            <WifiOff className="w-8 h-8 text-rose-500" />
-          </div>
-          <h2 className="text-lg font-bold font-serif text-slate-900 dark:text-white">
-            No se pudo consultar el estado de la caja
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-5">{errorCarga}</p>
-          <button
-            type="button"
-            onClick={() => void cargarDatos()}
-            className="px-5 py-2.5 rounded-2xl bg-aurea-copper hover:bg-aurea-copper/90 active:scale-95 text-aurea-navy font-bold text-xs shadow-md transition-all flex items-center gap-2"
-          >
-            <RefreshCw className="w-4 h-4" />
-            <span>Reintentar</span>
-          </button>
+      <div className={contenedor}>
+        <div className={`${CLASE_TARJETA} max-w-xl mx-auto mt-6`}>
+          <EstadoError
+            titulo="No se pudo consultar el estado de la caja"
+            mensaje={errorCarga}
+            onReintentar={() => void cargarDatos()}
+          />
         </div>
-      </>
+      </div>
     );
   }
 
   // Si no hay reporte emitido ni balance de caja abierta (caja no aperturada)
   if (!reporteEmitido && !balance) {
     return (
-      <>
-        {toastEl}
-        <div className="min-h-[60vh] flex flex-col items-center justify-center p-6 text-center max-w-md mx-auto animate-in fade-in">
-          <div className="w-16 h-16 rounded-3xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 mb-4 shadow-sm border border-slate-200 dark:border-slate-700">
-            <Lock className="w-8 h-8 text-amber-500" />
-          </div>
-          <h2 className="text-lg font-bold font-serif text-slate-900 dark:text-white">
-            No hay un turno de caja abierto
-          </h2>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-5">
-            Para realizar arqueos y cierres de turno, primero debe realizar la apertura formal en el terminal POS.
-          </p>
-          <button
-            type="button"
-            onClick={() => navigate(ROUTES.CAJERO_POS)}
-            className="px-5 py-2.5 rounded-2xl bg-aurea-copper hover:bg-aurea-copper/90 active:scale-95 text-aurea-navy font-bold text-xs shadow-md transition-all flex items-center gap-2"
-          >
-            <span>Ir a Apertura en Monitor POS</span>
-            <ChevronRight className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => void consultarUltimoZ()}
-            disabled={cargandoUltimoZ}
-            className="mt-3 px-4 py-2 rounded-2xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
-          >
-            {cargandoUltimoZ ? (
-              <RefreshCw className="w-4 h-4 animate-spin" />
-            ) : (
-              <FileText className="w-4 h-4" />
-            )}
-            <span>{cargandoUltimoZ ? 'Consultando...' : 'Consultar último Reporte Z'}</span>
-          </button>
+      <div className={contenedor}>
+        <div className={`${CLASE_TARJETA} max-w-xl mx-auto mt-6`}>
+          <EstadoVacio
+            icono={Lock}
+            titulo="No hay un turno de caja abierto"
+            descripcion="Para hacer el arqueo y el cierre, primero abre el turno desde el monitor de caja."
+            accion={
+              <div className="flex flex-col sm:flex-row items-stretch gap-2">
+                <Button size="lg" onClick={() => navigate(ROUTES.CAJERO_POS)}>
+                  Ir al monitor de caja
+                  <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  onClick={() => void consultarUltimoZ()}
+                  loading={cargandoUltimoZ}
+                  leftIcon={!cargandoUltimoZ ? <FileText className="w-4 h-4" aria-hidden="true" /> : undefined}
+                >
+                  {cargandoUltimoZ ? 'Consultando…' : 'Consultar el último Reporte Z'}
+                </Button>
+              </div>
+            }
+          />
         </div>
-      </>
+      </div>
     );
   }
 
   return (
-    <div className="relative min-h-full pb-20">
-      {toastEl}
+    <div className={contenedor}>
 
       {/* VISTA 3: Si el turno ya fue cerrado formalmente, se renderiza el Reporte Z Oficial Digital */}
       {reporteEmitido ? (
