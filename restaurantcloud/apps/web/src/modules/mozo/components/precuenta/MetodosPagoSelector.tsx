@@ -17,6 +17,8 @@ interface MetodosPagoSelectorProps {
   motivoBloqueoComprobante?: string;
   /** En pantallas pequeñas el botón principal lo dibuja la página en una barra fija; aquí solo se oculta */
   accionEnBarraFija?: boolean;
+  /** El contenedor dibuja su propio botón principal */
+  sinAccion?: boolean;
 }
 
 const ICONOS: Partial<Record<CodigoMetodoPago, React.ElementType>> = {
@@ -41,6 +43,7 @@ export const MetodosPagoSelector: React.FC<MetodosPagoSelectorProps> = ({
   isComprobanteValido = true,
   motivoBloqueoComprobante,
   accionEnBarraFija = false,
+  sinAccion = false,
 }) => {
   const esCajero = actor === 'cajero';
   // Sin recargo no se muestra nada: un "0 %" solo genera dudas
@@ -124,6 +127,7 @@ export const MetodosPagoSelector: React.FC<MetodosPagoSelectorProps> = ({
           </div>
         )}
 
+        {!sinAccion && (
         <div className="pt-3 mt-1 border-t border-white/10 flex flex-col gap-2">
           <Button
             tema="oscuro"
@@ -161,6 +165,7 @@ export const MetodosPagoSelector: React.FC<MetodosPagoSelectorProps> = ({
                 : 'La mesa pasará a Cuenta pedida y Caja recibirá el aviso.'}
           </p>
         </div>
+        )}
       </div>
     </section>
   );

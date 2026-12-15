@@ -1,17 +1,21 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import {
-  X,
-  Loader2,
   AlertCircle,
-  CheckCircle2,
-  UtensilsCrossed,
-  Clock,
-  Users,
-  User,
   AlertTriangle,
-  Search,
+  ArrowLeft,
+  CheckCircle2,
+  Clock,
+  Receipt,
+  Send,
   Split,
+  Timer,
+  User,
+  Users,
+  UtensilsCrossed,
 } from 'lucide-react';
+import { Button, EstadoBadge, EstadoError, EstadoVacio, Modal, Skeleton } from '@/components/ui';
+import { cn } from '@/shared/utils';
+import { SelectorComprobante } from './SelectorComprobante';
 import { mozoService, cajaService } from '@/services/serviceAdapter';
 import { useAuthStore } from '@/stores/authStore';
 import type {
@@ -69,6 +73,9 @@ export const ModalPrecuentaCompleta: React.FC<ModalPrecuentaCompletaProps> = ({
   const [buscandoDoc, setBuscandoDoc] = useState<boolean>(false);
   const [docOrigen, setDocOrigen] = useState<'bd_local' | 'api_peru' | 'sunat' | 'reniec' | null>(null);
   const [errorDoc, setErrorDoc] = useState<string | null>(null);
+  const [nombreEnEdicion, setNombreEnEdicion] = useState<string | null>(null);
+  const [errorEnvio, setErrorEnvio] = useState<string | null>(null);
+  const [intento, setIntento] = useState(0);
   const [cuentaPedidaExitosa, setCuentaPedidaExitosa] = useState(
     mesaEstadoActual === 'cuenta_pedida'
   );
@@ -118,7 +125,7 @@ export const ModalPrecuentaCompleta: React.FC<ModalPrecuentaCompletaProps> = ({
     return () => {
       montado = false;
     };
-  }, [isOpen, mesaId, actorFinal]);
+  }, [isOpen, mesaId, actorFinal, intento]);
 
   // Recálculo determinista en vivo de impuestos, descuentos y métodos de pago de BD
   const calculos = useMemo(() => {
@@ -182,7 +189,7 @@ export const ModalPrecuentaCompleta: React.FC<ModalPrecuentaCompletaProps> = ({
         return { valido: false, motivo: 'Factura requiere ingresar un RUC de 11 dígitos válido.' };
       }
       if (!nombreCliente.trim()) {
-        return { valido: false, motivo: 'Haga clic en "Buscar" para reconocer la Razón Social de la empresa.' };
+        return { valido: false, motivo: 'Presiona «Buscar» para reconocer la razón social de la empresa.' };
       }
       return { valido: true, motivo: '' };
     }
@@ -202,14 +209,14 @@ export const ModalPrecuentaCompleta: React.FC<ModalPrecuentaCompletaProps> = ({
         return { valido: false, motivo: 'Boleta requiere DNI de 8 dígitos o marcar Consumidor Final.' };
       }
       if (!nombreCliente.trim()) {
-        return { valido: false, motivo: 'Haga clic en "Buscar" para reconocer el DNI del cliente en RENIEC/BD.' };
+        return { valido: false, motivo: 'Presiona «Buscar» para reconocer el DNI del cliente.' };
       }
       return { valido: true, motivo: '' };
     }
 
     if (tipoComprobante === 'nota_venta') {
       if (!nombreCliente.trim()) {
-        return { valido: false, motivo: 'Ingrese el nombre o referencia del comensal para la Nota de Venta.' };
+        return { valido: false, motivo: 'Ingresa el nombre o la referencia del cliente para la nota de venta.' };
       }
       return { valido: true, motivo: '' };
     }
@@ -279,6 +286,7 @@ export const ModalPrecuentaCompleta: React.FC<ModalPrecuentaCompletaProps> = ({
 
     setEnviandoNotificacion(true);
     setErrorPagoBilletera(null);
+    setErrorEnvio(null);
     try {
       const res = await mozoService.solicitarCuentaMesaConDetalle({
         mesa_id: mesaId,
@@ -300,10 +308,15 @@ export const ModalPrecuentaCompleta: React.FC<ModalPrecuentaCompletaProps> = ({
 
       if (esBilletera) {
         setErrorPagoBilletera(res.errores?.[0]?.mensaje || 'No se pudo registrar el pago con Yape/Plin.');
+      } else {
+        setErrorEnvio(res.errores?.[0]?.mensaje || 'Inténtalo de nuevo.');
       }
       return false;
     } catch (err) {
-      if (!esBilletera) throw err;
+      if (!esBilletera) {
+        setErrorEnvio(mensajeDeErrorApi(err, 'Revisa la conexión e inténtalo de nuevo.'));
+        return false;
+      }
       setErrorPagoBilletera(mensajeDeErrorApi(err, 'No se pudo registrar el pago con Yape/Plin.'));
       return false;
     } finally {
@@ -320,514 +333,328 @@ export const ModalPrecuentaCompleta: React.FC<ModalPrecuentaCompletaProps> = ({
 
   if (!isOpen) return null;
 
+  const listo = !cargando && !error && !!dataOriginal && !!calculos;
+  const esCajero = actorFinal === 'cajero';
+  const textoVolver = esCajero ? 'Volver a caja' : 'Volver al salón';
+  const hayMedios = !!calculos && calculos.opcionesPago.length > 0;
+  const accionBloqueada = cuentaPedidaExitosa || !validacionComprobante.valido || !hayMedios;
+  const minutos =
+    (dataOriginal as any)?.minutos_en_mesa ?? (dataOriginal as any)?.minutos_espera_cuenta;
+
+  const cerrarQR = () => {
+    setModalQRAbierto(false);
+    setErrorPagoBilletera(null);
+  };
+
+  // Escape, el fondo y la X cierran primero lo que esté encima: el QR o la edición del nombre
+  const handleCerrar = () => {
+    if (modalQRAbierto) cerrarQR();
+    else if (nombreEnEdicion !== null) setNombreEnEdicion(null);
+    else onClose();
+  };
+
+  const datos = listo && (
+    <span className="inline-flex items-center gap-3 rounded-full bg-tinta-950/50 px-3.5 py-1.5 text-sm text-tinta-100 whitespace-nowrap">
+      {dataOriginal.mozo_nombre && (
+        <span className="inline-flex items-center gap-1.5">
+          <User className="w-4 h-4 text-aurea-copper" aria-hidden="true" />
+          {dataOriginal.mozo_nombre}
+        </span>
+      )}
+      <span className="inline-flex items-center gap-1.5 tabular-nums">
+        <Users className="w-4 h-4 text-aurea-copper" aria-hidden="true" />
+        {dataOriginal.comensales} {dataOriginal.comensales === 1 ? 'persona' : 'personas'}
+      </span>
+      {minutos !== undefined && (
+        <span className="inline-flex items-center gap-1.5 tabular-nums">
+          <Timer className="w-4 h-4 text-aurea-copper" aria-hidden="true" />
+          {minutos} min
+        </span>
+      )}
+    </span>
+  );
+
+  const estadoCuenta = cuentaPedidaExitosa ? (
+    <EstadoBadge tema="oscuro" tono="alerta" icono={Clock}>Cuenta pedida</EstadoBadge>
+  ) : (
+    <EstadoBadge tema="oscuro" tono="info" icono={Receipt}>En revisión</EstadoBadge>
+  );
+
+  const botonNotificar = (className: string) => (
+    <Button
+      tema="oscuro"
+      size="lg"
+      loading={enviandoNotificacion}
+      disabled={accionBloqueada}
+      onClick={() => handleNotificarCaja()}
+      leftIcon={
+        enviandoNotificacion ? undefined : cuentaPedidaExitosa ? (
+          <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+        ) : (
+          <Send className="w-4 h-4" aria-hidden="true" />
+        )
+      }
+      className={cn(
+        className,
+        cuentaPedidaExitosa && 'bg-estado-ok-950/60 text-estado-ok-300 disabled:opacity-100',
+        !cuentaPedidaExitosa && accionBloqueada && 'bg-tinta-800 text-tinta-400'
+      )}
+    >
+      {enviandoNotificacion
+        ? esCajero
+          ? 'Generando cuenta…'
+          : 'Enviando a Caja…'
+        : cuentaPedidaExitosa
+          ? esCajero
+            ? 'Cuenta generada'
+            : 'Cuenta enviada a Caja'
+          : esCajero
+            ? 'Generar cuenta'
+            : 'Notificar a Caja'}
+    </Button>
+  );
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-sm animate-fadeIn">
-      <div className="bg-[#07172B] border border-[#D5A06F]/50 rounded-2xl max-w-5xl w-full max-h-[92vh] shadow-2xl overflow-hidden flex flex-col text-slate-100">
-        {/* 1. Header del Modal Completo */}
-        <div className="bg-[#0B2340] border-b border-[#D5A06F]/30 px-5 py-3.5 flex items-center justify-between shrink-0">
-          <div className="flex items-center space-x-3">
-            <div className="p-2 rounded-xl bg-[#D5A06F]/20 text-[#D5A06F] border border-[#D5A06F]/40">
-              <UtensilsCrossed className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#D5A06F]">
-                  {actorFinal === 'cajero'
-                    ? 'Control y Auditoría de Precuenta (Caja POS)'
-                    : 'Precuenta Digital Móvil (CU-MOZO-08)'}
-                </span>
-                {cuentaPedidaExitosa ? (
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1">
-                    <Clock className="w-2.5 h-2.5" />
-                    {actorFinal === 'cajero' ? 'Cuenta Generada en Mesa' : 'Cuenta Notificada a Caja'}
-                  </span>
-                ) : (
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30 flex items-center gap-1">
-                    <Clock className="w-2.5 h-2.5" />
-                    Revisión de Consumo
-                  </span>
-                )}
-              </div>
-              <h2 className="text-lg sm:text-xl font-serif font-bold text-[#FFF9F0] tracking-tight">
-                Mesa {dataOriginal?.mesa_numero || '04'} — Salón Principal
-              </h2>
-            </div>
+    <Modal
+      abierto={isOpen}
+      onCerrar={handleCerrar}
+      tema="oscuro"
+      tamano="2xl"
+      etiqueta={esCajero ? 'Precuenta · Caja' : 'Precuenta'}
+      titulo={
+        <span className="font-serif font-bold text-2xl leading-none">
+          {dataOriginal ? `Mesa ${dataOriginal.mesa_numero}` : 'Mesa'}
+        </span>
+      }
+      descripcion={listo ? <span className="flex flex-wrap items-center gap-2 pt-1 md:hidden">{datos}{estadoCuenta}</span> : undefined}
+      emblema={
+        <span className="w-11 h-11 shrink-0 rounded-xl bg-aurea-copper/20 text-aurea-copper grid place-items-center" aria-hidden="true">
+          <UtensilsCrossed className="w-5 h-5" />
+        </span>
+      }
+      accesorio={
+        listo && (
+          <div className="hidden md:flex items-center gap-2 self-center">
+            {datos}
+            {estadoCuenta}
           </div>
-
-          <div className="flex items-center space-x-3">
-            {dataOriginal && (
-              <div className="hidden sm:flex items-center space-x-2 text-xs text-slate-300">
-                <span className="flex items-center gap-1 px-2.5 py-1 rounded bg-white/5 border border-white/10">
-                  <User className="w-3.5 h-3.5 text-[#D5A06F]" />
-                  <span>{dataOriginal.mozo_nombre}</span>
-                </span>
-                <span className="flex items-center gap-1 px-2.5 py-1 rounded bg-white/5 border border-white/10">
-                  <Users className="w-3.5 h-3.5 text-[#D5A06F]" />
-                  <span>{dataOriginal.comensales} pax</span>
-                </span>
-                <span className="flex items-center gap-1 px-2.5 py-1 rounded bg-white/5 border border-white/10">
-                  <Clock className="w-3.5 h-3.5 text-[#D5A06F]" />
-                  <span>{(dataOriginal as any).minutos_en_mesa ?? (dataOriginal as any).minutos_espera_cuenta ?? 0} min</span>
-                </span>
-              </div>
-            )}
-
-            <button
-              onClick={onClose}
-              className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors border border-white/10"
-              aria-label="Cerrar modal"
-            >
-              <X className="w-5 h-5" />
-            </button>
+        )
+      }
+      clasePanel={cn(
+        'bg-tinta-950 border-aurea-copper/50 [&>header]:bg-aurea-navy [&>header]:border-aurea-copper/20 [&>header]:py-3',
+        listo && 'lg:h-[94dvh] lg:max-h-[94dvh]'
+      )}
+      claseCuerpo="p-0 sm:px-0 flex flex-col lg:overflow-hidden text-white"
+    >
+      {cargando ? (
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-4 p-4" aria-busy="true">
+          <div className="flex flex-col gap-3">
+            <Skeleton tema="oscuro" className="h-52" />
+            <Skeleton tema="oscuro" className="h-36" />
+            <Skeleton tema="oscuro" className="h-32" />
+          </div>
+          <div className="flex flex-col gap-3">
+            <Skeleton tema="oscuro" className="h-52" />
+            <Skeleton tema="oscuro" className="h-64" />
           </div>
         </div>
-
-        {/* 2. Banner de Estado y Aviso No Bloqueante de Cocina */}
-        {(dataOriginal?.cobro_final_bloqueado || dataOriginal?.tiene_cocina_pendiente) && (
-          <div className="bg-amber-500/15 border-b border-amber-500/30 px-5 py-2.5 text-amber-200 text-xs flex items-center justify-between shrink-0">
-            <div className="flex items-center space-x-2">
-              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
-              <span>
-                <strong>Cobro final bloqueado:</strong> {dataOriginal.alerta_cocina || "Hay platos sin servir."} Puede presentar la precuenta al cliente, pero caja no podrá cerrar la cuenta hasta que todo esté servido o anulado.
-              </span>
+      ) : !listo ? (
+        <EstadoError
+          tema="oscuro"
+          titulo="No se pudo cargar la precuenta"
+          mensaje={`${error || 'No se pudo obtener la precuenta.'} La mesa no se ha modificado.`}
+          onReintentar={() => setIntento((n) => n + 1)}
+        />
+      ) : (
+        <>
+          {(dataOriginal.cobro_final_bloqueado || dataOriginal.tiene_cocina_pendiente) && (
+            <div role="status" className="relative overflow-hidden shrink-0 mx-4 mt-3 rounded-xl border border-estado-alerta-800 bg-estado-alerta-950/50 p-2.5 pl-5 flex items-center gap-3 text-sm">
+              <span className="absolute inset-y-0 left-0 w-1 bg-estado-alerta-400" aria-hidden="true" />
+              <AlertTriangle className="w-5 h-5 shrink-0 text-estado-alerta-300" aria-hidden="true" />
+              <p className="text-tinta-100">
+                <strong className="text-estado-alerta-300">Cobro final bloqueado:</strong>{' '}
+                {dataOriginal.alerta_cocina || 'Hay platos sin servir.'} Puedes presentar la precuenta, pero Caja no
+                podrá cerrar el cobro hasta que se sirvan o anulen.
+              </p>
             </div>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-400/20 text-amber-300 border border-amber-400/30 shrink-0 hidden sm:inline-block">
-              Informativo
-            </span>
-          </div>
-        )}
+          )}
 
-        {/* Banner Superior Poka-Yoke de Monto Mínimo / Validación de Comprobante */}
-        {calculos && calculos.totalNeto < MONTO_MINIMO_COMPROBANTE && (
-          <div className="bg-amber-500/20 border-b border-amber-500/40 px-5 py-3 text-amber-200 text-xs sm:text-sm flex items-start sm:items-center justify-between gap-3 shrink-0 animate-fadeIn">
-            <div className="flex items-start sm:items-center space-x-2.5">
-              <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5 sm:mt-0" />
-              <div className="leading-relaxed">
-                <span className="font-bold text-amber-300">Validación de Emisión: </span>
-                <span className="text-amber-100">{validacionComprobante.motivo}</span>
-              </div>
+          {errorEnvio && (
+            <div role="alert" className="relative overflow-hidden shrink-0 mx-4 mt-3 rounded-xl border border-estado-error-800 bg-estado-error-950/50 p-2.5 pl-5 flex items-center gap-3 text-sm">
+              <span className="absolute inset-y-0 left-0 w-1 bg-estado-error-400" aria-hidden="true" />
+              <AlertCircle className="w-5 h-5 shrink-0 text-estado-error-300" aria-hidden="true" />
+              <p className="text-tinta-100">
+                <strong className="text-estado-error-300">
+                  {esCajero ? 'No se pudo generar la cuenta.' : 'No se pudo avisar a Caja.'}
+                </strong>{' '}
+                {errorEnvio}
+              </p>
             </div>
-            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-400/25 text-amber-300 border border-amber-400/40 shrink-0 uppercase tracking-wider">
-              Bloqueante
-            </span>
-          </div>
-        )}
+          )}
 
-        {/* 3. Contenido Principal Scrollable con Grid de 2 Columnas */}
-        <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-5">
-          {cargando ? (
-            <div className="py-20 flex flex-col items-center justify-center text-slate-300 space-y-3">
-              <Loader2 className="w-9 h-9 text-[#D5A06F] animate-spin" />
-              <p className="text-xs tracking-wide">Cargando desglose de comanda y cálculo SUNAT...</p>
+          {cuentaPedidaExitosa && (
+            <div role="status" className="relative overflow-hidden shrink-0 mx-4 mt-3 rounded-xl border border-estado-ok-800 bg-estado-ok-950/50 p-2.5 pl-5 flex flex-col sm:flex-row sm:items-center gap-3 text-sm">
+              <span className="absolute inset-y-0 left-0 w-1 bg-estado-ok-500" aria-hidden="true" />
+              <CheckCircle2 className="hidden sm:block w-5 h-5 shrink-0 text-estado-ok-300" aria-hidden="true" />
+              <p className="mr-auto text-tinta-100">
+                <strong className="text-estado-ok-300">
+                  {esCajero ? 'Cuenta generada.' : 'Precuenta enviada a Caja.'}
+                </strong>{' '}
+                La mesa {dataOriginal.mesa_numero} quedó en Cuenta pedida.
+              </p>
+              <Button tema="oscuro" leftIcon={<ArrowLeft className="w-4 h-4" aria-hidden="true" />} onClick={onClose} className="self-end sm:self-auto">
+                {textoVolver}
+              </Button>
             </div>
-          ) : error || !dataOriginal || !calculos ? (
-            <div className="py-16 text-center space-y-3">
-              <AlertCircle className="w-10 h-10 text-red-400 mx-auto" />
-              <p className="text-sm text-red-200">{error || 'No se pudo obtener la precuenta.'}</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-              {/* Columna Izquierda: Consumo en Mesa + Selector de Promociones (7 cols) */}
-              <div className="lg:col-span-7 space-y-4">
-                <PrecuentaConsolidadoCard items={dataOriginal.items} />
+          )}
 
-                {/* Visualización informativa de Subcuentas si la cuenta fue dividida */}
-                {dataOriginal.subcuentas && dataOriginal.subcuentas.length > 0 && (
-                  <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-3">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Split className="w-4 h-4 text-amber-400" />
-                        <span className="text-xs font-bold text-amber-300">
-                          Cuenta Dividida ({dataOriginal.subcuentas.length} Subcuentas)
-                        </span>
-                      </div>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                        {dataOriginal.subcuentas.every((s) => s.estado === 'cobrado') ? 'Todas Cobradas' : 'Desglose Activo'}
-                      </span>
-                    </div>
-
-                    <p className="text-[11px] text-slate-300 leading-relaxed">
-                      Esta mesa cuenta con comprobantes independientes configurados. Cada subcuenta se liquida con su comprobante fiscal correspondiente en Caja POS.
-                    </p>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      {dataOriginal.subcuentas.map((sub) => (
-                        <div
-                          key={sub.id}
-                          className="p-2.5 rounded-lg bg-black/40 border border-white/10 flex items-center justify-between text-xs"
-                        >
-                          <div>
-                            <div className="flex items-center gap-1.5 font-bold text-white">
-                              <span className="px-1.5 py-0.5 rounded text-[9px] uppercase font-mono bg-white/10 text-[#D5A06F]">
-                                {sub.tipo_comprobante}
-                              </span>
-                              <span className="truncate max-w-[140px]">{sub.nombre_titular || sub.nombre_referencia}</span>
-                            </div>
-                            <div className="text-[10px] text-slate-400 mt-0.5">
-                              {sub.medio_pago_tentativo?.toUpperCase() || 'PAGO PENDIENTE'}
-                            </div>
-                          </div>
-
-                          <div className="text-right shrink-0">
-                            <span className="font-mono font-bold text-amber-300">
-                              S/ {Number(sub.total_neto).toFixed(2)}
-                            </span>
-                            <span className={`block text-[9px] font-bold ${
-                              sub.estado === 'cobrado' ? 'text-emerald-400' : 'text-amber-400'
-                            }`}>
-                              {sub.estado === 'cobrado' ? '✓ Cobrado' : '⏳ Pendiente'}
-                            </span>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+          <div className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden flex flex-col gap-3 p-4 [&>*]:shrink-0 lg:grid lg:grid-cols-[1fr_360px] lg:grid-rows-[minmax(0,1fr)] lg:gap-4">
+            {/* Lo que se revisa: consumo, comprobante y promociones */}
+            <div className="min-w-0 flex flex-col gap-3 [&>*]:shrink-0 lg:min-h-0 lg:overflow-y-auto scroll-fino">
+              {dataOriginal.subcuentas && dataOriginal.subcuentas.length > 0 && (
+                <section className="rounded-xl border border-aurea-copper/25 bg-aurea-navy">
+                  <div className="flex flex-wrap items-center gap-2 px-4 pt-4 pb-3">
+                    <Split className="w-4 h-4 text-aurea-copper" aria-hidden="true" />
+                    <h2 className="text-sm font-semibold text-white">Cuenta dividida en {dataOriginal.subcuentas.length}</h2>
+                    <span className="ml-auto text-xs text-tinta-300">Se cobra por separado en Caja</span>
                   </div>
-                )}
+                  <ul className="px-4 pb-4 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {dataOriginal.subcuentas.map((sub) => (
+                      <li key={sub.id} className="rounded-xl border border-white/15 bg-white/5 p-2.5 flex flex-col gap-1.5">
+                        <div className="flex justify-between gap-2 text-sm font-semibold text-white">
+                          <span className="truncate">{sub.nombre_titular || sub.nombre_referencia}</span>
+                          <span className="tabular-nums whitespace-nowrap">S/ {Number(sub.total_neto).toFixed(2)}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs text-tinta-300 first-letter:uppercase">
+                            {[sub.tipo_comprobante?.replace('_', ' de '), sub.medio_pago_tentativo?.replace('_', ' ')]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </span>
+                          {sub.estado === 'cobrado' ? (
+                            <EstadoBadge tema="oscuro" tono="ok" icono={CheckCircle2}>Cobrado</EstadoBadge>
+                          ) : (
+                            <EstadoBadge tema="oscuro" tono="alerta" icono={Clock}>Pendiente</EstadoBadge>
+                          )}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
 
-                <PromocionComercialSelector
-                  promocionesDisponibles={dataOriginal.promociones_disponibles}
-                  promocionSeleccionada={promocionSeleccionada}
-                  onSeleccionarPromocion={setPromocionSeleccionada}
-                  consumoBruto={calculos.consumoBruto}
+              {dataOriginal.items.length === 0 ? (
+                <section className="rounded-xl border border-aurea-copper/25 bg-aurea-navy">
+                  <EstadoVacio tema="oscuro" icono={UtensilsCrossed} titulo="Sin consumos" descripcion="Esta mesa todavía no tiene platos registrados." />
+                </section>
+              ) : (
+                <PrecuentaConsolidadoCard
+                  items={dataOriginal.items}
+                  className="lg:!shrink lg:grow lg:basis-0 lg:min-h-[230px] lg:flex lg:flex-col"
+                  claseLista="lg:max-h-none lg:flex-1 lg:min-h-0"
                 />
-              </div>
+              )}
 
-              {/* Columna Derecha: Desglose SUNAT + Métodos de Pago y QR (5 cols) */}
-              <div className="lg:col-span-5 space-y-4">
+              <SelectorComprobante
+                tipo={tipoComprobante}
+                onTipo={(tipo) => {
+                  setTipoComprobante(tipo);
+                  setErrorDoc(null);
+                  setNombreEnEdicion(null);
+                  if (tipo !== 'boleta') setConsumidorFinal(false);
+                }}
+                documento={documentoCliente}
+                onDocumento={(valor) => {
+                  setDocumentoCliente(valor);
+                  setErrorDoc(null);
+                }}
+                onBuscar={handleBuscarDocumento}
+                buscando={buscandoDoc}
+                error={errorDoc}
+                nombre={nombreCliente}
+                onNombre={setNombreCliente}
+                direccion={direccionCliente}
+                origen={docOrigen}
+                nombreEnEdicion={nombreEnEdicion}
+                onNombreEnEdicion={setNombreEnEdicion}
+                consumidorFinal={consumidorFinal}
+                onConsumidorFinal={setConsumidorFinal}
+                exigeDni={calculos.totalNeto >= 700}
+              />
+
+              <PromocionComercialSelector
+                promocionesDisponibles={dataOriginal.promociones_disponibles}
+                promocionSeleccionada={promocionSeleccionada}
+                onSeleccionarPromocion={setPromocionSeleccionada}
+                consumoBruto={calculos.consumoBruto}
+              />
+            </div>
+
+            {/* Lo que se cobra: resumen, método de pago y el botón siempre a la vista */}
+            <div className="flex flex-col gap-3 lg:min-h-0">
+              <div className="flex flex-col gap-3 [&>*]:shrink-0 lg:flex-1 lg:min-h-0 lg:overflow-y-auto scroll-fino">
                 <DesgloseSUNATCard desglose={calculos.desgloseSUNAT} />
 
-                {/* Selector de Comprobante Deseado (Boleta / Factura / Nota Venta) */}
-                <div className="p-3.5 rounded-xl bg-black/25 border border-white/10 space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-200">Tipo de Comprobante Deseado</span>
-                    <span className="text-[10px] text-[#D5A06F] font-mono">Para emisión en Caja</span>
+                {!hayMedios ? (
+                  <div role="status" className="rounded-xl border border-estado-alerta-800 bg-estado-alerta-950/50 p-3 text-sm text-tinta-100 flex items-start gap-2">
+                    <AlertTriangle className="w-4 h-4 text-estado-alerta-300 mt-0.5 shrink-0" aria-hidden="true" />
+                    La sede no tiene medios de pago habilitados. Pide a un administrador que los configure en Formas de pago.
                   </div>
-
-                  <div className="grid grid-cols-3 gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setTipoComprobante('boleta');
-                        setErrorDoc(null);
-                      }}
-                      className={`py-1.5 px-2 rounded-lg text-xs font-bold transition-all ${
-                        tipoComprobante === 'boleta'
-                          ? 'bg-[#D5A06F] text-[#0B2340] shadow-sm'
-                          : 'bg-white/5 hover:bg-white/10 text-slate-300'
-                      }`}
-                    >
-                      Boleta
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setTipoComprobante('factura');
-                        setErrorDoc(null);
-                        setConsumidorFinal(false);
-                      }}
-                      className={`py-1.5 px-2 rounded-lg text-xs font-bold transition-all ${
-                        tipoComprobante === 'factura'
-                          ? 'bg-[#D5A06F] text-[#0B2340] shadow-sm'
-                          : 'bg-white/5 hover:bg-white/10 text-slate-300'
-                      }`}
-                    >
-                      Factura
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setTipoComprobante('nota_venta');
-                        setErrorDoc(null);
-                        setConsumidorFinal(false);
-                      }}
-                      className={`py-1.5 px-2 rounded-lg text-xs font-bold transition-all ${
-                        tipoComprobante === 'nota_venta'
-                          ? 'bg-[#D5A06F] text-[#0B2340] shadow-sm'
-                          : 'bg-white/5 hover:bg-white/10 text-slate-300'
-                      }`}
-                    >
-                      Nota Venta
-                    </button>
-                  </div>
-
-                  {/* Configuración Comprobante: BOLETA (Diseño en 2 niveles idéntico a Factura) */}
-                  {tipoComprobante === 'boleta' && (
-                    <div className="space-y-2 text-xs">
-                      {!consumidorFinal ? (
-                        <>
-                          {/* Fila 1: Input DNI 8 dígitos + Botón Buscar */}
-                          <div className="flex gap-1.5">
-                            <input
-                              type="text"
-                              value={documentoCliente}
-                              maxLength={8}
-                              onChange={(e) => {
-                                setDocumentoCliente(e.target.value.replace(/\D/g, ''));
-                                setErrorDoc(null);
-                              }}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
-                                  e.preventDefault();
-                                  handleBuscarDocumento();
-                                }
-                              }}
-                              placeholder="DNI 8 dígitos"
-                              className="flex-1 py-1.5 px-2.5 rounded-lg border border-white/15 bg-black/40 font-mono text-xs text-white focus:outline-none focus:ring-1 focus:ring-[#D5A06F]"
-                            />
-                            <button
-                              type="button"
-                              onClick={handleBuscarDocumento}
-                              disabled={buscandoDoc || documentoCliente.trim().length !== 8}
-                              className="px-3 py-1.5 rounded-lg bg-[#D5A06F] hover:bg-[#e0aa78] text-[#0B2340] font-bold text-xs flex items-center gap-1 transition-all disabled:opacity-50 shrink-0"
-                              title="Buscar DNI en BD local y RENIEC"
-                            >
-                              {buscandoDoc ? (
-                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                              ) : (
-                                <Search className="w-3.5 h-3.5" />
-                              )}
-                              <span>Buscar</span>
-                            </button>
-                          </div>
-
-                          {errorDoc && (
-                            <p className="text-[11px] text-red-300 bg-red-950/30 p-1.5 rounded border border-red-800/40">
-                              {errorDoc}
-                            </p>
-                          )}
-
-                          {/* Fila 2: Tarjeta destacada inferior con Nombre Reconocido y Badge */}
-                          {nombreCliente ? (
-                            <div className="p-2.5 rounded-lg bg-emerald-950/40 border border-emerald-800/60 text-xs space-y-1 animate-fadeIn">
-                              <div className="flex items-center justify-between gap-1.5">
-                                <span className="font-bold text-emerald-300 truncate">{nombreCliente}</span>
-                                {docOrigen && (
-                                  <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase shrink-0 ${
-                                    docOrigen === 'bd_local'
-                                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                                      : 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
-                                  }`}>
-                                    {docOrigen === 'bd_local' ? 'BD Local' : 'RENIEC'}
-                                  </span>
-                                )}
-                              </div>
-                              <div className="flex items-center justify-between text-[10px] text-slate-300">
-                                <span>DNI Identificado: {documentoCliente}</span>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    const nuevo = prompt('Editar nombre del cliente:', nombreCliente);
-                                    if (nuevo && nuevo.trim()) setNombreCliente(nuevo.trim().toUpperCase());
-                                  }}
-                                  className="text-[#D5A06F] hover:underline"
-                                >
-                                  Editar
-                                </button>
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="p-2 rounded-lg bg-white/5 border border-dashed border-white/10 text-[11px] text-slate-400">
-                              Ingrese el DNI y presione <strong>Buscar</strong> para consultar en RENIEC o BD local.
-                            </div>
-                          )}
-
-                          {/* Fila 3: Consumidor Final o Regla SUNAT >= 700 */}
-                          {calculos.totalNeto >= 700 ? (
-                            <div className="p-2 rounded-lg bg-amber-500/15 border border-amber-500/30 text-[11px] text-amber-200 flex items-center gap-1.5">
-                              <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                              <span>SUNAT exige DNI obligatorio para consumos $\ge$ S/ 700.00.</span>
-                            </div>
-                          ) : (
-                            <label className="flex items-center gap-2 cursor-pointer text-[11px] text-slate-400 select-none">
-                              <input
-                                type="checkbox"
-                                checked={consumidorFinal}
-                                onChange={(e) => setConsumidorFinal(e.target.checked)}
-                                className="rounded border-white/20 text-[#D5A06F] focus:ring-[#D5A06F] bg-black/40"
-                              />
-                              <span>Consumidor Final (&lt; S/ 700.00 sin DNI)</span>
-                            </label>
-                          )}
-                        </>
-                      ) : (
-                        <div className="p-2.5 rounded-lg bg-white/5 border border-white/10 text-xs text-slate-300 flex items-center justify-between">
-                          <div className="flex items-center space-x-1.5">
-                            <span className="font-bold text-white">CONSUMIDOR FINAL</span>
-                            <span className="text-[10px] text-slate-400">(&lt; S/ 700.00)</span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => setConsumidorFinal(false)}
-                            className="text-[#D5A06F] text-xs font-semibold hover:underline"
-                          >
-                            Identificar DNI
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Configuración Comprobante: FACTURA */}
-                  {tipoComprobante === 'factura' && (
-                    <div className="space-y-2 text-xs">
-                      <div className="flex gap-1.5">
-                        <input
-                          type="text"
-                          value={documentoCliente}
-                          maxLength={11}
-                          onChange={(e) => {
-                            setDocumentoCliente(e.target.value.replace(/\D/g, ''));
-                            setErrorDoc(null);
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault();
-                              handleBuscarDocumento();
-                            }
-                          }}
-                          placeholder="RUC 11 dígitos"
-                          className="flex-1 py-1.5 px-2.5 rounded-lg border border-white/15 bg-black/40 font-mono text-xs text-white focus:outline-none focus:ring-1 focus:ring-[#D5A06F]"
-                        />
-                        <button
-                          type="button"
-                          onClick={handleBuscarDocumento}
-                          disabled={buscandoDoc || documentoCliente.trim().length !== 11}
-                          className="px-3 py-1.5 rounded-lg bg-[#D5A06F] hover:bg-[#e0aa78] text-[#0B2340] font-bold text-xs flex items-center gap-1 transition-all disabled:opacity-50 shrink-0"
-                          title="Buscar RUC en BD local y SUNAT"
-                        >
-                          {buscandoDoc ? (
-                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                          ) : (
-                            <Search className="w-3.5 h-3.5" />
-                          )}
-                          <span>Buscar</span>
-                        </button>
-                      </div>
-
-                      {errorDoc && (
-                        <p className="text-[11px] text-red-300 bg-red-950/30 p-1.5 rounded border border-red-800/40">
-                          {errorDoc}
-                        </p>
-                      )}
-
-                      {nombreCliente ? (
-                        <div className="p-2.5 rounded-lg bg-emerald-950/40 border border-emerald-800/60 text-xs space-y-1 animate-fadeIn">
-                          <div className="flex items-center justify-between gap-1.5">
-                            <span className="font-bold text-emerald-300 truncate">{nombreCliente}</span>
-                            {docOrigen && (
-                              <span className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase shrink-0 ${
-                                docOrigen === 'bd_local'
-                                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                                  : 'bg-sky-500/20 text-sky-300 border border-sky-500/40'
-                              }`}>
-                                {docOrigen === 'bd_local' ? 'BD Local' : 'SUNAT'}
-                              </span>
-                            )}
-                          </div>
-                          {direccionCliente && (
-                            <p className="text-[10px] text-slate-300 truncate">{direccionCliente}</p>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="p-2 rounded-lg bg-white/5 border border-dashed border-white/10 text-[11px] text-slate-400">
-                          Ingrese el RUC de 11 dígitos y presione <strong>Buscar</strong> para consultar la Razón Social.
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Configuración Comprobante: NOTA DE VENTA */}
-                  {tipoComprobante === 'nota_venta' && (
-                    <div className="space-y-2 text-xs">
-                      <div>
-                        <label className="block text-[11px] font-semibold text-slate-300 mb-1">
-                          Nombre o Referencia del Comensal:
-                        </label>
-                        <input
-                          type="text"
-                          value={nombreCliente}
-                          onChange={(e) => setNombreCliente(e.target.value)}
-                          placeholder="Ej. Juan Pérez / Comensal Mesa"
-                          className="w-full py-1.5 px-2.5 rounded-lg border border-white/15 bg-black/40 text-xs text-white placeholder-slate-500 focus:outline-none focus:ring-1 focus:ring-[#D5A06F]"
-                        />
-                      </div>
-                      <p className="text-[11px] text-slate-400 italic">
-                        Control interno simplificado para la comanda y caja.
-                      </p>
-                    </div>
-                  )}
-                </div>
-
-                {calculos.opcionesPago.length === 0 ? (
-                  <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium">
-                  La sede no tiene medios de pago habilitados. Configúralos en Formas de pago para poder emitir la cuenta.
-                </div>
                 ) : (
                   <MetodosPagoSelector
-                  opcionesPago={calculos.opcionesPago}
-                  metodoSeleccionado={metodoSeleccionado}
-                  onSeleccionarMetodo={setMetodoSeleccionado}
-                  onAbrirModalQR={() => setModalQRAbierto(true)}
-                  onNotificarCaja={() => handleNotificarCaja()}
-                  enviandoNotificacion={enviandoNotificacion}
-                  cuentaPedidaExitosa={cuentaPedidaExitosa}
-                  actor={actorFinal}
-                  isComprobanteValido={validacionComprobante.valido}
-                />
+                    opcionesPago={calculos.opcionesPago}
+                    metodoSeleccionado={metodoSeleccionado}
+                    onSeleccionarMetodo={setMetodoSeleccionado}
+                    onAbrirModalQR={() => setModalQRAbierto(true)}
+                    onNotificarCaja={() => handleNotificarCaja()}
+                    enviandoNotificacion={enviandoNotificacion}
+                    cuentaPedidaExitosa={cuentaPedidaExitosa}
+                    actor={actorFinal}
+                    isComprobanteValido={validacionComprobante.valido}
+                    motivoBloqueoComprobante={validacionComprobante.motivo}
+                    sinAccion
+                  />
                 )}
               </div>
-            </div>
-          )}
-        </div>
 
-        {/* 4. Footer del Modal */}
-        <div className="p-4 border-t border-[#D5A06F]/20 bg-[#0B2340] flex items-center justify-between shrink-0">
-          {cuentaPedidaExitosa ? (
-            <div className="flex items-center space-x-2 text-xs text-slate-400">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              <span>
-                {actorFinal === 'cajero'
-                  ? <>Mesa con <strong>[CUENTA GENERADA]</strong> (color ámbar).</>
-                  : <>Mesa en estado <strong>[CUENTA PEDIDA]</strong> (color ámbar en el salón).</>}
-              </span>
+              <div className="hidden lg:flex shrink-0 flex-col gap-2 pt-3 border-t border-white/10">
+                {botonNotificar('w-full')}
+                <p className="text-xs text-tinta-300 text-center">
+                  {cuentaPedidaExitosa
+                    ? 'La mesa ya está en Cuenta pedida.'
+                    : esCajero
+                      ? 'La mesa quedará en Cuenta pedida hasta que se cobre.'
+                      : 'La mesa pasará a Cuenta pedida y Caja recibirá el aviso.'}
+                </p>
+              </div>
             </div>
-          ) : (
-            <div className="flex items-center space-x-2 text-xs text-slate-400">
-              <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
-              <span>
-                Pendiente de presionar <strong>{actorFinal === 'cajero' ? 'Generar cuenta' : 'Notificar a Caja'}</strong>.
-              </span>
+          </div>
+
+          <div className="lg:hidden shrink-0 bg-aurea-navy border-t border-aurea-copper/30 p-3 flex items-center gap-3">
+            <div className="mr-auto">
+              <p className="text-xs text-tinta-300">Total a pagar</p>
+              <p className="font-serif font-bold text-2xl text-aurea-copper tabular-nums leading-none">
+                S/ {calculos.totalNeto.toFixed(2)}
+              </p>
             </div>
-          )}
+            {botonNotificar('')}
+          </div>
+        </>
+      )}
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#D5A06F] to-[#b88655] hover:from-[#e0aa78] hover:to-[#c4905e] text-[#0B2340] font-bold text-xs tracking-wide shadow-md transition-all active:scale-98"
-          >
-            Listo / Volver al Salón
-          </button>
-        </div>
-
-        {/* Sub-modal de Código QR para Billetera Digital (Yape / Plin) */}
-        {calculos && (
-          <ModalQRBilletera
-            isOpen={modalQRAbierto}
-            onClose={() => {
-              setModalQRAbierto(false);
-              setErrorPagoBilletera(null);
-            }}
-            detalle={calculos.opcionesPago.find((o) => ['yape', 'plin', 'billetera_digital'].includes(o.codigo))?.detalle_billetera}
-            monto={calculos.totalNeto}
-            onConfirmarPago={handleConfirmarQRPago}
-            actor={actorFinal}
-            errorExterno={errorPagoBilletera}
-            enviando={enviandoNotificacion}
-          />
-        )}
-      </div>
-    </div>
+      {/* Sub-modal del QR de Yape o Plin; va dentro del panel para que el foco quede atrapado con él */}
+      {calculos && (
+        <ModalQRBilletera
+          isOpen={modalQRAbierto}
+          onClose={cerrarQR}
+          detalle={calculos.opcionesPago.find((o) => ['yape', 'plin', 'billetera_digital'].includes(o.codigo))?.detalle_billetera}
+          monto={calculos.totalNeto}
+          onConfirmarPago={handleConfirmarQRPago}
+          actor={actorFinal}
+          errorExterno={errorPagoBilletera}
+          enviando={enviandoNotificacion}
+        />
+      )}
+    </Modal>
   );
 };

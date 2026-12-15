@@ -33,6 +33,11 @@ export interface ModalProps {
   /** false mientras una operación está en curso: desactiva Escape, fondo y botón de cierre */
   cerrable?: boolean;
   tema?: TemaUI;
+  /** Contenido de la cabecera a la izquierda del botón de cierre (datos y estado) */
+  accesorio?: React.ReactNode;
+  /** Ajustes puntuales del panel y del cuerpo (ej. cuerpo a dos columnas con scroll propio) */
+  clasePanel?: string;
+  claseCuerpo?: string;
   children: React.ReactNode;
 }
 
@@ -86,6 +91,9 @@ export const Modal: React.FC<ModalProps> = ({
   cerrable = true,
   contraste = false,
   tema = 'claro',
+  accesorio,
+  clasePanel,
+  claseCuerpo,
   children,
 }) => {
   const idTitulo = useId();
@@ -116,7 +124,8 @@ export const Modal: React.FC<ModalProps> = ({
             ? 'bg-tinta-900 border-tinta-700 text-tinta-100'
             : reforzado
               ? 'bg-white border-cobre-300 text-aurea-navy'
-              : 'bg-white border-aurea-champagne/70 text-aurea-navy'
+              : 'bg-white border-aurea-champagne/70 text-aurea-navy',
+          clasePanel
         )}
       >
         <header
@@ -163,6 +172,7 @@ export const Modal: React.FC<ModalProps> = ({
               <p className={cn('mt-0.5 text-sm', oscuro ? 'text-tinta-300' : cabeceraMarina ? 'text-aurea-ivory/75' : reforzado ? 'text-aurea-navy/80' : 'text-aurea-navy/70')}>{descripcion}</p>
             )}
           </div>
+          {accesorio}
           <IconButton etiqueta="Cerrar" icono={X} tema={cabeceraOscura ? 'oscuro' : 'claro'} onClick={onCerrar} disabled={!cerrable} className="-mr-2 -mt-1" />
         </header>
 
@@ -170,7 +180,7 @@ export const Modal: React.FC<ModalProps> = ({
           <div className={cn('shrink-0 border-b', oscuro ? 'border-tinta-800' : 'border-aurea-champagne/40')}>{barra}</div>
         )}
 
-        <div className={cn('flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-5', reforzado && 'bg-aurea-ivory')}>{children}</div>
+        <div className={cn('flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-5', reforzado && 'bg-aurea-ivory', claseCuerpo)}>{children}</div>
 
         {pie && (
           <footer

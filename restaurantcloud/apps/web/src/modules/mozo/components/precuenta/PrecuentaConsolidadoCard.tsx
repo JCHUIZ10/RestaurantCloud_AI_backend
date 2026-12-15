@@ -2,16 +2,20 @@ import React from 'react';
 import { Receipt } from 'lucide-react';
 import type { PrecuentaItemDTO } from '../../../../types/mozo';
 import { EstadoCocinaBadge } from './EstadoCocinaBadge';
+import { cn } from '@/shared/utils';
 
 interface PrecuentaConsolidadoCardProps {
   items: PrecuentaItemDTO[];
+  className?: string;
+  /** Sustituye el alto máximo de la lista cuando el contenedor la estira */
+  claseLista?: string;
 }
 
-export const PrecuentaConsolidadoCard: React.FC<PrecuentaConsolidadoCardProps> = ({ items }) => {
+export const PrecuentaConsolidadoCard: React.FC<PrecuentaConsolidadoCardProps> = ({ items, className, claseLista }) => {
   const consumoAcumulado = items.reduce((acc, i) => acc + i.subtotal, 0);
 
   return (
-    <section className="rounded-xl border border-aurea-copper/25 bg-aurea-navy">
+    <section className={cn('rounded-xl border border-aurea-copper/25 bg-aurea-navy', className)}>
       <div className="flex items-center gap-2 px-4 pt-4 pb-3">
         <Receipt className="w-4 h-4 text-aurea-copper" aria-hidden="true" />
         <h2 className="text-sm font-semibold text-white">Consumo de la mesa</h2>
@@ -20,7 +24,7 @@ export const PrecuentaConsolidadoCard: React.FC<PrecuentaConsolidadoCardProps> =
         </span>
       </div>
 
-      <ul className="divide-y divide-white/10 border-t border-white/10 max-h-[380px] overflow-y-auto scroll-fino">
+      <ul className={cn('divide-y divide-white/10 border-t border-white/10 max-h-[380px] overflow-y-auto scroll-fino', claseLista)}>
         {items.map((item, index) => (
           <li
             key={`${item.producto_id || item.id || index}-${index}`}
