@@ -8,13 +8,15 @@ import {
 } from '@/types/mozo';
 import { mozoService } from '@/services/serviceAdapter';
 import { ReservasHeader } from '../components/reservas/ReservasHeader';
-import { ReservasKPICards } from '../components/reservas/ReservasKPICards';
+import { LeyendaReservas } from '../components/reservas/LeyendaReservas';
+import { estaPorRecibir } from '../components/reservas/estadosReserva';
 import { ReservasFiltrosPills, FiltroReservaEstado } from '../components/reservas/ReservasFiltrosPills';
 import { ReservasTable } from '../components/reservas/ReservasTable';
 import { ModalNuevaReserva } from '../components/reservas/ModalNuevaReserva';
 import { ModalFichaReserva } from '../components/reservas/ModalFichaReserva';
 import { ModalCambiarMesaReserva } from '../components/reservas/ModalCambiarMesaReserva';
-import { AlertTriangle, CalendarX2, Check } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CalendarDays, CalendarX2, Clock, ListFilter, Lock, PauseCircle, Plus } from 'lucide-react';
+import { Button, EstadoError, EstadoVacio, Skeleton, useToast } from '@/components/ui';
 import { Link, useNavigate } from 'react-router-dom';
 import { ROUTES } from '@/router/routes.constants';
 import { generarEnlaceWhatsApp } from '@/shared/utils/whatsapp';
@@ -30,8 +32,19 @@ import {
 const INTERVALO_REFRESCO_MS = 60_000;
 const CODIGO_MODULO_NO_CONTRATADO = 'ERR_MODULO_RESERVAS_NO_CONTRATADO';
 const ETIQUETA_TURNO: Record<TurnoReserva, string> = { almuerzo: 'Almuerzo', cena: 'Cena' };
+const TITULO_SIN_RESULTADOS: Record<Exclude<FiltroReservaEstado, 'todas'>, string> = {
+  en_espera: 'No hay reservas en espera',
+  atendidas: 'No hay reservas atendidas',
+  inasistencias: 'No hay inasistencias ni cancelaciones',
+};
+const TARJETA = 'rounded-2xl border border-aurea-champagne/70 bg-white shadow-sm';
 
-type TipoToast = 'exito' | 'error';
+const Cifra: React.FC<{ valor: number; texto: string }> = ({ valor, texto }) => (
+  <div className="text-center md:text-right">
+    <p className="font-serif font-bold text-3xl leading-none tabular-nums text-aurea-champagne">{valor}</p>
+    <p className="mt-1 text-xs text-aurea-ivory/70">{texto}</p>
+  </div>
+);
 
 export const MozoReservasPage: React.FC = () => {
   const navigate = useNavigate();
@@ -56,26 +69,11 @@ export const MozoReservasPage: React.FC = () => {
   const [reservaFichaSeleccionada, setReservaFichaSeleccionada] = useState<ReservaCardDTO | null>(null);
   const [reservaCambioMesa, setReservaCambioMesa] = useState<ReservaCardDTO | null>(null);
 
-  // Toast
-  const [toast, setToast] = useState<{ mensaje: string; tipo: TipoToast } | null>(null);
-  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { mostrar: mostrarToast } = useToast();
 
   // Descarta respuestas de consultas que ya no corresponden a la fecha/turno visibles
   const peticionReservasRef = useRef(0);
   const peticionJornadaRef = useRef(0);
-
-  const mostrarToast = useCallback((mensaje: string, tipo: TipoToast = 'exito') => {
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    setToast({ mensaje, tipo });
-    toastTimerRef.current = setTimeout(() => setToast(null), 3500);
-  }, []);
-
-  useEffect(
-    () => () => {
-      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    },
-    []
-  );
 
   // 1. Arranque: la fecha y el turno iniciales los decide el servidor (jornada en curso)
   const cargarPoliticas = useCallback(async (esArranque: boolean) => {
@@ -151,7 +149,7 @@ export const MozoReservasPage: React.FC = () => {
           return;
         }
         if (!silencioso) setReservas([]);
-        setErrorCarga(mensajeDeErrorApi(error, 'No se pudieron cargar las reservas. Reintentando en un minuto.'));
+        setErrorCarga(mensajeDeErrorApi(error, 'Sin respuesta del servidor. Se volverá a intentar en un minuto.'));
       } finally {
         if (peticion === peticionReservasRef.current && !silencioso) setCargando(false);
       }
@@ -195,7 +193,7 @@ export const MozoReservasPage: React.FC = () => {
   // Filtrado reactivo de reservas
   const reservasFiltradas = useMemo(() => {
     if (filtroActivo === 'en_espera') {
-      return reservas.filter((r) => r.estado === 'confirmada' || r.estado === 'bloqueada');
+      return reservas.filter(estaPorRecibir);
     }
     if (filtroActivo === 'atendidas') {
       return reservas.filter((r) => r.estado === 'atendida');
@@ -208,10 +206,11 @@ export const MozoReservasPage: React.FC = () => {
 
   // Conteos para KPIs y Píldoras
   const metricas = useMemo(() => {
-    const enEspera = reservas.filter((r) => r.estado === 'confirmada' || r.estado === 'bloqueada');
+    const enEspera = reservas.filter(estaPorRecibir);
     return {
       total: reservas.length,
       enEspera: enEspera.length,
+      personasPorLlegar: enEspera.reduce((total, r) => total + r.num_personas, 0),
       atendidas: reservas.filter((r) => r.estado === 'atendida').length,
       inasistencias: reservas.filter((r) => r.estado === 'no_show' || r.estado === 'cancelada').length,
       proximasEnHora: enEspera.filter((r) => r.minutos_restantes >= 0 && r.minutos_restantes <= 60).length,
@@ -223,7 +222,7 @@ export const MozoReservasPage: React.FC = () => {
     try {
       const res = await mozoService.sentarReserva(reserva.id);
       if (!res.exito) throw new Error();
-      mostrarToast(`✓ ${reserva.cliente_nombre} sentados en ${reserva.mesas_etiqueta}. Comanda abierta.`);
+      mostrarToast(`${reserva.cliente_nombre} sentados en ${reserva.mesas_etiqueta}. Comanda abierta.`);
       if (reserva.mesa_ids.length > 0) {
         navigate(ROUTES.MOZO_COMANDA(res.datos?.mesa_id ?? reserva.mesa_ids[0]));
       } else {
@@ -277,7 +276,7 @@ export const MozoReservasPage: React.FC = () => {
       const res = await mozoService.crearReserva(payload);
       if (!res.exito || !res.datos) throw new Error();
       mostrarToast(
-        `📅 Reserva confirmada para ${res.datos.cliente_nombre} a las ${res.datos.hora_texto} en ${res.datos.mesas_etiqueta}`
+        `Reserva confirmada para ${res.datos.cliente_nombre} a las ${res.datos.hora_texto} en ${res.datos.mesas_etiqueta}`
       );
       await cargarReservas(true);
       return true;
@@ -299,82 +298,145 @@ export const MozoReservasPage: React.FC = () => {
     if (url) window.open(url, '_blank');
   };
 
+  const sinDatosPorError = errorCarga !== null && reservas.length === 0;
+  const hayDatos = !diaCerrado && !cargando && fechaStr !== null && !sinDatosPorError;
+
+  const relativo = fechaStr ? relativoDeFecha(fechaStr) : null;
+  const nombreTurnoActivo = ETIQUETA_TURNO[turnoActivo].toLowerCase();
+  const periodo = !fechaStr
+    ? undefined
+    : relativo
+    ? `${nombreTurnoActivo} de ${relativo.toLowerCase()}`
+    : `${nombreTurnoActivo}, ${etiquetaRelativaFecha(fechaStr)}`;
+
+  const reintentar = () => {
+    cargarPoliticas(false);
+    cargarReservas();
+  };
+
   const renderContenido = () => {
     if (diaCerrado && jornada) {
       return (
-        <div className="bg-white rounded-2xl border border-rose-200 p-10 text-center">
-          <CalendarX2 className="w-12 h-12 text-rose-300 mx-auto mb-3" />
-          <h3 className="font-serif text-lg font-bold text-slate-800 mb-1">El local no atiende esta fecha</h3>
-          <p className="text-slate-500 text-xs max-w-sm mx-auto">
-            {jornada.cerrado_por_excepcion
+        <EstadoVacio
+          className={TARJETA}
+          icono={CalendarX2}
+          titulo="El local no atiende esta fecha"
+          descripcion={
+            jornada.cerrado_por_excepcion
               ? `Cierre registrado: ${jornada.motivo_excepcion}.`
-              : 'El horario semanal del local no tiene turnos para este día.'}
-          </p>
-        </div>
+              : 'El horario semanal del local no tiene turnos para este día.'
+          }
+        />
       );
     }
 
     if (cargando || !fechaStr) {
       return (
-        <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-400 text-xs">
-          Cargando reservas del salón...
+        <div role="status" aria-label="Cargando reservas" className="flex flex-col gap-3">
+          <Skeleton className="h-16 md:h-[3.25rem] rounded-2xl" />
+          {[1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-36 md:h-[5.5rem] rounded-2xl" />
+          ))}
         </div>
       );
     }
 
+    if (sinDatosPorError) {
+      return (
+        <EstadoError
+          className={TARJETA}
+          titulo="No se pudieron cargar las reservas"
+          mensaje={errorCarga}
+          onReintentar={reintentar}
+        />
+      );
+    }
+
     return (
-      <ReservasTable
-        reservas={reservasFiltradas}
-        permiteSentar={esFechaOperativa}
-        onSentarReserva={handleSentarReserva}
-        onAbrirFicha={setReservaFichaSeleccionada}
-        onAbrirWhatsApp={handleAbrirWhatsApp}
-      />
+      <>
+        <ReservasFiltrosPills
+          filtroActivo={filtroActivo}
+          onCambiarFiltro={setFiltroActivo}
+          conteos={{
+            todas: metricas.total,
+            enEspera: metricas.enEspera,
+            atendidas: metricas.atendidas,
+            inasistencias: metricas.inasistencias,
+          }}
+        />
+
+        {reservas.length === 0 ? (
+          <EstadoVacio
+            className={TARJETA}
+            icono={CalendarDays}
+            titulo={`Sin reservas para ${turnoActivo === 'cena' ? 'la cena' : 'el almuerzo'}`}
+            descripcion="Las reservas que registres para este turno aparecerán aquí."
+            accion={
+              canalSuspendido ? undefined : (
+                <Button
+                  onClick={() => setModalNuevaAbierto(true)}
+                  className="hidden md:inline-flex"
+                  leftIcon={<Plus className="w-4 h-4" aria-hidden="true" />}
+                >
+                  Nueva reserva
+                </Button>
+              )
+            }
+          />
+        ) : reservasFiltradas.length === 0 && filtroActivo !== 'todas' ? (
+          <EstadoVacio
+            className={TARJETA}
+            icono={ListFilter}
+            titulo={TITULO_SIN_RESULTADOS[filtroActivo]}
+            descripcion={
+              reservas.length === 1
+                ? 'En este turno hay 1 reserva con otro estado.'
+                : `En este turno hay ${reservas.length} reservas con otro estado.`
+            }
+            accion={
+              <Button variant="outline" onClick={() => setFiltroActivo('todas')}>
+                Ver todas
+              </Button>
+            }
+          />
+        ) : (
+          <ReservasTable
+            reservas={reservasFiltradas}
+            permiteSentar={esFechaOperativa}
+            onSentarReserva={handleSentarReserva}
+            onAbrirFicha={setReservaFichaSeleccionada}
+            onAbrirWhatsApp={handleAbrirWhatsApp}
+            periodo={periodo}
+          />
+        )}
+      </>
     );
   };
 
   if (moduloNoContratado) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center h-full bg-slate-50/60 p-6 text-center select-none">
-        <div className="bg-white rounded-2xl border border-amber-200 shadow-sm p-8 max-w-md space-y-3">
-          <CalendarX2 className="w-12 h-12 text-amber-400 mx-auto" />
-          <h2 className="font-serif text-xl font-bold text-aurea-navy">Reservas no disponibles</h2>
-          <p className="text-sm text-slate-600 leading-relaxed">{moduloNoContratado}</p>
-          <p className="text-xs text-slate-500">
-            Consulta con el administrador o el propietario del local para habilitar el módulo.
-          </p>
-          <Link
-            to={ROUTES.MOZO_MESAS}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors"
-          >
-            ‹ Volver al Salón
-          </Link>
-        </div>
+      <div className="flex-1 flex items-center justify-center h-full bg-aurea-ivory p-6">
+        <EstadoVacio
+          className={`${TARJETA} w-full max-w-md`}
+          icono={Lock}
+          titulo="Reservas no disponibles"
+          descripcion={`${moduloNoContratado} Consulta con el administrador o el propietario del local.`}
+          accion={
+            <Link
+              to={ROUTES.MOZO_MESAS}
+              className="inline-flex items-center gap-2 min-h-tactil px-4 rounded-xl border border-aurea-copper/50 bg-white text-sm font-semibold text-aurea-navy hover:bg-aurea-champagne/25"
+            >
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+              Volver al salón
+            </Link>
+          }
+        />
       </div>
     );
   }
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-slate-50/60 overflow-hidden select-none">
-      {/* Toast Notificación */}
-      {toast && (
-        <div
-          className={`fixed top-5 right-5 z-[60] px-4 py-2.5 rounded-xl text-xs font-semibold shadow-xl flex items-center gap-2 max-w-sm ${
-            toast.tipo === 'error'
-              ? 'bg-rose-700 text-white border border-rose-400'
-              : 'bg-slate-900 text-aurea-champagne border border-aurea-copper/40'
-          }`}
-        >
-          {toast.tipo === 'error' ? (
-            <AlertTriangle className="w-4 h-4 text-white shrink-0" />
-          ) : (
-            <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-          )}
-          <span>{toast.mensaje}</span>
-        </div>
-      )}
-
-      {/* Cabecera de Reservas */}
+    <div className="flex-1 flex flex-col h-full bg-aurea-ivory overflow-hidden">
       <ReservasHeader
         fechaStr={fechaStr ?? fechaOperativa}
         fechaTexto={fechaStr ? etiquetaRelativaFecha(fechaStr) : 'Cargando...'}
@@ -388,65 +450,60 @@ export const MozoReservasPage: React.FC = () => {
         onSeleccionarFecha={cambiarFecha}
         onNuevaReserva={() => setModalNuevaAbierto(true)}
         nuevaReservaDeshabilitada={canalSuspendido}
+        resumen={
+          hayDatos && (
+            <div className="w-full md:w-auto md:ml-auto flex items-center justify-around md:justify-end md:gap-5 pt-1 md:pt-0">
+              <Cifra valor={metricas.personasPorLlegar} texto="personas por llegar" />
+              <span className="hidden md:block w-px h-10 bg-white/15" aria-hidden="true" />
+              <Cifra valor={metricas.proximasEnHora} texto="en 1 hora" />
+            </div>
+          )
+        }
       />
 
-      {/* Contenido Central */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 sm:space-y-5">
+      <main className="flex-1 min-h-0 overflow-y-auto scroll-fino px-3 py-3 md:px-6 md:py-4 flex flex-col gap-3 [&>*]:shrink-0">
         {canalSuspendido && (
-          <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-medium flex items-start gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>
-              El administrador suspendió la recepción de <strong>nuevas reservas</strong>. Las reservas ya registradas
-              siguen vigentes: puedes sentarlas, registrar inasistencias o cancelarlas con normalidad.
-            </span>
+          <div className="flex items-start gap-2.5 rounded-xl border border-champan-300 bg-champan-100 px-3 py-2.5 text-sm text-aurea-navy">
+            <PauseCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
+            <p>
+              El administrador suspendió las <strong>reservas nuevas</strong>. Las ya registradas se atienden con
+              normalidad.
+            </p>
           </div>
         )}
 
-        {errorCarga && (
-          <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span>{errorCarga}</span>
+        {errorCarga && !sinDatosPorError && (
+          <div
+            role="alert"
+            className="flex items-center gap-2.5 rounded-xl border border-estado-error-200 bg-estado-error-50 px-3 py-2.5 text-sm text-estado-error-800"
+          >
+            <AlertTriangle className="w-5 h-5 shrink-0" aria-hidden="true" />
+            <p>{errorCarga}</p>
           </div>
         )}
 
         {jornada?.fecha === fechaStr && jornada.es_horario_especial && (
-          <div className="p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 text-xs font-medium">
-            Horario especial esta fecha: {jornada.motivo_excepcion}
+          <div className="flex items-center gap-2.5 rounded-xl border border-champan-300 bg-champan-100 px-3 py-2.5 text-sm text-aurea-navy">
+            <Clock className="w-5 h-5 shrink-0" aria-hidden="true" />
+            <p>Horario especial en esta fecha: {jornada.motivo_excepcion}</p>
           </div>
         )}
 
-        {/* KPIs de Resumen de Turno */}
-        <ReservasKPICards
-          totalReservas={metricas.total}
-          proximasEnUnaHora={metricas.proximasEnHora}
-          atendidas={metricas.atendidas}
-          inasistencias={metricas.inasistencias}
-          etiquetaTurno={ETIQUETA_TURNO[turnoActivo].toLowerCase()}
-        />
-
-        {/* Barra de Filtros en Píldoras */}
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <ReservasFiltrosPills
-            filtroActivo={filtroActivo}
-            onCambiarFiltro={setFiltroActivo}
-            conteos={{
-              todas: metricas.total,
-              enEspera: metricas.enEspera,
-              atendidas: metricas.atendidas,
-              inasistencias: metricas.inasistencias,
-            }}
-          />
-
-          {turnoVisible && (
-            <span className="text-[11px] text-slate-500 font-medium hidden md:inline">
-              Horario de {ETIQUETA_TURNO[turnoActivo]}: <strong>{turnoVisible.inicio} a {turnoVisible.fin}</strong>
-              {turnoVisible.nombre !== ETIQUETA_TURNO[turnoActivo] && ` (${turnoVisible.nombre})`}
-            </span>
-          )}
-        </div>
-
-        {/* Tabla Operativa de Citas */}
         {renderContenido()}
+      </main>
+
+      <footer className="shrink-0 border-t border-champan-300 bg-white px-3 py-2 md:px-6">
+        <LeyendaReservas />
+      </footer>
+      <div className="md:hidden shrink-0 border-t-2 border-cobre-400 bg-champan-100 p-3">
+        <Button
+          onClick={() => setModalNuevaAbierto(true)}
+          disabled={canalSuspendido}
+          className="w-full min-h-12"
+          leftIcon={<Plus className="w-4 h-4" aria-hidden="true" />}
+        >
+          Nueva reserva
+        </Button>
       </div>
 
       {/* Modal Nueva Reserva con Mini-Mapa */}
