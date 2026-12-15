@@ -32,6 +32,8 @@ export interface ModalProps {
   barra?: React.ReactNode;
   /** false mientras una operación está en curso: desactiva Escape, fondo y botón de cierre */
   cerrable?: boolean;
+  /** Ni Escape ni tocar el fondo cierran; solo el botón de cierre (formularios largos) */
+  soloCierreExplicito?: boolean;
   tema?: TemaUI;
   /** Contenido de la cabecera a la izquierda del botón de cierre (datos y estado) */
   accesorio?: React.ReactNode;
@@ -89,6 +91,7 @@ export const Modal: React.FC<ModalProps> = ({
   pie,
   barra,
   cerrable = true,
+  soloCierreExplicito = false,
   contraste = false,
   tema = 'claro',
   accesorio,
@@ -97,7 +100,7 @@ export const Modal: React.FC<ModalProps> = ({
   children,
 }) => {
   const idTitulo = useId();
-  const panelRef = useCapaModal<HTMLDivElement>(abierto, onCerrar, cerrable);
+  const panelRef = useCapaModal<HTMLDivElement>(abierto, onCerrar, cerrable && !soloCierreExplicito);
   const oscuro = tema === 'oscuro';
   const cabeceraOscura = oscuro || cabeceraMarina;
   const reforzado = contraste && !oscuro;
@@ -108,7 +111,7 @@ export const Modal: React.FC<ModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-4">
       <div
         className={cn('absolute inset-0 backdrop-blur-sm', oscuro ? 'bg-black/70' : 'bg-aurea-navy/50')}
-        onClick={cerrable ? onCerrar : undefined}
+        onClick={cerrable && !soloCierreExplicito ? onCerrar : undefined}
         aria-hidden="true"
       />
       <div

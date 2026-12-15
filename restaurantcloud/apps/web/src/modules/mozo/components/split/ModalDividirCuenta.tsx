@@ -1,13 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import {
-  X,
-  Split,
-  ArrowRight,
-  ArrowLeft,
-  Send,
-  RefreshCw,
   AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  ChevronRight,
+  Receipt,
+  Send,
+  Split,
+  Users,
+  UtensilsCrossed,
 } from 'lucide-react';
+import { Button, EstadoError, EstadoVacio, Modal, Skeleton } from '@/components/ui';
 import {
   ItemParaDividirDTO,
   SubcuentaConfigDTO,
@@ -19,19 +24,11 @@ import { mozoService, cajaService } from '@/services/serviceAdapter';
 import { Paso1AsignacionItems } from './Paso1AsignacionItems';
 import { Paso2ConfiguracionComprobantes } from './Paso2ConfiguracionComprobantes';
 
-import {
-  CONSUMIDOR_FINAL_DOC,
-  CONSUMIDOR_FINAL_NOMBRE,
-  LIMITE_BOLETA_CONSUMIDOR_FINAL,
-  permiteConsumidorFinal,
-} from './consumidorFinal';
+import { CONSUMIDOR_FINAL_DOC, CONSUMIDOR_FINAL_NOMBRE, permiteConsumidorFinal } from './consumidorFinal';
 import { DIVISOR_IGV } from '@/shared/constants/tributario';
 import { mensajeDeErrorApi } from '@/shared/utils';
-import {
-  calcularMontosSubcuenta,
-  subcuentaSinImporte,
-  MONTO_MINIMO_SUBCUENTA,
-} from './montosSubcuenta';
+import { calcularMontosSubcuenta, subcuentaSinImporte } from './montosSubcuenta';
+import { itemsPorRepartir, MENSAJE_SIN_IMPORTE, problemaDeSubcuenta } from './repartoSubcuentas';
 
 interface ModalDividirCuentaProps {
   isOpen: boolean;
@@ -55,6 +52,8 @@ export const ModalDividirCuenta: React.FC<ModalDividirCuentaProps> = ({
   const [cargando, setCargando] = useState(true);
   const [enviando, setEnviando] = useState(false);
   const [errorGlobal, setErrorGlobal] = useState<string | null>(null);
+  // La comanda no llegó: no hay nada que repartir, solo reintentar
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
 
   // Sin valores de relleno: solo se llena con lo que responde el backend
   const [mesaInfo, setMesaInfo] = useState({
@@ -103,7 +102,9 @@ export const ModalDividirCuenta: React.FC<ModalDividirCuentaProps> = ({
   const cargarDatosIniciales = async () => {
     setCargando(true);
     setErrorGlobal(null);
+    setErrorCarga(null);
     setPaso(1);
+    let comandaCargada = false;
 
     try {
       // 1. Cargar ítems disponibles para dividir desde la API real
@@ -114,10 +115,11 @@ export const ModalDividirCuenta: React.FC<ModalDividirCuentaProps> = ({
       if (!resItems.exito || !resItems.datos) {
         setItems([]);
         setSubcuentas([]);
-        setErrorGlobal(resItems.errores?.[0]?.mensaje || 'No se pudo cargar la comanda de la mesa.');
+        setErrorCarga(resItems.errores?.[0]?.mensaje || 'No se pudo cargar la comanda de la mesa.');
       }
 
       if (resItems.exito && resItems.datos) {
+        comandaCargada = true;
         setMesaInfo({
           numero: resItems.datos.mesa_numero,
           comensales: resItems.datos.comensales,
@@ -227,7 +229,8 @@ export const ModalDividirCuenta: React.FC<ModalDividirCuentaProps> = ({
         }
       }
     } catch {
-      setErrorGlobal('Error al cargar la comanda de la mesa.');
+      if (comandaCargada) setErrorGlobal('No se pudieron cargar las promociones y medios de pago.');
+      else setErrorCarga('Revisa la conexión del dispositivo. La mesa no se ha modificado.');
     } finally {
       setCargando(false);
     }
@@ -236,7 +239,7 @@ export const ModalDividirCuenta: React.FC<ModalDividirCuentaProps> = ({
   if (!isOpen) return null;
 
   // Validación para pasar a Paso 2 (todos los ítems deben estar asignados)
-  const itemsPendientes = items.filter((i) => !i.subcuenta_asignada_id);
+  const itemsPendientes = itemsPorRepartir(items, subcuentas);
   const subcuentasSinImporte = subcuentas.filter(subcuentaSinImporte);
   const puedeAvanzarAPaso2 =
     Boolean(mesaInfo.pedidoId) &&
@@ -246,56 +249,13 @@ export const ModalDividirCuenta: React.FC<ModalDividirCuentaProps> = ({
   const subcuentasPendientesDeVerificar = subcuentas.filter(
     (s) => s.items.length > 0 && s.medio_pago === 'billetera_digital' && !s.pago_verificado
   );
-  const mensajeSinImporte = `Debe tener un importe mínimo de S/ ${MONTO_MINIMO_SUBCUENTA.toFixed(2)}. Los productos de S/ 0.00 deben acompañar a un producto con precio.`;
 
   // Validación final antes de enviar a caja
   const validarPaso2 = (): string | null => {
     for (const sub of subcuentas) {
       if (sub.items.length === 0) continue;
-
-      if (subcuentaSinImporte(sub)) {
-        return `Subcuenta ${sub.numero_subcuenta}: ${mensajeSinImporte}`;
-      }
-
-      if (metodosPagoActivos && !metodosPagoActivos.includes(sub.medio_pago)) {
-        return `Subcuenta ${sub.numero_subcuenta}: El medio de pago seleccionado no está habilitado en esta sede.`;
-      }
-
-      if (sub.medio_pago === 'billetera_digital' && (!sub.pago_verificado || !sub.numero_operacion)) {
-        return `Subcuenta ${sub.numero_subcuenta}: Verifica el pago con Yape/Plin e ingresa el N° de operación.`;
-      }
-
-      if (sub.tipo_comprobante === 'factura') {
-        if (!sub.documento_cliente || sub.documento_cliente.length !== 11) {
-          return `Subcuenta ${sub.numero_subcuenta}: Se requiere un RUC válido de 11 dígitos para Factura.`;
-        }
-        if (!sub.nombre_cliente || sub.nombre_cliente.trim().length === 0) {
-          return `Subcuenta ${sub.numero_subcuenta}: Consulta o ingresa la Razón Social de la empresa.`;
-        }
-      }
-
-      if (
-        sub.tipo_comprobante === 'boleta' &&
-        sub.consumidor_final_sin_doc &&
-        !permiteConsumidorFinal(sub.total_neto)
-      ) {
-        return `Subcuenta ${sub.numero_subcuenta}: Las boletas desde S/ ${LIMITE_BOLETA_CONSUMIDOR_FINAL.toFixed(2)} requieren identificar al cliente con DNI.`;
-      }
-
-      if (sub.tipo_comprobante === 'boleta' && !sub.consumidor_final_sin_doc) {
-        if (!sub.documento_cliente || sub.documento_cliente.length !== 8) {
-          return `Subcuenta ${sub.numero_subcuenta}: Se requiere un DNI válido de 8 dígitos para Boleta.`;
-        }
-        if (!sub.nombre_cliente || sub.nombre_cliente.trim().length === 0) {
-          return `Subcuenta ${sub.numero_subcuenta}: Consulta o ingresa el Nombre del comensal.`;
-        }
-      }
-
-      if (sub.tipo_comprobante === 'nota_venta') {
-        if (!sub.nombre_cliente || sub.nombre_cliente.trim().length < 3) {
-          return `Subcuenta ${sub.numero_subcuenta}: Ingresa el Nombre del Cliente (mínimo 3 caracteres) para Nota de Venta.`;
-        }
-      }
+      const problema = problemaDeSubcuenta(sub, metodosPagoActivos);
+      if (problema) return problema.mensaje;
     }
     return null;
   };
@@ -350,179 +310,249 @@ export const ModalDividirCuenta: React.FC<ModalDividirCuentaProps> = ({
   };
 
   const totalAsignadoNeto = subcuentas.reduce((sum, s) => sum + s.total_neto, 0);
+  const montoPendiente = itemsPendientes.reduce((sum, item) => sum + item.subtotal, 0);
+  const porcentaje = items.length > 0 ? Math.round(((items.length - itemsPendientes.length) / items.length) * 100) : 0;
+  const sinComanda = !cargando && (Boolean(errorCarga) || items.length === 0);
+
+  const continuarAPaso2 = () => {
+    setErrorGlobal(null);
+    // Recalcula descuento, recargo, base e IGV de todas las subcuentas
+    // Los ítems pudieron cambiar: todo pago por Yape/Plin se verifica de nuevo en el paso 2
+    setSubcuentas((prev) =>
+      prev.map((s) => ({
+        ...calcularMontosSubcuenta(s, promociones, comisionPorMedio),
+        numero_operacion: null,
+        pago_verificado: false,
+      }))
+    );
+    setPaso(2);
+  };
+
+  const volverAPaso1 = () => {
+    setErrorGlobal(null);
+    setPaso(1);
+  };
+
+  let mensajePie = '';
+  if (paso === 1) {
+    if (subcuentasSinImporte.length > 0) {
+      mensajePie = `Cuenta ${subcuentasSinImporte.map((s) => s.numero_subcuenta).join(', ')}: ${MENSAJE_SIN_IMPORTE}`;
+    } else if (itemsPendientes.length > 0) {
+      mensajePie = 'Reparte todos los platos para continuar.';
+    }
+  } else if (subcuentasPendientesDeVerificar.length > 0) {
+    mensajePie = `Cuenta ${subcuentasPendientesDeVerificar.map((s) => s.numero_subcuenta).join(', ')}: verifica el pago con Yape/Plin para continuar.`;
+  }
+
+  const indicador = (numero: 1 | 2, texto: string, corto: string) => {
+    const activo = paso === numero;
+    const hecho = paso > numero;
+    return (
+      <li
+        aria-current={activo ? 'step' : undefined}
+        className={`flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm ${activo ? 'font-bold bg-champan-100' : 'text-aurea-navy/70'}`}
+      >
+        <span
+          className={`w-6 h-6 rounded-full grid place-items-center text-xs font-bold ${
+            activo ? 'bg-aurea-navy text-aurea-champagne' : hecho ? 'bg-estado-ok-600 text-white' : 'border border-cobre-300'
+          }`}
+        >
+          {hecho ? <Check className="w-3.5 h-3.5" aria-hidden="true" /> : numero}
+        </span>
+        <span className="hidden sm:inline">{texto}</span>
+        <span className="sm:hidden">{corto}</span>
+      </li>
+    );
+  };
+
+  const barra = sinComanda ? undefined : (
+    <div className="flex items-center gap-3 bg-white px-3 sm:px-4 py-2 text-aurea-navy">
+      <ol className="flex items-center gap-1.5">
+        {indicador(1, 'Repartir platos', 'Platos')}
+        <ChevronRight className="w-4 h-4 text-cobre-400" aria-hidden="true" />
+        {indicador(2, 'Comprobantes y pago', 'Comprobantes')}
+      </ol>
+      {!cargando && paso === 1 && (
+        <div className="ml-auto flex items-center gap-3 text-sm">
+          <p className="hidden lg:block tabular-nums">
+            <strong>
+              {items.length - itemsPendientes.length} de {items.length}
+            </strong>{' '}
+            repartidas ·{' '}
+            <span className={itemsPendientes.length ? 'font-semibold text-estado-alerta-700' : 'font-semibold text-estado-ok-700'}>
+              {itemsPendientes.length ? `Falta S/ ${montoPendiente.toFixed(2)}` : 'Completo'}
+            </span>
+          </p>
+          <div
+            role="progressbar"
+            aria-label="Platos repartidos"
+            aria-valuenow={porcentaje}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            className="w-10 sm:w-32 h-2 rounded-full bg-champan-200 overflow-hidden"
+          >
+            <div
+              className={`h-full ${porcentaje === 100 ? 'bg-estado-ok-600' : 'bg-aurea-copper'}`}
+              style={{ width: `${porcentaje}%` }}
+            />
+          </div>
+        </div>
+      )}
+      {!cargando && paso === 2 && (
+        <p className="ml-auto hidden sm:block text-sm tabular-nums">
+          <strong>{subcuentas.filter((s) => s.items.length > 0).length}</strong> cuentas ·{' '}
+          <strong>S/ {totalAsignadoNeto.toFixed(2)}</strong>
+        </p>
+      )}
+    </div>
+  );
+
+  const textoEnviar = actor === 'cajero' ? 'Confirmar y habilitar cobro' : 'Enviar a Caja';
+  const textoEnviando = actor === 'cajero' ? 'Guardando en Caja…' : 'Enviando a Caja…';
+  const IconoEnviar = actor === 'cajero' ? CheckCircle2 : Send;
+
+  // En móvil las dos acciones comparten fila y el aviso va encima
+  const pie = sinComanda ? undefined : (
+    <div className="flex flex-wrap items-center gap-2 sm:!w-full">
+      {paso === 1 ? (
+        <Button variant="outline" onClick={onClose} className="sm:mr-auto">
+          Cancelar
+        </Button>
+      ) : (
+        <Button
+          variant="outline"
+          onClick={volverAPaso1}
+          disabled={enviando}
+          leftIcon={<ArrowLeft className="w-4 h-4" aria-hidden="true" />}
+          className="sm:mr-auto"
+        >
+          <span className="sm:hidden">Platos</span>
+          <span className="hidden sm:inline">Volver a los platos</span>
+        </Button>
+      )}
+      {!cargando && mensajePie && (
+        <p className="order-first w-full sm:order-none sm:w-auto sm:max-w-sm text-center sm:text-right text-sm font-medium text-estado-alerta-800">{mensajePie}</p>
+      )}
+      {paso === 1 ? (
+        <Button size="lg" className="flex-1 sm:flex-none" disabled={cargando || !puedeAvanzarAPaso2} onClick={continuarAPaso2}>
+          Continuar
+          <ArrowRight className="w-4 h-4" aria-hidden="true" />
+        </Button>
+      ) : (
+        <Button
+          size="lg"
+          className="flex-1 sm:flex-none px-3 sm:px-6"
+          loading={enviando}
+          disabled={subcuentasPendientesDeVerificar.length > 0}
+          onClick={handleEnviarSubcuentasACaja}
+          leftIcon={<IconoEnviar className="w-4 h-4" aria-hidden="true" />}
+        >
+          {enviando ? textoEnviando : textoEnviar}
+          {!enviando && <span className="hidden sm:inline">· S/ {totalAsignadoNeto.toFixed(2)}</span>}
+        </Button>
+      )}
+    </div>
+  );
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/75 backdrop-blur-xs">
-      <div className="relative w-full max-w-[1100px] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[94vh] animate-in fade-in zoom-in-95 duration-150">
-        {/* Cabecera del Wizard (1100px) */}
-        <div className="p-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-aurea-navy flex items-center justify-center border border-aurea-copper/40 text-aurea-champagne shadow-inner">
-              <Split className="w-5 h-5 text-aurea-copper" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-mono px-2 py-0.2 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 font-bold uppercase">
-                  Paso {paso} de 2: {paso === 1 ? 'Distribución Determinista de Ítems' : 'Comprobantes, Promociones y Pasarela'}
-                </span>
-                <span className="text-slate-400 text-xs">•</span>
-                <span className="text-xs text-slate-300">
-                  Mesa {mesaInfo.numero || '—'} — {actor === 'cajero' ? 'Terminal Caja POS' : 'Salón'}
-                </span>
-              </div>
-              <h2 className="font-serif text-lg font-bold tracking-wide flex items-center gap-2 mt-0.5">
-                <span>➗ Subdividir Comanda {actor === 'cajero' ? 'en Caja POS' : 'en Mesa'}</span>
-                <span className="text-slate-400 font-normal text-xs">
-                  (👥 {mesaInfo.comensales} Comensales • 💰 Consumo: S/ {mesaInfo.totalBruto.toFixed(2)})
-                </span>
-              </h2>
-            </div>
+    <Modal
+      abierto={isOpen}
+      onCerrar={onClose}
+      cerrable={!enviando}
+      soloCierreExplicito
+      tamano="2xl"
+      contraste
+      cabeceraMarina
+      etiqueta={`Dividir cuenta · ${actor === 'cajero' ? 'Caja' : 'Salón'}`}
+      titulo={mesaInfo.numero ? `Mesa ${mesaInfo.numero}` : 'Mesa'}
+      emblema={
+        <span
+          className="w-10 h-10 shrink-0 rounded-xl border border-aurea-copper/30 bg-aurea-champagne/15 text-aurea-champagne grid place-items-center"
+          aria-hidden="true"
+        >
+          <Split className="w-5 h-5" />
+        </span>
+      }
+      accesorio={
+        mesaInfo.pedidoId && !cargando ? (
+          <div className="hidden md:flex self-center items-center gap-3 rounded-full bg-tinta-950/50 px-3.5 py-1.5 text-sm text-aurea-ivory">
+            <span className="inline-flex items-center gap-1.5">
+              <Users className="w-4 h-4 text-aurea-copper" aria-hidden="true" />
+              {mesaInfo.comensales} personas
+            </span>
+            <span className="w-px h-4 bg-white/20" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 tabular-nums">
+              <Receipt className="w-4 h-4 text-aurea-copper" aria-hidden="true" />
+              S/ {mesaInfo.totalBruto.toFixed(2)}
+            </span>
           </div>
-
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
+        ) : undefined
+      }
+      barra={barra}
+      pie={pie}
+      clasePanel="h-[92dvh] max-h-[92dvh]"
+      claseCuerpo="p-0 sm:px-0 flex flex-col overflow-hidden"
+    >
+      {errorGlobal && !cargando && (
+        <div
+          role="alert"
+          className="shrink-0 mx-3 sm:mx-4 mt-3 flex items-start gap-2 rounded-xl border border-estado-error-200 bg-estado-error-50 px-3 py-2 text-sm text-estado-error-800"
+        >
+          <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
+          {errorGlobal}
         </div>
+      )}
 
-        {/* Cuerpo del Modal */}
-        <div className="p-5 overflow-y-auto space-y-4">
-          {cargando ? (
-            <div className="py-24 flex flex-col items-center justify-center gap-2 text-slate-500">
-              <RefreshCw className="w-6 h-6 animate-spin text-aurea-copper" />
-              <span className="text-xs font-medium">Cargando ítems consumidos de la mesa...</span>
-            </div>
-          ) : (
-            <>
-              {errorGlobal && (
-                <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
-                  <span>{errorGlobal}</span>
-                </div>
-              )}
-
-              {paso === 1 ? (
-                <Paso1AsignacionItems
-                  items={items}
-                  subcuentas={subcuentas}
-                  onActualizarItems={setItems}
-                  onActualizarSubcuentas={setSubcuentas}
-                />
-              ) : (
-                <Paso2ConfiguracionComprobantes
-                  subcuentas={subcuentas.filter((s) => s.items.length > 0)}
-                  promocionesDisponibles={promociones}
-                  metodosPagoActivos={metodosPagoActivos}
-                  comisionPorMedio={comisionPorMedio}
-                  detalleBilletera={detalleBilletera}
-                  onActualizarSubcuentas={(actualizadas) => {
-                    // Mantener subcuentas vacías si las hubiere
-                    const mapa = new Map(actualizadas.map((s) => [s.id, s]));
-                    const unificadas = subcuentas.map((s) => mapa.get(s.id) || s);
-                    setSubcuentas(unificadas);
-                  }}
-                />
-              )}
-            </>
-          )}
-        </div>
-
-        {/* Footer del Wizard */}
-        <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-3">
-          <div>
-            {paso === 2 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setErrorGlobal(null);
-                  setPaso(1);
-                }}
-                disabled={enviando}
-                className="py-2.5 px-4 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-200 border border-slate-300 transition-colors flex items-center gap-1.5 min-h-[44px]"
-              >
-                <ArrowLeft className="w-4 h-4" />
-                <span>Volver a Distribución de Platos</span>
-              </button>
-            )}
-
-            {paso === 1 && (
-              <button
-                type="button"
-                onClick={onClose}
-                className="py-2.5 px-4 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-200 border border-slate-300 transition-colors min-h-[44px]"
-              >
-                Cancelar
-              </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-3">
-            {paso === 1 && subcuentasSinImporte.length > 0 && (
-              <p className="text-[11px] text-amber-700 font-medium max-w-[360px] text-right">
-                Subcuenta {subcuentasSinImporte.map((s) => s.numero_subcuenta).join(', ')}: {mensajeSinImporte}
-              </p>
-            )}
-            {paso === 2 && subcuentasPendientesDeVerificar.length > 0 && (
-              <p className="text-[11px] text-amber-700 font-medium max-w-[360px] text-right">
-                Subcuenta {subcuentasPendientesDeVerificar.map((s) => s.numero_subcuenta).join(', ')}: verifica el pago
-                con Yape/Plin e ingresa el N° de operación para continuar.
-              </p>
-            )}
-            {paso === 1 ? (
-              <button
-                type="button"
-                disabled={!puedeAvanzarAPaso2}
-                onClick={() => {
-                  setErrorGlobal(null);
-                  // Recalcula descuento, recargo, base e IGV de todas las subcuentas
-                  // Los ítems pudieron cambiar: todo pago por Yape/Plin se verifica de nuevo en el paso 2
-                  setSubcuentas((prev) =>
-                    prev.map((s) => ({
-                      ...calcularMontosSubcuenta(s, promociones, comisionPorMedio),
-                      numero_operacion: null,
-                      pago_verificado: false,
-                    }))
-                  );
-                  setPaso(2);
-                }}
-                className={`py-2.5 px-5 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 min-h-[46px] shadow-sm ${
-                  !puedeAvanzarAPaso2
-                    ? 'bg-slate-300 text-slate-500 cursor-not-allowed'
-                    : 'bg-aurea-navy hover:bg-[#123156] text-aurea-champagne border border-aurea-copper/50 active:scale-98 shadow-md'
-                }`}
-              >
-                <span>Continuar a Comprobantes y Promociones (Paso 2)</span>
-                <ArrowRight className="w-4 h-4 text-aurea-copper" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                disabled={enviando || subcuentasPendientesDeVerificar.length > 0}
-                onClick={handleEnviarSubcuentasACaja}
-                className="py-2.5 px-5 rounded-xl text-xs font-bold bg-amber-500 hover:bg-amber-600 text-slate-950 transition-all flex items-center justify-center gap-2 min-h-[46px] shadow-md active:scale-98 font-mono disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {enviando ? (
-                  <>
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                    <span>{actor === 'cajero' ? 'Guardando en Caja...' : 'Transmitiendo a Caja...'}</span>
-                  </>
-                ) : (
-                  <>
-                    <Send className="w-4 h-4" />
-                    <span>
-                      {actor === 'cajero'
-                        ? `💾 Confirmar Subcuentas y Habilitar Cobro (S/ ${totalAsignadoNeto.toFixed(2)})`
-                        : `📤 Confirmar y Enviar Subcuentas a Caja (S/ ${totalAsignadoNeto.toFixed(2)})`}
-                    </span>
-                  </>
-                )}
-              </button>
-            )}
+      {cargando ? (
+        <div aria-busy="true" aria-label="Cargando la comanda" className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-4 p-4">
+          <Skeleton className="h-full min-h-40" />
+          <div className="flex flex-col gap-2">
+            <Skeleton className="h-28" />
+            <Skeleton className="h-28" />
           </div>
         </div>
-      </div>
-    </div>
+      ) : errorCarga ? (
+        <EstadoError
+          className="my-auto"
+          titulo="No se pudo cargar la comanda"
+          mensaje={errorCarga}
+          onReintentar={cargarDatosIniciales}
+        />
+      ) : items.length === 0 ? (
+        <EstadoVacio
+          className="my-auto"
+          icono={UtensilsCrossed}
+          titulo="No hay platos para dividir"
+          descripcion="Esta mesa todavía no tiene consumos registrados."
+          accion={
+            <Button variant="outline" onClick={onClose}>
+              Cerrar
+            </Button>
+          }
+        />
+      ) : paso === 1 ? (
+        <Paso1AsignacionItems
+          items={items}
+          subcuentas={subcuentas}
+          onActualizarItems={setItems}
+          onActualizarSubcuentas={setSubcuentas}
+        />
+      ) : (
+        <Paso2ConfiguracionComprobantes
+          actor={actor}
+          subcuentas={subcuentas.filter((s) => s.items.length > 0)}
+          promocionesDisponibles={promociones}
+          metodosPagoActivos={metodosPagoActivos}
+          comisionPorMedio={comisionPorMedio}
+          detalleBilletera={detalleBilletera}
+          onActualizarSubcuentas={(actualizadas) => {
+            // Mantener subcuentas vacías si las hubiere
+            const mapa = new Map(actualizadas.map((s) => [s.id, s]));
+            const unificadas = subcuentas.map((s) => mapa.get(s.id) || s);
+            setSubcuentas(unificadas);
+          }}
+        />
+      )}
+    </Modal>
   );
 };

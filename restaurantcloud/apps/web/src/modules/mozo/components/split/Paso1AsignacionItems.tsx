@@ -1,18 +1,22 @@
 import React, { useState } from 'react';
 import {
-  Scissors,
-  CheckCircle2,
   AlertTriangle,
-  RotateCcw,
+  ArrowDownToLine,
+  Check,
+  CheckCircle2,
   Plus,
+  RotateCcw,
+  Scissors,
   Trash2,
-  ShieldCheck,
-  ArrowRight,
   Utensils,
+  X,
 } from 'lucide-react';
 import { ItemParaDividirDTO, SubcuentaConfigDTO } from '@/types/mozo';
-import { CONSUMIDOR_FINAL_DOC, CONSUMIDOR_FINAL_NOMBRE } from './consumidorFinal';
+import { Button, EstadoVacio, IconButton } from '@/components/ui';
 import { subcuentaSinImporte } from './montosSubcuenta';
+import { crearSubcuenta, desglosarUnidades, itemsPorRepartir, recalcularSubcuentas } from './repartoSubcuentas';
+import { estiloCuenta } from './estiloCuenta';
+import { TarjetaSeccion } from './TarjetaSeccion';
 
 interface Paso1AsignacionItemsProps {
   items: ItemParaDividirDTO[];
@@ -27,470 +31,226 @@ export const Paso1AsignacionItems: React.FC<Paso1AsignacionItemsProps> = ({
   onActualizarItems,
   onActualizarSubcuentas,
 }) => {
-  const [itemsSeleccionadosIds, setItemsSeleccionadosIds] = useState<string[]>([]);
+  const [seleccionados, setSeleccionados] = useState<string[]>([]);
 
-  // Cálculos de progreso Cero Azar
-  const totalItemsCount = items.length;
-  const itemsAsignados = items.filter((i) => i.subcuenta_asignada_id !== null && i.subcuenta_asignada_id !== undefined);
-  const itemsPendientes = items.filter((i) => !i.subcuenta_asignada_id);
+  const pendientes = itemsPorRepartir(items, subcuentas);
+  const hayRepartidos = pendientes.length < items.length;
+  const platos = seleccionados.length === 1 ? 'plato' : 'platos';
 
-  const totalBrutoComanda = items.reduce((acc, i) => acc + i.subtotal, 0);
-  const totalAsignado = itemsAsignados.reduce((acc, i) => acc + i.subtotal, 0);
-  const totalPendiente = totalBrutoComanda - totalAsignado;
-  const porcentajeAsignado = totalItemsCount > 0 ? Math.round((itemsAsignados.length / totalItemsCount) * 100) : 0;
-  const es100Porciento = itemsPendientes.length === 0;
+  const alternar = (id: string) =>
+    setSeleccionados((prev) => (prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]));
 
-  // Toggle selección de un ítem en la bandeja
-  const toggleSeleccionItem = (id: string) => {
-    setItemsSeleccionadosIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
+  const aplicar = (nuevosItems: ItemParaDividirDTO[], cuentas = subcuentas) => {
+    onActualizarItems(nuevosItems);
+    onActualizarSubcuentas(recalcularSubcuentas(cuentas, nuevosItems));
   };
 
-  // Desglosar unidades múltiples (si hay platos con cantidad > 1)
-  const handleDesglosarUnidades = () => {
-    const nuevosItems: ItemParaDividirDTO[] = [];
-    let huboDesglose = false;
-
-    items.forEach((item) => {
-      if (item.cantidad > 1) {
-        huboDesglose = true;
-        for (let idx = 0; idx < item.cantidad; idx++) {
-          nuevosItems.push({
-            ...item,
-            id: `${item.id}-u${idx + 1}`,
-            cantidad: 1,
-            subtotal: item.precio_unitario,
-            subcuenta_asignada_id: null,
-          });
-        }
-      } else {
-        nuevosItems.push(item);
-      }
-    });
-
-    if (huboDesglose) {
-      onActualizarItems(nuevosItems);
-      // Re-sincronizar subcuentas vaciándolas para reasignar limpiamente
-      const subcuentasLimpias = subcuentas.map((s) => ({
-        ...s,
-        items: [],
-        subtotal_bruto: 0,
-        total_neto: 0,
-      }));
-      onActualizarSubcuentas(subcuentasLimpias);
-      setItemsSeleccionadosIds([]);
-    }
+  const handleDesglosar = () => {
+    aplicar(desglosarUnidades(items));
+    setSeleccionados([]);
   };
 
-  // Asignar los ítems seleccionados (o un ítem específico) a una subcuenta dada
-  const asignarASubcuenta = (subcuentaId: string, itemIdsAAsignar?: string[]) => {
-    const ids = itemIdsAAsignar && itemIdsAAsignar.length > 0 ? itemIdsAAsignar : itemsSeleccionadosIds;
-    if (ids.length === 0) return;
-
-    // Actualizar items marcando subcuenta_asignada_id
-    const itemsActualizados = items.map((item) =>
-      ids.includes(item.id) ? { ...item, subcuenta_asignada_id: subcuentaId } : item
-    );
-    onActualizarItems(itemsActualizados);
-
-    // Re-calcular los ítems y subtotales en cada subcuenta
-    const subcuentasActualizadas = subcuentas.map((sub) => {
-      const itemsDeEstaSub = itemsActualizados.filter((i) => i.subcuenta_asignada_id === sub.id);
-      const subtotalBruto = itemsDeEstaSub.reduce((acc, i) => acc + i.subtotal, 0);
-      return {
-        ...sub,
-        items: itemsDeEstaSub,
-        subtotal_bruto: subtotalBruto,
-        total_neto: subtotalBruto, // El paso 2 recalculará promos y medios de pago
-      };
-    });
-    onActualizarSubcuentas(subcuentasActualizadas);
-    setItemsSeleccionadosIds([]);
+  const asignarASubcuenta = (subcuentaId: string) => {
+    if (seleccionados.length === 0) return;
+    aplicar(items.map((i) => (seleccionados.includes(i.id) ? { ...i, subcuenta_asignada_id: subcuentaId } : i)));
+    setSeleccionados([]);
   };
 
-  // Devolver un ítem específico a la bandeja
-  const devolverABandeja = (itemId: string) => {
-    const itemsActualizados = items.map((i) =>
-      i.id === itemId ? { ...i, subcuenta_asignada_id: null } : i
-    );
-    onActualizarItems(itemsActualizados);
+  const devolver = (itemId: string) =>
+    aplicar(items.map((i) => (i.id === itemId ? { ...i, subcuenta_asignada_id: null } : i)));
 
-    const subcuentasActualizadas = subcuentas.map((sub) => {
-      const itemsDeEstaSub = itemsActualizados.filter((i) => i.subcuenta_asignada_id === sub.id);
-      const subtotalBruto = itemsDeEstaSub.reduce((acc, i) => acc + i.subtotal, 0);
-      return {
-        ...sub,
-        items: itemsDeEstaSub,
-        subtotal_bruto: subtotalBruto,
-        total_neto: subtotalBruto,
-      };
-    });
-    onActualizarSubcuentas(subcuentasActualizadas);
+  const reiniciar = () => {
+    aplicar(items.map((i) => ({ ...i, subcuenta_asignada_id: null })));
+    setSeleccionados([]);
   };
 
-  // Devolver todos los ítems a la bandeja
-  const devolverTodosABandeja = () => {
-    const itemsActualizados = items.map((i) => ({ ...i, subcuenta_asignada_id: null }));
-    onActualizarItems(itemsActualizados);
-
-    const subcuentasActualizadas = subcuentas.map((sub) => ({
-      ...sub,
-      items: [],
-      subtotal_bruto: 0,
-      total_neto: 0,
-    }));
-    onActualizarSubcuentas(subcuentasActualizadas);
-    setItemsSeleccionadosIds([]);
-  };
-
-  // Agregar una nueva subcuenta (hasta comensales o ilimitada)
-  const handleCrearSubcuenta = () => {
-    const nuevoNumero = subcuentas.length + 1;
-    const letras = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];    const letra = letras[nuevoNumero - 1] || `${nuevoNumero}`;
-
-    const nuevaSubcuenta: SubcuentaConfigDTO = {
-      id: `sub-${nuevoNumero}`,
-      numero_subcuenta: nuevoNumero,
-      nombre_referencia: `Comensal ${letra}`,
-      items: [],
-      tipo_comprobante: nuevoNumero === 1 ? 'factura' : 'boleta',
-      documento_cliente: nuevoNumero === 1 ? '' : CONSUMIDOR_FINAL_DOC,
-      nombre_cliente: nuevoNumero === 1 ? '' : CONSUMIDOR_FINAL_NOMBRE,
-      direccion_cliente: '',
-      consumidor_final_sin_doc: nuevoNumero !== 1,
-      medio_pago: 'efectivo',
-      subtotal_bruto: 0,
-      descuento: 0,
-      monto_recargo: 0,
-      total_neto: 0,
-      base_imponible: 0,
-      igv: 0,
-    };
-
-    onActualizarSubcuentas([...subcuentas, nuevaSubcuenta]);
-  };
-
-  // Eliminar subcuenta si está vacía y hay más de 2
-  const handleEliminarSubcuenta = (subId: string) => {
+  // Solo se puede eliminar una cuenta vacía y mientras queden más de 2
+  const eliminarSubcuenta = (subId: string) => {
     if (subcuentas.length <= 2) return;
-    // Si tenía items, devolverlos a bandeja
-    const itemsActualizados = items.map((i) =>
-      i.subcuenta_asignada_id === subId ? { ...i, subcuenta_asignada_id: null } : i
+    aplicar(
+      items.map((i) => (i.subcuenta_asignada_id === subId ? { ...i, subcuenta_asignada_id: null } : i)),
+      subcuentas.filter((s) => s.id !== subId).map((s, idx) => ({ ...s, numero_subcuenta: idx + 1 }))
     );
-    onActualizarItems(itemsActualizados);
-
-    const filtradas = subcuentas
-      .filter((s) => s.id !== subId)
-      .map((s, idx) => ({ ...s, numero_subcuenta: idx + 1 }));
-    onActualizarSubcuentas(filtradas);
   };
 
   return (
-    <div className="space-y-4">
-      {/* 1. Barra de Progreso y Control Cero Azar Operativo */}
-      <div className="p-3.5 rounded-xl bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-md border border-slate-800">
-        <div className="flex items-center gap-3">
-          <div
-            className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs ${
-              es100Porciento
-                ? 'bg-emerald-500 text-slate-950 ring-2 ring-emerald-400/40'
-                : 'bg-amber-500 text-slate-950 animate-pulse'
-            }`}
-          >
-            {es100Porciento ? <CheckCircle2 className="w-5 h-5" /> : `${porcentajeAsignado}%`}
-          </div>
-
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-xs tracking-wide">
-                {es100Porciento
-                  ? '✓ 100% ASIGNADO: Todos los platos han sido distribuidos'
-                  : `⏳ ${itemsAsignados.length} de ${totalItemsCount} platos distribuidos (${porcentajeAsignado}%)`}
-              </span>
-              <span className="text-[10px] font-mono px-2 py-0.2 rounded bg-slate-800 text-slate-300 border border-slate-700">
-                Total: S/ {totalBrutoComanda.toFixed(2)}
-              </span>
-            </div>
-
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              Asignado: <strong className="text-emerald-400">S/ {totalAsignado.toFixed(2)}</strong>
-              {' • '}
-              Pendiente:{' '}
-              <strong className={totalPendiente > 0 ? 'text-amber-400 font-bold' : 'text-slate-400'}>
-                S/ {totalPendiente.toFixed(2)}
-              </strong>
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5 self-start sm:self-center px-2.5 py-1 rounded-lg bg-slate-800/80 border border-slate-700 text-[11px] text-slate-300">
-          <ShieldCheck className="w-3.5 h-3.5 text-aurea-copper" />
-          <span>Cero Azar Operativo</span>
-        </div>
-      </div>
-
-      {/* 2. Cuerpo Principal: Bandeja Izquierda (50%) vs Subcuentas Derecha (50%) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {/* PANEL IZQUIERDO: BANDEJA DE ÍTEMS DE LA COMANDA */}
-        <div className="flex flex-col rounded-xl border border-slate-200 bg-white overflow-hidden shadow-2xs">
-          {/* Header Bandeja */}
-          <div className="p-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-            <span className="font-bold text-xs text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-              <Utensils className="w-3.5 h-3.5 text-aurea-copper" />
-              Bandeja de Ítems ({items.length})
-            </span>
-
-            <div className="flex items-center gap-2">
-              {items.some((i) => i.cantidad > 1) && (
-                <button
-                  type="button"
-                  onClick={handleDesglosarUnidades}
-                  className="px-2 py-1 rounded-lg text-[10px] font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition-colors flex items-center gap-1"
-                  title="Divide platos con cantidad > 1 en líneas individuales de 1 unidad"
-                >
-                  <Scissors className="w-3 h-3 text-aurea-copper" />
-                  <span>Desglosar Unidades</span>
-                </button>
-              )}
-
-              {itemsAsignados.length > 0 && (
-                <button
-                  type="button"
-                  onClick={devolverTodosABandeja}
-                  className="px-2 py-1 rounded-lg text-[10px] font-semibold bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 transition-colors flex items-center gap-1"
-                >
-                  <RotateCcw className="w-3 h-3" />
-                  <span>Restablecer</span>
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Lista de Ítems en Bandeja */}
-          <div className="p-3 space-y-2 max-h-[360px] overflow-y-auto">
-            {items.map((item) => {
-              const estaAsignado = item.subcuenta_asignada_id !== null && item.subcuenta_asignada_id !== undefined;
-              const subAsignada = subcuentas.find((s) => s.id === item.subcuenta_asignada_id);
-              const estaSeleccionado = itemsSeleccionadosIds.includes(item.id);
-
-              return (
-                <div
-                  key={item.id}
-                  onClick={() => !estaAsignado && toggleSeleccionItem(item.id)}
-                  className={`p-2.5 rounded-xl border transition-all flex items-start justify-between select-none ${
-                    estaAsignado
-                      ? 'bg-slate-50 border-slate-200 opacity-60'
-                      : estaSeleccionado
-                      ? 'bg-amber-500/10 border-amber-500 ring-2 ring-amber-400/40 cursor-pointer shadow-xs'
-                      : 'bg-white hover:bg-slate-50 border-slate-200 hover:border-slate-300 cursor-pointer shadow-2xs'
-                  }`}
-                >
-                  <div className="flex items-start gap-2.5 flex-1 pr-2">
-                    {/* Checkbox táctil */}
-                    <div
-                      className={`w-4 h-4 rounded border mt-0.5 flex items-center justify-center transition-colors ${
-                        estaAsignado
-                          ? 'bg-slate-200 border-slate-300 text-slate-400'
-                          : estaSeleccionado
-                          ? 'bg-amber-500 border-amber-600 text-white'
-                          : 'border-slate-300 bg-white'
+    <div className="flex-1 min-h-0 flex flex-col">
+      <div className="flex-1 min-h-0 overflow-y-auto md:overflow-hidden flex flex-col [&>*]:shrink-0 md:grid md:grid-cols-2 md:grid-rows-[minmax(0,1fr)] gap-4 p-3 sm:p-4">
+        <TarjetaSeccion
+          icono={Utensils}
+          titulo={`Por repartir (${pendientes.length})`}
+          className="flex flex-col md:min-h-0"
+          accion={
+            items.some((i) => i.cantidad > 1) && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleDesglosar}
+                leftIcon={<Scissors className="w-4 h-4" aria-hidden="true" />}
+                title="Separa los platos con más de una unidad en líneas de 1"
+              >
+                Separar por unidad
+              </Button>
+            )
+          }
+        >
+          {pendientes.length === 0 ? (
+            <EstadoVacio icono={CheckCircle2} titulo="Todo repartido" descripcion="Revisa las cuentas y continúa." />
+          ) : (
+            <ul className="p-2 flex flex-col gap-2 md:min-h-0 md:overflow-y-auto">
+              {pendientes.map((item) => {
+                const marcado = seleccionados.includes(item.id);
+                return (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      aria-pressed={marcado}
+                      onClick={() => alternar(item.id)}
+                      className={`w-full min-h-14 text-left rounded-xl border px-3 py-2 flex items-center gap-3 transition-colors ${
+                        marcado
+                          ? 'border-aurea-navy bg-champan-100 ring-1 ring-aurea-navy'
+                          : 'border-champan-200 bg-white hover:bg-aurea-ivory'
                       }`}
                     >
-                      {estaSeleccionado && <span className="text-[10px] font-black">✓</span>}
-                      {estaAsignado && <span className="text-[8px]">✓</span>}
-                    </div>
-
-                    <div>
-                      <div className="font-semibold text-xs text-slate-900 flex items-center gap-1.5">
-                        <span className="font-mono text-aurea-copper font-bold">
-                          {item.cantidad}x
+                      <span
+                        className={`w-6 h-6 shrink-0 rounded-md border grid place-items-center ${
+                          marcado ? 'bg-aurea-navy border-aurea-navy text-aurea-champagne' : 'border-cobre-300 bg-white'
+                        }`}
+                        aria-hidden="true"
+                      >
+                        {marcado && <Check className="w-4 h-4" />}
+                      </span>
+                      <span className="mr-auto min-w-0">
+                        <span className="block text-sm font-semibold text-aurea-navy">
+                          <span className="inline-block rounded-md bg-champan-100 px-1.5 mr-1.5 text-cobre-700 tabular-nums">
+                            {item.cantidad}×
+                          </span>
+                          {item.nombre}
                         </span>
-                        <span>{item.nombre}</span>
-                      </div>
+                        {item.nota_cocina && <span className="block text-xs text-aurea-navy/70">{item.nota_cocina}</span>}
+                      </span>
+                      <span className="text-sm font-bold text-aurea-navy tabular-nums whitespace-nowrap">
+                        S/ {item.subtotal.toFixed(2)}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </TarjetaSeccion>
 
-                      {item.nota_cocina && (
-                        <p className="text-[11px] text-slate-500 italic mt-0.5">
-                          ↳ {item.nota_cocina}
-                        </p>
-                      )}
+        <div className="flex flex-col gap-2 md:min-h-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-sm font-bold text-aurea-navy mr-auto">Cuentas ({subcuentas.length})</h3>
+            {hayRepartidos && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={reiniciar}
+                leftIcon={<RotateCcw className="w-4 h-4" aria-hidden="true" />}
+              >
+                Reiniciar
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onActualizarSubcuentas([...subcuentas, crearSubcuenta(subcuentas)])}
+              leftIcon={<Plus className="w-4 h-4" aria-hidden="true" />}
+            >
+              Agregar cuenta
+            </Button>
+          </div>
 
-                      {/* Badge de asignación */}
-                      {estaAsignado ? (
-                        <span className="inline-block mt-1 px-1.5 py-0.2 rounded text-[9px] font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                          ↳ Asignado a: Subcuenta {subAsignada?.numero_subcuenta || '1'} ({subAsignada?.nombre_referencia})
-                        </span>
-                      ) : (
-                        <span className="inline-block mt-1 px-1.5 py-0.2 rounded text-[9px] font-medium bg-amber-100 text-amber-900">
-                          ● Pendiente de asignar
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col items-end shrink-0">
-                    <span className="font-serif font-bold text-slate-900 text-xs">
-                      S/ {item.subtotal.toFixed(2)}
+          <div className="flex flex-col gap-2 md:min-h-0 md:overflow-y-auto">
+            {subcuentas.map((sub) => {
+              const estilo = estiloCuenta(sub.numero_subcuenta);
+              return (
+                <section
+                  key={sub.id}
+                  aria-label={`Cuenta ${sub.numero_subcuenta}, ${sub.nombre_referencia}`}
+                  className={`shrink-0 overflow-hidden rounded-2xl border border-cobre-200 border-l-4 ${estilo.filete} bg-white shadow-sm`}
+                >
+                  <div className={`flex items-center gap-2 px-3 min-h-12 ${estilo.cabecera}`}>
+                    <span
+                      className={`w-7 h-7 shrink-0 rounded-full grid place-items-center text-sm font-bold ${estilo.numero}`}
+                    >
+                      {sub.numero_subcuenta}
                     </span>
+                    <p className="mr-auto text-sm font-bold text-aurea-navy truncate">{sub.nombre_referencia}</p>
+                    <span className="font-serif font-bold text-lg text-aurea-navy tabular-nums whitespace-nowrap">
+                      S/ {sub.subtotal_bruto.toFixed(2)}
+                    </span>
+                    {subcuentas.length > 2 && sub.items.length === 0 && (
+                      <IconButton
+                        etiqueta={`Eliminar cuenta ${sub.numero_subcuenta}`}
+                        icono={Trash2}
+                        variant="danger"
+                        onClick={() => eliminarSubcuenta(sub.id)}
+                      />
+                    )}
                   </div>
-                </div>
+
+                  {subcuentaSinImporte(sub) && (
+                    <p className="mx-3 mt-2 flex items-start gap-2 rounded-xl border border-estado-alerta-300 bg-estado-alerta-50 px-3 py-2 text-sm text-estado-alerta-800">
+                      <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                      Solo productos de S/ 0.00: agrega un producto con precio a esta cuenta.
+                    </p>
+                  )}
+
+                  {sub.items.length > 0 && (
+                    <ul className="divide-y divide-champan-200">
+                      {sub.items.map((it) => (
+                        <li key={it.id} className="flex items-center gap-2 pl-3 pr-1 text-sm text-aurea-navy">
+                          <span className="text-cobre-700 font-semibold tabular-nums">{it.cantidad}×</span>
+                          <span className="mr-auto min-w-0 truncate">{it.nombre}</span>
+                          <span className="tabular-nums whitespace-nowrap">S/ {it.subtotal.toFixed(2)}</span>
+                          <IconButton etiqueta={`Quitar ${it.nombre}`} icono={X} onClick={() => devolver(it.id)} />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {seleccionados.length > 0 ? (
+                    <div className="hidden md:block p-2">
+                      <Button
+                        className="w-full"
+                        onClick={() => asignarASubcuenta(sub.id)}
+                        leftIcon={<ArrowDownToLine className="w-4 h-4" aria-hidden="true" />}
+                      >
+                        Pasar {seleccionados.length} {platos} aquí
+                      </Button>
+                    </div>
+                  ) : (
+                    sub.items.length === 0 && (
+                      <p className="px-3 py-3 text-sm text-aurea-navy/70 border-t border-champan-200">
+                        Sin platos. Toca uno de la lista para pasarlo aquí.
+                      </p>
+                    )
+                  )}
+                </section>
               );
             })}
           </div>
-
-          {/* Dock Táctil de Transferencia Rápida */}
-          <div className="p-3 bg-slate-50 border-t border-slate-200 space-y-2">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-              Transferencia Rápida ({itemsSeleccionadosIds.length} seleccionados):
-            </span>
-            <div className="flex flex-wrap gap-1.5">
-              {subcuentas.map((sub) => (
-                <button
-                  key={sub.id}
-                  type="button"
-                  disabled={itemsSeleccionadosIds.length === 0}
-                  onClick={() => asignarASubcuenta(sub.id)}
-                  className={`py-1.5 px-3 rounded-lg text-xs font-bold transition-all flex items-center gap-1 min-h-[38px] active:scale-95 ${
-                    itemsSeleccionadosIds.length === 0
-                      ? 'bg-slate-200 text-slate-400 cursor-not-allowed border border-slate-300'
-                      : 'bg-aurea-navy hover:bg-[#123156] text-aurea-champagne border border-aurea-copper/50 shadow-sm'
-                  }`}
-                >
-                  <span>Asignar a Subcuenta {sub.numero_subcuenta}</span>
-                  <ArrowRight className="w-3 h-3 text-aurea-copper" />
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
+      </div>
 
-        {/* PANEL DERECHO: SUBCUENTAS CREADAS EN MESA */}
-        <div className="flex flex-col rounded-xl border border-slate-200 bg-white overflow-hidden shadow-2xs">
-          {/* Header Subcuentas */}
-          <div className="p-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-            <span className="font-bold text-xs text-slate-800 uppercase tracking-wider">
-              Subcuentas Creadas ({subcuentas.length} activas)
-            </span>
-
-            <button
-              type="button"
-              onClick={handleCrearSubcuenta}
-              className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors flex items-center gap-1 shadow-2xs active:scale-95"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>＋ Subcuenta {subcuentas.length + 1}</span>
-            </button>
-          </div>
-
-          {/* Tarjetas de Subcuentas */}
-          <div className="p-3 space-y-3 max-h-[440px] overflow-y-auto">
+      {/* En móvil las cuentas quedan bajo la lista: los destinos se ofrecen siempre a la vista */}
+      {seleccionados.length > 0 && (
+        <div className="md:hidden shrink-0 border-t border-cobre-300 bg-white px-3 py-2">
+          <p className="text-xs font-semibold text-aurea-navy mb-1.5">
+            Pasar {seleccionados.length} {platos} a:
+          </p>
+          <div className="flex gap-2 overflow-x-auto">
             {subcuentas.map((sub) => (
-              <div
-                key={sub.id}
-                className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 hover:border-slate-300 transition-colors shadow-2xs"
-              >
-                {/* Cabecera de la Subcuenta */}
-                <div className="flex items-center justify-between border-b border-slate-200 pb-2 mb-2">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-900 text-white">
-                      SUB-0{sub.numero_subcuenta}
-                    </span>
-                    <span className="font-semibold text-xs text-slate-800">
-                      Subcuenta {sub.numero_subcuenta} ({sub.nombre_referencia})
-                    </span>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <span className="font-serif font-bold text-sm text-slate-900">
-                      S/ {sub.subtotal_bruto.toFixed(2)}
-                    </span>
-
-                    {subcuentas.length > 2 && sub.items.length === 0 && (
-                      <button
-                        type="button"
-                        onClick={() => handleEliminarSubcuenta(sub.id)}
-                        className="p-1 text-slate-400 hover:text-rose-600 transition-colors"
-                        title="Eliminar subcuenta vacía"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {subcuentaSinImporte(sub) && (
-                  <div className="mb-2 p-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-800 font-medium">
-                    Solo productos de S/ 0.00: agrega un producto con precio a esta subcuenta.
-                  </div>
-                )}
-
-                {/* Ítems asignados a esta subcuenta */}
-                {sub.items.length === 0 ? (
-                  <div className="py-4 text-center text-slate-400 text-xs italic">
-                    Sin platos asignados. Selecciona ítems de la bandeja y presiona &apos;Asignar a Subcuenta {sub.numero_subcuenta}&apos;.
-                  </div>
-                ) : (
-                  <div className="space-y-1.5">
-                    {sub.items.map((it) => (
-                      <div
-                        key={it.id}
-                        className="p-2 rounded-lg bg-white border border-slate-200/80 flex items-center justify-between text-xs"
-                      >
-                        <div className="flex items-center gap-1.5 pr-2">
-                          <span className="font-mono text-aurea-copper font-bold text-[11px]">
-                            {it.cantidad}x
-                          </span>
-                          <span className="text-slate-800 font-medium text-[11px]">
-                            {it.nombre}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span className="font-serif font-bold text-slate-800 text-[11px]">
-                            S/ {it.subtotal.toFixed(2)}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => devolverABandeja(it.id)}
-                            className="text-[10px] text-slate-400 hover:text-amber-700 font-medium flex items-center gap-0.5 px-1 py-0.5 rounded hover:bg-slate-100"
-                            title="Devolver a bandeja"
-                          >
-                            <RotateCcw className="w-2.5 h-2.5" />
-                            <span>Quitar</span>
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <Button key={sub.id} className="flex-1 whitespace-nowrap px-3" onClick={() => asignarASubcuenta(sub.id)}>
+                Cuenta {sub.numero_subcuenta}
+              </Button>
             ))}
           </div>
         </div>
-      </div>
-
-      {/* 3. Footer informativo de estado */}
-      <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs text-slate-600">
-        <span className="flex items-center gap-1.5">
-          {es100Porciento ? (
-            <>
-              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-              <strong className="text-slate-900">
-                Todos los platos han sido asignados correctamente.
-              </strong>{' '}
-              Puedes continuar al Paso 2 para configurar comprobantes.
-            </>
-          ) : (
-            <>
-              <AlertTriangle className="w-4 h-4 text-amber-600" />
-              <span>
-                Quedan <strong>{itemsPendientes.length} platos sin asignar</strong> (S/{' '}
-                {totalPendiente.toFixed(2)} pendientes). Asígnalos para habilitar el Paso 2.
-              </span>
-            </>
-          )}
-        </span>
-      </div>
+      )}
     </div>
   );
 };
