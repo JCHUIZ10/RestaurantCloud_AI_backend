@@ -230,11 +230,11 @@ export const Paso1PlanSelector: React.FC<Paso1PlanSelectorProps> = ({
           {/* Celda 1: Plan Starter */}
           <div className="lp-apron-header-cell border-r border-aurea-copper/20">
             <div>
-              <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-aurea-copper/10 text-aurea-copper border border-aurea-copper/20 mb-2">
+              <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-aurea-copper/10 text-aurea-copper border border-aurea-copper/20 mb-2">
                 Para Iniciar
               </span>
               <h4 className="font-serif text-xl font-bold text-aurea-navy">{planStarter.nombre}</h4>
-              <p className="text-[11px] text-aurea-navy/70 mt-1 min-h-[30px] leading-snug">
+              <p className="text-xs text-aurea-navy/70 mt-1 min-h-[30px] leading-snug">
                 {planStarter.descripcion}
               </p>
               <div className="mt-4 flex items-baseline gap-1">
@@ -245,7 +245,7 @@ export const Paso1PlanSelector: React.FC<Paso1PlanSelectorProps> = ({
                 <span className="text-xs text-aurea-navy/60 font-medium">/ mes</span>
               </div>
               {esAnual && (
-                <div className="text-[10px] text-aurea-navy/60 font-medium mt-1">
+                <div className="text-xs text-aurea-navy/60 font-medium mt-1">
                   S/ {planStarter.precio_anual.toFixed(2)} al año
                 </div>
               )}
@@ -268,11 +268,11 @@ export const Paso1PlanSelector: React.FC<Paso1PlanSelectorProps> = ({
           {/* Celda 2: Plan Pro (Más Elegido con sombreado elegante) */}
           <div className="lp-apron-header-cell lp-apron-pro-col lp-apron-pro-header">
             <div>
-              <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-aurea-copper/15 text-[#8B5A2B] border border-aurea-copper/30 mb-2">
+              <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-aurea-copper/15 text-[#8B5A2B] border border-aurea-copper/30 mb-2">
                 Más Elegido
               </span>
               <h4 className="font-serif text-xl font-bold text-aurea-navy">{planPro.nombre}</h4>
-              <p className="text-[11px] text-aurea-navy/75 mt-1 min-h-[30px] leading-snug">
+              <p className="text-xs text-aurea-navy/75 mt-1 min-h-[30px] leading-snug">
                 {planPro.descripcion}
               </p>
               <div className="mt-4 flex items-baseline gap-1">
@@ -283,7 +283,7 @@ export const Paso1PlanSelector: React.FC<Paso1PlanSelectorProps> = ({
                 <span className="text-xs text-aurea-navy/60 font-medium">/ mes</span>
               </div>
               {esAnual && (
-                <div className="text-[10px] text-aurea-navy/60 font-medium mt-1">
+                <div className="text-xs text-aurea-navy/60 font-medium mt-1">
                   S/ {planPro.precio_anual.toFixed(2)} al año
                 </div>
               )}
@@ -306,11 +306,11 @@ export const Paso1PlanSelector: React.FC<Paso1PlanSelectorProps> = ({
           {/* Celda 3: Plan Enterprise */}
           <div className="lp-apron-header-cell">
             <div>
-              <span className="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-aurea-copper/10 text-aurea-copper border border-aurea-copper/20 mb-2">
+              <span className="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-aurea-copper/10 text-aurea-copper border border-aurea-copper/20 mb-2">
                 Multi-Sede
               </span>
               <h4 className="font-serif text-xl font-bold text-aurea-navy">{planEnterprise.nombre}</h4>
-              <p className="text-[11px] text-aurea-navy/70 mt-1 min-h-[30px] leading-snug">
+              <p className="text-xs text-aurea-navy/70 mt-1 min-h-[30px] leading-snug">
                 {planEnterprise.descripcion}
               </p>
               <div className="mt-4 flex items-baseline gap-1">
@@ -321,7 +321,7 @@ export const Paso1PlanSelector: React.FC<Paso1PlanSelectorProps> = ({
                 <span className="text-xs text-aurea-navy/60 font-medium">/ mes</span>
               </div>
               {esAnual && (
-                <div className="text-[10px] text-aurea-navy/60 font-medium mt-1">
+                <div className="text-xs text-aurea-navy/60 font-medium mt-1">
                   S/ {planEnterprise.precio_anual.toFixed(2)} al año
                 </div>
               )}
@@ -358,7 +358,7 @@ export const Paso1PlanSelector: React.FC<Paso1PlanSelectorProps> = ({
                   <div>
                     <span className="text-sm font-bold text-aurea-navy">{fila.nombre}</span>
                     {fila.subtexto && (
-                      <span className="block text-[11px] text-aurea-navy/60 mt-0.5 leading-snug">
+                      <span className="block text-xs text-aurea-navy/60 mt-0.5 leading-snug">
                         {fila.subtexto}
                       </span>
                     )}
@@ -450,11 +450,11 @@ export const Paso1PlanSelector: React.FC<Paso1PlanSelectorProps> = ({
         {/* Tarjeta de Resumen Activa en Móvil */}
         <div className="bg-white rounded-2xl p-6 border border-aurea-copper/30 shadow-sm">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-aurea-copper">
+            <span className="text-xs font-bold uppercase tracking-wider text-aurea-copper">
               {mobileActivePlan.id === 2 ? 'Más Elegido' : mobileActivePlan.id === 1 ? 'Para Iniciar' : 'Multi-Sede'}
             </span>
             {planSeleccionadoId === mobileActivePlan.id && (
-              <span className="text-[10px] font-bold uppercase tracking-wider bg-aurea-navy text-aurea-champagne px-2 py-0.5 rounded-full">
+              <span className="text-xs font-bold uppercase tracking-wider bg-aurea-navy text-aurea-champagne px-2 py-0.5 rounded-full">
                 Seleccionado
               </span>
             )}
@@ -476,7 +476,7 @@ export const Paso1PlanSelector: React.FC<Paso1PlanSelectorProps> = ({
           </div>
 
           {esAnual && (
-            <div className="text-[11px] text-aurea-navy/60 font-medium mt-1">
+            <div className="text-xs text-aurea-navy/60 font-medium mt-1">
               S/ {mobileActivePlan.precio_anual.toFixed(2)} al año
             </div>
           )}
@@ -500,7 +500,7 @@ export const Paso1PlanSelector: React.FC<Paso1PlanSelectorProps> = ({
           <div className="mt-8 space-y-6">
             {TABLA_COMPARATIVA.map((cat, idx) => (
               <div key={idx} className="space-y-2">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-aurea-copper pb-1 border-b border-aurea-copper/20">
+                <div className="text-xs font-bold uppercase tracking-wider text-aurea-copper pb-1 border-b border-aurea-copper/20">
                   {cat.titulo}
                 </div>
                 <div className="space-y-2.5">

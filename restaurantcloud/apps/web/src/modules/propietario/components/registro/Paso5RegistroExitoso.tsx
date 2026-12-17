@@ -88,7 +88,7 @@ export const Paso5RegistroExitoso: React.FC<Paso5RegistroExitosoProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div>
-              <span className="text-aurea-navy/60 block text-[10px] uppercase font-mono">
+              <span className="text-aurea-navy/60 block text-xs uppercase font-mono">
                 Empresa Registrada:
               </span>
               <span className="font-bold text-aurea-navy text-sm">
@@ -97,7 +97,7 @@ export const Paso5RegistroExitoso: React.FC<Paso5RegistroExitosoProps> = ({
             </div>
 
             <div>
-              <span className="text-aurea-navy/60 block text-[10px] uppercase font-mono">
+              <span className="text-aurea-navy/60 block text-xs uppercase font-mono">
                 Número de RUC:
               </span>
               <span className="font-bold font-mono text-aurea-navy text-sm">
@@ -106,7 +106,7 @@ export const Paso5RegistroExitoso: React.FC<Paso5RegistroExitosoProps> = ({
             </div>
 
             <div>
-              <span className="text-aurea-navy/60 block text-[10px] uppercase font-mono">
+              <span className="text-aurea-navy/60 block text-xs uppercase font-mono">
                 Plan Seleccionado:
               </span>
               <span className="font-bold text-aurea-navy">
@@ -116,7 +116,7 @@ export const Paso5RegistroExitoso: React.FC<Paso5RegistroExitosoProps> = ({
             </div>
 
             <div>
-              <span className="text-aurea-navy/60 block text-[10px] uppercase font-mono">
+              <span className="text-aurea-navy/60 block text-xs uppercase font-mono">
                 Próxima Facturación:
               </span>
               <span className="font-medium text-aurea-navy flex items-center gap-1">
@@ -132,7 +132,7 @@ export const Paso5RegistroExitoso: React.FC<Paso5RegistroExitosoProps> = ({
               type="button"
               onClick={handleDescargar}
               disabled={descargando}
-              className="w-full py-2.5 px-4 rounded-xl border-2 border-aurea-navy bg-white hover:bg-aurea-navy hover:text-white text-aurea-navy font-bold text-xs transition-all flex items-center justify-center gap-2 shadow-sm"
+              className="w-full min-h-11 py-2.5 px-4 rounded-xl border-2 border-aurea-navy bg-white hover:bg-aurea-navy hover:text-white text-aurea-navy font-bold text-xs transition-all flex items-center justify-center gap-2 shadow-sm"
             >
               <Download className="w-4 h-4" />
               <span>
@@ -154,7 +154,7 @@ export const Paso5RegistroExitoso: React.FC<Paso5RegistroExitosoProps> = ({
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
               Soporte & Acompañamiento 24/7
             </span>
-            <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+            <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
               {resultado.soporte_emergencia.disponibilidad}
             </span>
           </div>
@@ -164,7 +164,7 @@ export const Paso5RegistroExitoso: React.FC<Paso5RegistroExitosoProps> = ({
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="p-2.5 rounded-xl bg-emerald-50/60 border border-emerald-200 text-emerald-800 hover:bg-emerald-100 transition-colors flex items-center gap-2 font-medium"
+              className="min-h-11 p-2.5 rounded-xl bg-emerald-50/60 border border-emerald-200 text-emerald-800 hover:bg-emerald-100 transition-colors flex items-center gap-2 font-medium"
             >
               <MessageCircle className="w-4 h-4 text-emerald-600" />
               <span>WhatsApp: {resultado.soporte_emergencia.whatsapp}</span>
@@ -172,10 +172,10 @@ export const Paso5RegistroExitoso: React.FC<Paso5RegistroExitosoProps> = ({
 
             <a
               href={`mailto:${resultado.soporte_emergencia.correo}`}
-              className="p-2.5 rounded-xl bg-aurea-ivory border border-aurea-copper/30 text-aurea-navy hover:bg-white transition-colors flex items-center gap-2 font-medium"
+              className="min-h-11 p-2.5 rounded-xl bg-aurea-ivory border border-aurea-copper/30 text-aurea-navy hover:bg-white transition-colors flex items-center gap-2 font-medium"
             >
               <Mail className="w-4 h-4 text-aurea-copper" />
-              <span>{resultado.soporte_emergencia.correo}</span>
+              <span className="break-all">{resultado.soporte_emergencia.correo}</span>
             </a>
           </div>
         </div>
@@ -190,7 +190,7 @@ export const Paso5RegistroExitoso: React.FC<Paso5RegistroExitosoProps> = ({
             <span>Ir a mi panel de control</span>
             <ArrowRight className="w-5 h-5 text-aurea-copper" />
           </button>
-          <p className="text-[11px] text-aurea-navy/60 mt-2">
+          <p className="text-xs text-aurea-navy/60 mt-2">
             Tu sesión como Propietario se iniciará automáticamente.
           </p>
         </div>

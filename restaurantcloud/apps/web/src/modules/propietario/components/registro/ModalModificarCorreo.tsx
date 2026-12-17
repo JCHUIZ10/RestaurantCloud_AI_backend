@@ -89,7 +89,7 @@ export const ModalModificarCorreo: React.FC<ModalModificarCorreoProps> = ({
               placeholder="ejemplo@gmail.com"
               className="w-full px-4 py-2.5 rounded-xl border border-aurea-copper/30 bg-white text-aurea-navy text-sm focus:outline-none focus:ring-2 focus:ring-aurea-copper focus:border-transparent transition-all"
             />
-            <p className="text-[10px] text-aurea-navy/60 mt-1">
+            <p className="text-xs text-aurea-navy/60 mt-1">
               Despacharemos un nuevo código OTP de 6 dígitos a esta nueva dirección.
             </p>
           </div>

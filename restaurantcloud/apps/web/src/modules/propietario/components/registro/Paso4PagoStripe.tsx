@@ -64,7 +64,7 @@ export const Paso4PagoStripe: React.FC<Paso4PagoStripeProps> = ({
               <div className="text-xs sm:text-sm">
                 <p className="font-bold">Pago Rechazado por el Banco</p>
                 <p className="mt-0.5">{errorPago}</p>
-                <p className="mt-1 text-[11px] text-rose-700">
+                <p className="mt-1 text-xs text-rose-700">
                   Tus datos de empresa están a salvo. Por favor verifica los datos o intenta con otra tarjeta.
                 </p>
               </div>
@@ -108,7 +108,7 @@ export const Paso4PagoStripe: React.FC<Paso4PagoStripeProps> = ({
         <aside className="lg:col-span-5 space-y-5 lg:sticky lg:top-24">
           <div className="bg-aurea-navy text-aurea-ivory rounded-3xl p-6 sm:p-7 border border-aurea-copper/30 shadow-xl space-y-5">
             <div className="border-b border-aurea-copper/20 pb-3">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-aurea-champagne">
+              <span className="text-xs font-semibold uppercase tracking-wider text-aurea-champagne">
                 Resumen de Compra
               </span>
               <h3 className="font-serif text-xl font-bold text-white mt-1">
@@ -131,7 +131,7 @@ export const Paso4PagoStripe: React.FC<Paso4PagoStripeProps> = ({
                       : 'Ciclo de renovación mensual recurrente'}
                   </span>
                   {esAnual && (
-                    <span className="text-[11px] text-aurea-champagne font-semibold block mt-1">
+                    <span className="text-xs text-aurea-champagne font-semibold block mt-1">
                       Equiv. {formatPEN(plan.precio_anual / 12)}/mes
                     </span>
                   )}
@@ -140,7 +140,7 @@ export const Paso4PagoStripe: React.FC<Paso4PagoStripeProps> = ({
                   <span className="text-xl font-bold font-sans">
                     {formatPEN(montoCobro)}
                   </span>
-                  <span className="text-[10px] text-white/60 block">
+                  <span className="text-xs text-white/60 block">
                     {esAnual ? '/ año + IGV' : '/ mes + IGV'}
                   </span>
                 </div>
@@ -148,7 +148,7 @@ export const Paso4PagoStripe: React.FC<Paso4PagoStripeProps> = ({
 
               {/* Inclusiones específicas del plan */}
               <div className="space-y-2 text-xs">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-aurea-copper block">
+                <span className="text-xs font-semibold uppercase tracking-wider text-aurea-copper block">
                   Incluye en este plan:
                 </span>
                 <ul className="space-y-2">
@@ -189,7 +189,7 @@ export const Paso4PagoStripe: React.FC<Paso4PagoStripeProps> = ({
                     {formatPEN(montoCobro)}
                   </span>
                 </div>
-                <p className="text-[10px] text-white/60 mt-1">
+                <p className="text-xs text-white/60 mt-1">
                   Monto final debitado en moneda nacional (PEN). Próxima renovación dentro de {esAnual ? '1 año' : '30 días'} calendario.
                 </p>
               </div>

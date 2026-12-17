@@ -354,7 +354,7 @@ export const RegistroEmpresaPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FFF9F0] pb-24">
+    <div className="min-h-screen bg-[#FFF9F0] pb-24 overflow-x-clip">
       {/* 1. Indicador de Progreso Responsive */}
       <RegistroStepper
         pasoActual={pasoActual}

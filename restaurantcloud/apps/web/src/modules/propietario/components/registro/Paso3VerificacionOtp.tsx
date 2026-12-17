@@ -115,7 +115,7 @@ export const Paso3VerificacionOtp: React.FC<Paso3VerificacionOtpProps> = ({
 
   return (
     <div className="max-w-xl mx-auto animate-fadeIn py-4">
-      <div className="bg-white rounded-3xl p-7 sm:p-10 border border-aurea-copper/30 shadow-[0_12px_36px_rgba(11,35,64,0.06)] text-center space-y-6">
+      <div className="bg-white rounded-3xl p-5 min-[400px]:p-7 sm:p-10 border border-aurea-copper/30 shadow-[0_12px_36px_rgba(11,35,64,0.06)] text-center space-y-6">
         {/* Icono central de correo */}
         <div className="w-16 h-16 rounded-3xl bg-aurea-ivory border-2 border-aurea-copper/40 text-aurea-navy mx-auto flex items-center justify-center shadow-sm">
           <Mail className="w-8 h-8 text-aurea-copper" />
@@ -131,13 +131,13 @@ export const Paso3VerificacionOtp: React.FC<Paso3VerificacionOtpProps> = ({
           </h2>
           <p className="font-sans text-xs sm:text-sm text-aurea-navy/70 leading-relaxed max-w-md mx-auto">
             Hemos enviado un código numérico de 6 dígitos a la casilla:{' '}
-            <span className="font-bold text-aurea-navy block mt-0.5">{correo}</span>
+            <span className="font-bold text-aurea-navy block mt-0.5 break-all">{correo}</span>
           </p>
 
           <button
             type="button"
             onClick={() => setModalCorreoAbierto(true)}
-            className="inline-flex items-center gap-1.5 text-xs text-aurea-copper hover:text-aurea-navy font-semibold underline pt-1"
+            className="inline-flex items-center gap-1.5 min-h-11 text-xs text-aurea-copper hover:text-aurea-navy font-semibold underline"
           >
             <Edit3 className="w-3.5 h-3.5" />
             ¿Correo incorrecto? Modificar aquí
@@ -164,7 +164,7 @@ export const Paso3VerificacionOtp: React.FC<Paso3VerificacionOtpProps> = ({
         {/* Formulario de 6 dígitos */}
         <form onSubmit={handleSubmit} className="space-y-6 pt-2">
           <div
-            className={`flex items-center justify-center gap-2 sm:gap-3 transition-transform ${
+            className={`flex items-center justify-center gap-1.5 min-[400px]:gap-2 sm:gap-3 transition-transform ${
               shake ? 'animate-shake' : ''
             }`}
           >
@@ -180,7 +180,7 @@ export const Paso3VerificacionOtp: React.FC<Paso3VerificacionOtpProps> = ({
                 onChange={(e) => handleChangeDigit(idx, e.target.value)}
                 onKeyDown={(e) => handleKeyDown(idx, e)}
                 onPaste={idx === 0 ? handlePaste : undefined}
-                className={`w-11 sm:w-13 h-14 sm:h-16 text-center text-xl sm:text-2xl font-bold font-mono rounded-2xl border-2 transition-all focus:outline-none focus:ring-4 ${
+                className={`flex-1 min-w-0 max-w-11 sm:flex-none sm:w-13 h-14 sm:h-16 text-center text-xl sm:text-2xl font-bold font-mono rounded-2xl border-2 transition-all focus:outline-none focus:ring-4 ${
                   digit
                     ? 'border-aurea-navy bg-aurea-ivory/50 text-aurea-navy focus:ring-aurea-copper/30'
                     : 'border-aurea-copper/30 bg-white text-aurea-navy focus:border-aurea-copper focus:ring-aurea-copper/20'
@@ -225,7 +225,7 @@ export const Paso3VerificacionOtp: React.FC<Paso3VerificacionOtpProps> = ({
               type="button"
               disabled={cooldownReenvio > 0 || cargando}
               onClick={handleReenviar}
-              className={`text-xs inline-flex items-center gap-1.5 font-medium transition-colors ${
+              className={`text-xs inline-flex items-center justify-center gap-1.5 min-h-11 px-2 font-medium transition-colors ${
                 cooldownReenvio > 0
                   ? 'text-aurea-navy/40 cursor-not-allowed'
                   : 'text-aurea-copper hover:text-aurea-navy underline'
