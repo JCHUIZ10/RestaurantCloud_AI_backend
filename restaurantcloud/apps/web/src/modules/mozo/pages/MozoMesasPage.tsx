@@ -606,34 +606,40 @@ export const MozoMesasPage: React.FC = () => {
   }, [planoData]);
 
   // Handlers para CU-MOZO-07: Quiebre de Plato en Cocina
+  // La mesa del plano no trae el precio del plato agotado: se consulta el detalle de la mesa para usar el real.
+  const abrirResolucionQuiebre = async (mesa: MesaCardDTO, motivoCocina: string) => {
+    if (!mesa.quiebre_item_id) return;
+    const itemId = mesa.quiebre_item_id;
+    try {
+      const res = await mozoService.obtenerDetalleMesa(mesa.id);
+      const item = res.exito ? res.datos.items.find((it) => it.id === itemId) : undefined;
+      if (!res.exito || !item) {
+        mostrarToast('No pudimos cargar el detalle del plato agotado. Inténtalo de nuevo.', 'advertencia');
+        return;
+      }
+      setIncidenciaActiva({
+        mesaId: mesa.id,
+        mesaNumero: mesa.numero,
+        comandaNumero: res.datos.numero_comanda ?? '—',
+        itemId,
+        productoNombre: item.producto_nombre,
+        precioUnitario: item.precio_unitario,
+        subtotalActual: res.datos.total_subtotal,
+        motivoCocina,
+      });
+      setModalResolucionQuiebreAbierto(true);
+    } catch (err) {
+      mostrarToast(mensajeDeErrorApi(err, 'No pudimos cargar el detalle del plato agotado.'), 'advertencia');
+    }
+  };
+
   const handleAtenderQuiebreDesdeBanner = () => {
-    if (!mesaConQuiebre || !mesaConQuiebre.quiebre_item_id) return;
-    setIncidenciaActiva({
-      mesaId: mesaConQuiebre.id,
-      mesaNumero: mesaConQuiebre.numero,
-      comandaNumero: mesaConQuiebre.numero,
-      itemId: mesaConQuiebre.quiebre_item_id,
-      productoNombre: mesaConQuiebre.quiebre_producto_nombre || 'Plato en Quiebre',
-      precioUnitario: 38.0,
-      subtotalActual: mesaConQuiebre.total_consumo || 0,
-      motivoCocina: 'Agotamiento imprevisto de insumo en estación caliente.',
-    });
-    setModalResolucionQuiebreAbierto(true);
+    if (!mesaConQuiebre) return;
+    void abrirResolucionQuiebre(mesaConQuiebre, 'Agotamiento imprevisto de insumo en estación caliente.');
   };
 
   const handleAtenderQuiebreMesaCard = (mesa: MesaCardDTO) => {
-    if (!mesa.quiebre_item_id) return;
-    setIncidenciaActiva({
-      mesaId: mesa.id,
-      mesaNumero: mesa.numero,
-      comandaNumero: mesa.numero,
-      itemId: mesa.quiebre_item_id,
-      productoNombre: mesa.quiebre_producto_nombre || 'Plato en Quiebre',
-      precioUnitario: 38.0,
-      subtotalActual: mesa.total_consumo || 0,
-      motivoCocina: 'Agotamiento imprevisto de insumo en cocina.',
-    });
-    setModalResolucionQuiebreAbierto(true);
+    void abrirResolucionQuiebre(mesa, 'Agotamiento imprevisto de insumo en cocina.');
   };
 
   const handleSustituirPlatoDesdeDrawer = (item: ItemDetalleComandaDTO) => {
