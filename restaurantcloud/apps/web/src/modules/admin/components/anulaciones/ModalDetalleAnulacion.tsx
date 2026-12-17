@@ -1,14 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import {
-  X,
   AlertTriangle,
-  Clock,
+  Building2,
   CheckCircle2,
+  Clock,
   CookingPot,
   FileText,
-  Building2,
+  Info,
+  Plus,
   ShieldCheck,
+  type LucideIcon,
 } from 'lucide-react';
+import { Button, EstadoBadge, Modal } from '@/components/ui';
 import { PedidoAnulacionItemDTO } from '@/types/admin';
 
 interface ModalDetalleAnulacionProps {
@@ -17,6 +20,73 @@ interface ModalDetalleAnulacionProps {
   anulacion: PedidoAnulacionItemDTO | null;
   onMarcarRevisado: (id: string, notas?: string) => Promise<boolean>;
 }
+
+const formatearHora = (iso: string) =>
+  new Date(iso).toLocaleTimeString('es-PE', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  });
+
+const getCategoriaLabel = (cat: string) => {
+  switch (cat) {
+    case 'demora_cliente':
+      return 'Demora o el cliente desistió';
+    case 'error_registro':
+      return 'Error al digitar o comanda repetida';
+    case 'queja_calidad':
+      return 'Queja por la calidad';
+    case 'cambio_plato':
+      return 'Cambio de plato';
+    case 'retiro_sin_consumo':
+      return 'El cliente se retiró sin consumir';
+    default:
+      return 'Otro motivo';
+  }
+};
+
+const getEstadoAnteriorLabel = (est: string) => {
+  switch (est) {
+    case 'en_cola':
+      return 'En cola de cocina';
+    case 'en_preparacion':
+      return 'En preparación';
+    case 'listo':
+      return 'Listo para servir';
+    case 'servido':
+      return 'Ya servido en la mesa';
+    default:
+      return est;
+  }
+};
+
+const Seccion: React.FC<{ icono: LucideIcon; titulo: string; children: React.ReactNode }> = ({
+  icono: Icono,
+  titulo,
+  children,
+}) => (
+  <section className="bg-white rounded-xl border border-aurea-champagne/60 p-4 flex flex-col gap-3">
+    <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-aurea-navy/70">
+      <span className="w-7 h-7 rounded-lg bg-cobre-100 text-cobre-700 grid place-items-center" aria-hidden="true">
+        <Icono className="w-4 h-4" />
+      </span>
+      {titulo}
+    </h4>
+    {children}
+  </section>
+);
+
+const Dato: React.FC<{ etiqueta: string; className?: string; children: React.ReactNode }> = ({
+  etiqueta,
+  className = '',
+  children,
+}) => (
+  <div className="rounded-lg bg-aurea-ivory border border-aurea-champagne/50 px-3 py-2 min-w-0">
+    <dt className="text-xs text-aurea-navy/60">{etiqueta}</dt>
+    <dd className={`text-sm font-semibold break-words ${className}`}>{children}</dd>
+  </div>
+);
 
 export const ModalDetalleAnulacion: React.FC<ModalDetalleAnulacionProps> = ({
   isOpen,
@@ -35,17 +105,7 @@ export const ModalDetalleAnulacion: React.FC<ModalDetalleAnulacionProps> = ({
     }
   }, [anulacion]);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen && !procesando) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose, procesando]);
-
-  if (!isOpen || !anulacion) return null;
+  if (!anulacion) return null;
 
   const handleRevisarSubmit = async () => {
     setProcesando(true);
@@ -59,368 +119,182 @@ export const ModalDetalleAnulacion: React.FC<ModalDetalleAnulacionProps> = ({
     }
   };
 
-  const formatearHora = (iso: string) => {
-    return new Date(iso).toLocaleTimeString('es-PE', {
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    });
-  };
-
-  const getCategoriaLabel = (cat: string) => {
-    switch (cat) {
-      case 'demora_cliente':
-        return 'Demora en entrega / Desistimiento';
-      case 'error_registro':
-        return 'Error de digitación o comanda duplicada';
-      case 'queja_calidad':
-        return 'Disconformidad / Queja de calidad';
-      case 'cambio_plato':
-        return 'Cambio de plato por cliente';
-      case 'retiro_sin_consumo':
-        return 'Retiro de mesa sin consumo';
-      default:
-        return 'Otro motivo justificado';
-    }
-  };
-
-  const getEstadoAnteriorLabel = (est: string) => {
-    switch (est) {
-      case 'en_cola':
-        return 'En Cola (KDS)';
-      case 'en_preparacion':
-        return 'En Preparación (Cocina)';
-      case 'listo':
-        return 'Listo en Pase';
-      case 'servido':
-        return 'Servido en Mesa';
-      default:
-        return est;
-    }
-  };
+  const demora = anulacion.minutos_espera >= 20;
+  const temprana = anulacion.minutos_espera <= 3;
 
   return (
-    <div
-      className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 animate-in fade-in duration-200"
-      onClick={() => {
-        if (!procesando) onClose();
-      }}
+    <Modal
+      abierto={isOpen}
+      onCerrar={onClose}
+      cerrable={!procesando}
+      tamano="lg"
+      cabeceraMarina
+      etiqueta={anulacion.codigo}
+      titulo={`Anulación de ${anulacion.producto_nombre.replace(/^\d+x\s+/, '')}`}
+      descripcion={`${anulacion.mesa_numero} · ${anulacion.mozo_nombre}`}
+      accesorio={
+        <EstadoBadge tema="oscuro" tono={anulacion.revisado ? 'ok' : 'alerta'} icono={anulacion.revisado ? CheckCircle2 : Clock}>
+          {anulacion.revisado ? 'Revisada' : 'Por revisar'}
+        </EstadoBadge>
+      }
+      claseCuerpo="bg-aurea-ivory"
+      pie={
+        <>
+          <Button variant="outline" onClick={onClose} disabled={procesando}>
+            Cerrar
+          </Button>
+          {!anulacion.revisado && (
+            <Button
+              onClick={handleRevisarSubmit}
+              loading={procesando}
+              leftIcon={<CheckCircle2 className="w-4 h-4" aria-hidden="true" />}
+            >
+              {procesando ? 'Guardando…' : 'Marcar como revisada'}
+            </Button>
+          )}
+        </>
+      }
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="titulo-ficha-anulacion"
-        className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-slate-200/90 overflow-hidden flex flex-col my-auto transition-all transform max-h-[92vh]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Cabecera del Modal */}
-        <div className="bg-slate-900 px-6 py-4 flex items-center justify-between text-white border-b border-slate-800">
+      <div className="flex flex-col gap-4">
+        <Seccion icono={Building2} titulo="Dónde y quién">
+          <dl className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <Dato etiqueta="Mesa">{anulacion.mesa_numero}</Dato>
+            <Dato etiqueta="Qué se anuló">
+              {anulacion.tipo_anulacion === 'item_individual' ? 'Un plato' : 'Toda la comanda'}
+            </Dato>
+            <Dato etiqueta="Mozo">{anulacion.mozo_nombre}</Dato>
+            <Dato etiqueta="Anulado por">{anulacion.anulado_por_nombre}</Dato>
+          </dl>
+        </Seccion>
+
+        <Seccion icono={Clock} titulo="Cronología">
+          <dl className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <Dato etiqueta="Pedido a las" className="tabular-nums">{formatearHora(anulacion.pedido_created_at)}</Dato>
+            <Dato etiqueta="Anulado a las" className="tabular-nums">{formatearHora(anulacion.anulado_at)}</Dato>
+            <Dato etiqueta="Espera" className={`tabular-nums ${demora ? 'text-estado-error-700' : ''}`}>
+              {anulacion.minutos_espera} min
+            </Dato>
+            <Dato etiqueta="Estaba">{getEstadoAnteriorLabel(anulacion.estado_anterior)}</Dato>
+          </dl>
+          <p
+            role="status"
+            className={`rounded-xl border px-3 py-2.5 flex items-start gap-2.5 text-sm ${
+              demora
+                ? 'bg-estado-alerta-50 border-estado-alerta-200 text-estado-alerta-900'
+                : 'bg-aurea-navy/5 border-aurea-navy/25 text-aurea-navy'
+            }`}
+          >
+            {demora ? (
+              <AlertTriangle className="w-5 h-5 mt-px shrink-0" aria-hidden="true" />
+            ) : (
+              <Info className="w-5 h-5 mt-px shrink-0" aria-hidden="true" />
+            )}
+            <span>
+              {demora
+                ? 'La espera superó los 20 minutos. Lo que explicó el mozo coincide con la demora registrada.'
+                : temprana
+                ? `Se anuló a los ${anulacion.minutos_espera} minutos. Suele ser una corrección rápida de la comanda.`
+                : `El pedido llevaba ${anulacion.minutos_espera} minutos en curso cuando se anuló.`}
+            </span>
+          </p>
+        </Seccion>
+
+        <Seccion icono={FileText} titulo="Motivo de la anulación">
           <div>
-            <div className="flex items-center gap-2.5">
-              <span className="bg-amber-500/20 text-amber-400 font-mono text-xs px-2 py-0.5 rounded-md font-bold tracking-wider border border-amber-500/30">
-                {anulacion.codigo}
-              </span>
-              <h3 id="titulo-ficha-anulacion" className="text-base sm:text-lg font-bold text-white tracking-tight">
-                Ficha de Auditoría de Anulación
-              </h3>
-            </div>
-            <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5 font-medium">
-              Registro inmutable de auditoría
+            <span className="inline-flex items-center rounded-md bg-cobre-100 text-cobre-800 px-2.5 py-1 text-xs font-semibold">
+              {getCategoriaLabel(anulacion.motivo_categoria)}
+            </span>
+          </div>
+          <div className="rounded-xl bg-aurea-ivory border border-aurea-champagne/60 p-3.5">
+            <p className="text-xs font-semibold text-aurea-navy/60 mb-1">Lo que explicó el mozo</p>
+            <p className="font-serif italic text-sm leading-relaxed text-aurea-navy whitespace-pre-wrap">
+              &ldquo;{anulacion.motivo_detalle}&rdquo;
             </p>
           </div>
+        </Seccion>
 
-          <button
-            onClick={onClose}
-            disabled={procesando}
-            aria-label="Cerrar modal"
-            className="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Cuerpo del Modal con Scroll */}
-        <div className="p-5 sm:p-6 overflow-y-auto space-y-5 text-slate-800 text-xs sm:text-sm">
-          {/* Banner de Estado de Auditoría */}
-          <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                Estado de Supervisión:
-              </span>
-              {anulacion.revisado ? (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  REVISADO Y AUDITADO
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                  <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-                  PENDIENTE DE REVISIÓN
-                </span>
-              )}
-            </div>
-          </div>
-
-          {/* Bloque 1: Identificación y Responsables */}
-          <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-              <Building2 className="w-4 h-4 text-slate-400" />
-              1. Identificación y Responsables en Sala
-            </h4>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-              <div className="bg-slate-50/70 p-2.5 rounded-lg border border-slate-100">
-                <span className="text-[11px] font-medium text-slate-500 block">Mesa de Origen</span>
-                <span className="font-bold text-slate-800 text-xs sm:text-sm">
-                  {anulacion.mesa_numero}
-                </span>
-              </div>
-              <div className="bg-slate-50/70 p-2.5 rounded-lg border border-slate-100">
-                <span className="text-[11px] font-medium text-slate-500 block">Tipo Anulación</span>
-                <span className="font-bold text-slate-800 text-xs sm:text-sm capitalize">
-                  {anulacion.tipo_anulacion === 'item_individual' ? 'Ítem Individual' : 'Comanda Completa'}
-                </span>
-              </div>
-              <div className="bg-slate-50/70 p-2.5 rounded-lg border border-slate-100">
-                <span className="text-[11px] font-medium text-slate-500 block">Mozo Titular</span>
-                <span className="font-semibold text-slate-800 text-xs sm:text-sm truncate block" title={anulacion.mozo_nombre}>
-                  {anulacion.mozo_nombre}
-                </span>
-              </div>
-              <div className="bg-slate-50/70 p-2.5 rounded-lg border border-slate-100">
-                <span className="text-[11px] font-medium text-slate-500 block">Anulado Por</span>
-                <span className="font-semibold text-slate-800 text-xs sm:text-sm truncate block" title={anulacion.anulado_por_nombre}>
-                  {anulacion.anulado_por_nombre}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Bloque 2: Trazabilidad Temporal de Auditoría */}
-          <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-              <Clock className="w-4 h-4 text-blue-500" />
-              2. Trazabilidad Temporal de Auditoría
-            </h4>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
-              <div className="bg-blue-50/40 p-2.5 rounded-lg border border-blue-100/80">
-                <span className="text-[11px] font-medium text-blue-700/80 block">Hora Pedido</span>
-                <span className="font-bold text-slate-900 text-xs sm:text-sm font-mono">
-                  {formatearHora(anulacion.pedido_created_at)}
-                </span>
-              </div>
-
-              <div className="bg-amber-50/40 p-2.5 rounded-lg border border-amber-100/80">
-                <span className="text-[11px] font-medium text-amber-700/80 block">Hora Anulación</span>
-                <span className="font-bold text-slate-900 text-xs sm:text-sm font-mono">
-                  {formatearHora(anulacion.anulado_at)}
-                </span>
-              </div>
-
-              <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200/80">
-                <span className="text-[11px] font-medium text-slate-600 block">Tiempo de Espera</span>
-                <span
-                  className={`font-bold text-xs sm:text-sm font-mono flex items-center gap-1 ${
-                    anulacion.minutos_espera >= 20
-                      ? 'text-rose-600'
-                      : anulacion.minutos_espera >= 12
-                      ? 'text-amber-600'
-                      : 'text-slate-700'
-                  }`}
-                >
-                  <Clock className="w-3.5 h-3.5 inline" />
-                  {anulacion.minutos_espera} min
-                </span>
-              </div>
-
-              <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200/80">
-                <span className="text-[11px] font-medium text-slate-600 block">Estado al Corte</span>
-                <span className="font-semibold text-slate-800 text-xs sm:text-sm block">
-                  {getEstadoAnteriorLabel(anulacion.estado_anterior)}
-                </span>
-              </div>
-            </div>
-
-            {/* Evaluación contextual del sistema */}
-            <div
-              className={`p-3 rounded-lg text-xs leading-relaxed flex items-start gap-2 border ${
-                anulacion.minutos_espera >= 20
-                  ? 'bg-amber-50/80 text-amber-900 border-amber-200'
-                  : 'bg-slate-50 text-slate-700 border-slate-200'
-              }`}
-            >
-              <AlertTriangle
-                className={`w-4 h-4 shrink-0 mt-0.5 ${
-                  anulacion.minutos_espera >= 20 ? 'text-amber-600' : 'text-slate-400'
-                }`}
-              />
-              <div>
-                {anulacion.minutos_espera >= 20 ? (
-                  <span>
-                    <strong>Demora confirmada:</strong> El plato superó el umbral estándar de 20 minutos de preparación en cocina. La justificación de retiro o molestia del cliente se encuentra respaldada por la cronología objetiva del sistema.
-                  </span>
-                ) : anulacion.minutos_espera <= 3 ? (
-                  <span>
-                    <strong>Anulación temprana (≤ 3 min):</strong> Corrección inmediata en comanda comúnmente atribuible a rectificación rápida por digitación o cambio inmediato pedido por el comensal.
-                  </span>
-                ) : (
-                  <span>
-                    <strong>Espera moderada:</strong> El pedido avanzó {anulacion.minutos_espera} minutos en el flujo operativo antes de ejecutarse la anulación.
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Bloque 3: Motivo y Justificación Textual */}
-          <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-              <FileText className="w-4 h-4 text-indigo-500" />
-              3. Motivo y Justificación Textual del Mozo
-            </h4>
-
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-medium text-slate-500">Categoría:</span>
-              <span className="px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                {getCategoriaLabel(anulacion.motivo_categoria)}
-              </span>
-            </div>
-
-            <div className="bg-slate-50/90 rounded-xl p-3.5 border border-slate-200/90 relative">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-1">
-                Declaración justificada del mozo (obligatoria):
-              </span>
-              <p className="text-slate-800 text-xs sm:text-sm italic leading-relaxed whitespace-pre-wrap font-serif">
-                &ldquo;{anulacion.motivo_detalle}&rdquo;
+        <Seccion icono={CookingPot} titulo="Qué se perdió">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="rounded-xl border border-aurea-champagne/60 bg-aurea-ivory p-3 text-sm">
+              <p className="text-xs text-aurea-navy/60">Plato o comanda</p>
+              <p className="font-bold">
+                {anulacion.producto_nombre}
+              </p>
+              <p className="text-xs text-aurea-navy/70 mt-0.5 tabular-nums">
+                Valor en carta: S/ {anulacion.monto_total.toFixed(2)}
+                {anulacion.partida_cocina && ` · Cocina: ${anulacion.partida_cocina}`}
               </p>
             </div>
-          </div>
 
-          {/* Bloque 4: Impacto Culinario y Merma Contable */}
-          <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-3">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-              <CookingPot className="w-4 h-4 text-emerald-600" />
-              4. Impacto Culinario y Merma Contable
-            </h4>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-              <div className="p-3 rounded-lg border border-slate-200/80 bg-slate-50/60">
-                <span className="text-[11px] text-slate-500 font-medium block">Ítem / Comanda</span>
-                <span className="font-bold text-slate-900 text-sm block">
-                  {anulacion.cantidad}x {anulacion.producto_nombre}
-                </span>
-                <span className="text-xs text-slate-600 block mt-0.5">
-                  Valor de Carta: S/ {anulacion.monto_total.toFixed(2)}
-                  {anulacion.partida_cocina && ` • Partida: ${anulacion.partida_cocina}`}
-                </span>
-              </div>
-
-              <div
-                className={`p-3 rounded-lg border ${
-                  anulacion.es_merma
-                    ? 'bg-rose-50/70 border-rose-200 text-rose-900'
-                    : 'bg-emerald-50/70 border-emerald-200 text-emerald-900'
-                }`}
-              >
-                <span className="text-[11px] font-bold uppercase tracking-wider block">
-                  Auditoría de Merma en Cocina
-                </span>
-                <span className="font-bold text-xs sm:text-sm block mt-0.5">
-                  {anulacion.es_merma ? '⚠️ Con Merma Culinaria' : '🍳 Sin Merma Contable'}
-                </span>
-                <p className="text-xs mt-1 leading-snug">
-                  {anulacion.es_merma ? (
-                    <>
-                      Se imputa un costo directo de insumos de <strong>S/ {(anulacion.costo_merma || 0).toFixed(2)}</strong> por plato ya preparado o en fuego avanzado que no pudo reaprovecharse.
-                    </>
-                  ) : (
-                    <>
-                      La preparación fue abortada a tiempo en KDS o la comanda no llegó a cocción; no existe pérdida de insumos en bodega.
-                    </>
-                  )}
+            {anulacion.es_merma ? (
+              <div className="rounded-xl border border-estado-alerta-200 bg-estado-alerta-50 p-3 text-sm text-estado-alerta-900">
+                <p className="flex items-center gap-2 font-bold">
+                  <AlertTriangle className="w-4 h-4" aria-hidden="true" />
+                  Con pérdida de insumos
+                </p>
+                <p className="mt-1">
+                  El plato ya estaba preparado y no se pudo aprovechar. Costo de los insumos:{' '}
+                  <strong className="tabular-nums">S/ {(anulacion.costo_merma || 0).toFixed(2)}</strong>.
                 </p>
               </div>
-            </div>
+            ) : (
+              <div className="rounded-xl border border-estado-ok-200 bg-estado-ok-50 p-3 text-sm text-estado-ok-900">
+                <p className="flex items-center gap-2 font-bold">
+                  <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                  Sin pérdida de insumos
+                </p>
+                <p className="mt-1">Se canceló a tiempo: no se llegó a cocinar o aún se pudo detener en cocina.</p>
+              </div>
+            )}
           </div>
+        </Seccion>
 
-          {/* Bloque 5: Notas de Supervisión Administrativa */}
-          <div className="bg-white rounded-xl border border-slate-200/80 p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                5. Dictamen y Notas de Supervisión
-              </h4>
-              {!anulacion.revisado && !mostrarCampoNotas && (
-                <button
-                  type="button"
-                  onClick={() => setMostrarCampoNotas(true)}
-                  className="text-xs font-semibold text-blue-600 hover:text-blue-700 underline"
-                >
-                  + Agregar nota de revisión
-                </button>
+        <Seccion icono={ShieldCheck} titulo="Revisión del administrador">
+          {anulacion.revisado ? (
+            <div className="rounded-xl bg-estado-ok-50 border border-estado-ok-200 p-3 text-sm flex flex-col gap-1">
+              <p className="flex items-center gap-2 font-semibold text-estado-ok-800">
+                <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                Revisada por {anulacion.revisado_por_nombre || 'Administración'}
+              </p>
+              {anulacion.revisado_at && (
+                <p className="text-xs text-estado-ok-800/80 tabular-nums">
+                  {new Date(anulacion.revisado_at).toLocaleString('es-PE')}
+                </p>
+              )}
+              {anulacion.notas_supervision ? (
+                <p className="pt-1 font-serif italic text-aurea-navy">&ldquo;{anulacion.notas_supervision}&rdquo;</p>
+              ) : (
+                <p className="pt-1 text-aurea-navy/60">Sin observaciones.</p>
               )}
             </div>
-
-            {anulacion.revisado ? (
-              <div className="p-3 bg-slate-50 rounded-lg border border-slate-200 text-xs space-y-1">
-                <div className="flex items-center justify-between text-slate-500 text-[11px]">
-                  <span>Auditado por: <strong>{anulacion.revisado_por_nombre || 'Administración'}</strong></span>
-                  <span>{anulacion.revisado_at ? new Date(anulacion.revisado_at).toLocaleString('es-PE') : ''}</span>
-                </div>
-                {anulacion.notas_supervision ? (
-                  <p className="text-slate-700 font-medium pt-1 italic">
-                    &ldquo;{anulacion.notas_supervision}&rdquo;
-                  </p>
-                ) : (
-                  <p className="text-slate-400 italic">Sin observaciones adicionales.</p>
-                )}
-              </div>
-            ) : mostrarCampoNotas ? (
-              <div>
-                <label className="text-[11px] font-semibold text-slate-600 block mb-1">
-                  Observación o instrucción de supervisión (Opcional):
-                </label>
-                <textarea
-                  value={notasSupervision}
-                  onChange={(e) => setNotasSupervision(e.target.value)}
-                  rows={2}
-                  placeholder="Ej. Se conversó con mozo sobre tiempos en salón; verificado con jefe de cocina..."
-                  className="w-full text-xs p-2.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-slate-800"
-                />
-              </div>
-            ) : (
-              <p className="text-xs text-slate-500">
-                Esta anulación aún no cuenta con acuse de recibo de la administración de sede.
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* Pie del Modal con Acciones */}
-        <div className="bg-slate-50 px-6 py-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-end gap-3">
-          <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={procesando}
-              className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-800 hover:bg-slate-200/80 transition-colors"
-            >
-              Cerrar
-            </button>
-
-            {!anulacion.revisado && (
-              <button
-                type="button"
-                onClick={handleRevisarSubmit}
-                disabled={procesando}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-all shadow-sm shadow-emerald-500/20 disabled:opacity-50"
+          ) : mostrarCampoNotas ? (
+            <label className="flex flex-col gap-1.5 text-sm">
+              <span className="font-semibold">
+                Nota para el registro <span className="font-normal text-aurea-navy/60">(opcional)</span>
+              </span>
+              <textarea
+                value={notasSupervision}
+                onChange={(e) => setNotasSupervision(e.target.value)}
+                rows={3}
+                placeholder="Ej. Lo hablé con el mozo y con el jefe de cocina…"
+                className="w-full p-3 rounded-xl border border-aurea-champagne/70 bg-white text-base md:text-sm text-aurea-navy placeholder:text-aurea-navy/40 focus:outline-none focus:border-aurea-copper"
+              />
+            </label>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm text-aurea-navy/70">Un administrador aún no la ha revisado.</p>
+              <Button
+                variant="ghost"
+                onClick={() => setMostrarCampoNotas(true)}
+                leftIcon={<Plus className="w-4 h-4" aria-hidden="true" />}
+                className="underline"
               >
-                <CheckCircle2 className="w-4 h-4" />
-                {procesando ? 'Guardando...' : 'Marcar como Revisado'}
-              </button>
-            )}
-          </div>
-        </div>
+                Agregar una nota
+              </Button>
+            </div>
+          )}
+        </Seccion>
       </div>
-    </div>
+    </Modal>
   );
 };

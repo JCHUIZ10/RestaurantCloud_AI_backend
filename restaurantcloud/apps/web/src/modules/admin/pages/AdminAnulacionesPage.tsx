@@ -322,9 +322,9 @@ export const AdminAnulacionesPage: React.FC = () => {
 
       {/* Contenido principal: Error, Estado Vacío o Tabla */}
       {errorCarga && !cargando ? (
-        <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm max-w-lg mx-auto">
+        <div className="bg-white rounded-2xl border border-aurea-champagne/50 shadow-sm max-w-lg mx-auto">
           <EstadoError
-            titulo="No se pudo cargar la bandeja de anulaciones"
+            titulo="No pudimos cargar las anulaciones"
             mensaje={errorCarga}
             onReintentar={() => cargarDatos(false)}
           />
