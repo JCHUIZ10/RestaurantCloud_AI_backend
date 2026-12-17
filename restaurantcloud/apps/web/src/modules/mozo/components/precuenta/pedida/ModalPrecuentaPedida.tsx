@@ -1,20 +1,21 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
-  AlertCircle,
+  ArrowLeft,
   ChefHat,
   Clock,
   Layers,
-  Loader2,
+  Lock,
   ReceiptText,
   RotateCcw,
   Split,
   User,
   Users,
-  X,
 } from 'lucide-react';
+import { Button, EstadoError, Modal, Skeleton } from '@/components/ui';
 import { mozoService } from '@/services/serviceAdapter';
 import { mensajeDeErrorApi } from '@/shared/utils';
 import type { PrecuentaMozoResponseDTO } from '../../../../../types/mozo';
+import { EmblemaModal } from '../../reservas/piezasModalReserva';
 import { VistaCuentaUnica } from './VistaCuentaUnica';
 import { VistaCuentaDividida } from './VistaCuentaDividida';
 
@@ -33,6 +34,42 @@ const minutosDesde = (fechaIso?: string | null): number | null => {
   return Math.max(0, Math.round((Date.now() - marca) / 60000));
 };
 
+const DatoMesa: React.FC<{ icono: React.ElementType; children: React.ReactNode }> = ({ icono: Icono, children }) => (
+  <span className="inline-flex items-center gap-1.5 rounded-lg border border-aurea-champagne bg-white px-2.5 py-1 text-xs font-semibold text-aurea-navy">
+    <Icono className="w-3.5 h-3.5 text-cobre-700" aria-hidden="true" />
+    {children}
+  </span>
+);
+
+const CargandoPrecuenta: React.FC = () => (
+  <div role="status" aria-label="Cargando la precuenta" className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_19rem] gap-4 items-start">
+    <div className="rounded-2xl border border-aurea-champagne/80 bg-white p-4 space-y-3">
+      <Skeleton className="h-4 w-40" />
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className="flex items-center gap-3">
+          <Skeleton className="h-7 w-9" />
+          <div className="flex-1 space-y-1.5">
+            <Skeleton className="h-4 w-2/3" />
+            <Skeleton className="h-3 w-1/4" />
+          </div>
+          <Skeleton className="h-5 w-16" />
+        </div>
+      ))}
+    </div>
+    <div className="space-y-3">
+      <div className="rounded-2xl border border-aurea-champagne/80 bg-white p-4 space-y-3">
+        <Skeleton className="h-4 w-32" />
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-full" />
+      </div>
+      <div className="rounded-2xl border border-aurea-champagne/80 bg-white p-4 space-y-3">
+        <Skeleton className="h-4 w-28" />
+        <Skeleton className="h-9 w-40 ml-auto" />
+      </div>
+    </div>
+  </div>
+);
+
 /**
  * Vista de solo lectura de una mesa en CUENTA PEDIDA: muestra lo ya registrado,
  * sea una cuenta única o una cuenta dividida en subcuentas.
@@ -46,6 +83,9 @@ export const ModalPrecuentaPedida: React.FC<ModalPrecuentaPedidaProps> = ({
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [data, setData] = useState<PrecuentaMozoResponseDTO | null>(null);
+  // Cada reintento vuelve a pedir la precuenta aunque la mesa no haya cambiado
+  const [intento, setIntento] = useState(0);
+  const reintentar = useCallback(() => setIntento((n) => n + 1), []);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -61,11 +101,11 @@ export const ModalPrecuentaPedida: React.FC<ModalPrecuentaPedidaProps> = ({
         if (res.exito && res.datos) {
           setData(res.datos);
         } else {
-          setError(res.errores?.[0]?.mensaje || 'No se pudo cargar la precuenta de la mesa.');
+          setError(res.errores?.[0]?.mensaje || 'Revisa tu conexión e inténtalo de nuevo.');
         }
       })
       .catch((err: unknown) => {
-        if (montado) setError(mensajeDeErrorApi(err, 'Error de conexión'));
+        if (montado) setError(mensajeDeErrorApi(err, 'Revisa tu conexión e inténtalo de nuevo.'));
       })
       .finally(() => {
         if (montado) setCargando(false);
@@ -74,143 +114,95 @@ export const ModalPrecuentaPedida: React.FC<ModalPrecuentaPedidaProps> = ({
     return () => {
       montado = false;
     };
-  }, [isOpen, mesaId]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const alPresionarTecla = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', alPresionarTecla);
-    return () => window.removeEventListener('keydown', alPresionarTecla);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
+  }, [isOpen, mesaId, intento]);
 
   const subcuentas = data?.subcuentas ?? [];
   const esDividida = subcuentas.length > 0;
   const minutosCuenta = minutosDesde(data?.cuenta_registrada?.registrada_at);
-  const IconoCabecera = esDividida ? Split : ReceiptText;
   const hayPlatosPorServir =
     Boolean(data?.cobro_final_bloqueado) || Boolean(data?.tiene_cocina_pendiente);
+  const listo = !cargando && !error && data !== null;
+  const puedeReabrir = listo && Boolean(onReabrirCuenta);
+
+  const etiqueta = listo
+    ? `Mesa ${data.mesa_numero} · Cuenta pedida${minutosCuenta !== null ? ` hace ${minutosCuenta} min` : ''}`
+    : 'Cuenta pedida';
+  const titulo = !listo ? 'Precuenta de la mesa' : esDividida ? 'Cuenta dividida' : 'Precuenta registrada';
+
+  const pie = (
+    <>
+      {puedeReabrir ? (
+        <Button
+          variant="outline"
+          className="sm:mr-auto"
+          leftIcon={<RotateCcw className="w-4 h-4" aria-hidden="true" />}
+          onClick={() => onReabrirCuenta?.(mesaId)}
+        >
+          Reabrir cuenta para modificar
+        </Button>
+      ) : listo ? (
+        <p className="sm:mr-auto flex items-center justify-center sm:justify-start gap-1.5 text-sm text-tinta-600">
+          <Lock className="w-4 h-4 text-cobre-700" aria-hidden="true" />
+          Vista de solo lectura
+        </p>
+      ) : (
+        <span className="hidden sm:block sm:mr-auto" />
+      )}
+      <Button
+        variant={error ? 'outline' : 'primary'}
+        leftIcon={<ArrowLeft className="w-4 h-4" aria-hidden="true" />}
+        onClick={onClose}
+      >
+        Volver al salón
+      </Button>
+    </>
+  );
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-stretch sm:items-center justify-center sm:p-5 bg-black/80 backdrop-blur-sm animate-fadeIn"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="titulo-precuenta-pedida"
+    <Modal
+      abierto={isOpen}
+      onCerrar={onClose}
+      cabeceraMarina
+      contraste
+      etiqueta={etiqueta}
+      titulo={titulo}
+      emblema={<EmblemaModal icono={esDividida && listo ? Split : ReceiptText} />}
+      tamano="2xl"
+      clasePanel="md:max-w-[60rem]"
+      barra={
+        listo ? (
+          <div className="bg-champan-100 px-4 sm:px-6 py-2 flex flex-wrap gap-2">
+            <DatoMesa icono={User}>{data.mozo_nombre}</DatoMesa>
+            <DatoMesa icono={Users}>{data.comensales} {data.comensales === 1 ? 'persona' : 'personas'}</DatoMesa>
+            <DatoMesa icono={Clock}>{data.minutos_en_mesa} min en mesa</DatoMesa>
+            {esDividida && <DatoMesa icono={Layers}>{subcuentas.length} comprobantes</DatoMesa>}
+          </div>
+        ) : undefined
+      }
+      pie={pie}
     >
-      <div className="bg-[#07172B] border-0 sm:border border-[#D5A06F]/50 sm:rounded-2xl w-full sm:max-w-6xl h-[100dvh] sm:h-auto sm:max-h-[92vh] shadow-2xl overflow-hidden flex flex-col text-slate-100">
-        <header className="bg-[#0B2340] border-b border-[#D5A06F]/30 px-4 sm:px-5 py-3.5 flex items-start sm:items-center justify-between gap-3 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="p-2.5 rounded-xl bg-[#D5A06F]/20 text-[#D5A06F] border border-[#D5A06F]/40 shrink-0">
-              <IconoCabecera className="w-5 h-5" />
-            </span>
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs font-bold uppercase tracking-wider text-[#D5A06F]">
-                  {esDividida ? 'Cuenta dividida' : 'Precuenta registrada'}
-                </span>
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                  <Clock className="w-3.5 h-3.5" />
-                  Cuenta pedida
-                  {minutosCuenta !== null && ` · hace ${minutosCuenta} min`}
-                </span>
-              </div>
-              <h2
-                id="titulo-precuenta-pedida"
-                className="font-serif text-xl sm:text-2xl text-[#FFF9F0] tracking-tight truncate"
-              >
-                Mesa {data?.mesa_numero ?? ''}
-              </h2>
+      {cargando ? (
+        <CargandoPrecuenta />
+      ) : error || !data ? (
+        <EstadoError
+          titulo="No pudimos cargar la precuenta"
+          mensaje={`${error || 'Revisa tu conexión e inténtalo de nuevo.'} La cuenta de la mesa no se ha modificado.`}
+          onReintentar={reintentar}
+        />
+      ) : (
+        <div className="space-y-3">
+          {hayPlatosPorServir && (
+            <div className="flex items-start gap-2.5 rounded-xl border border-estado-alerta-200 bg-estado-alerta-50 px-3 py-2.5 text-sm text-estado-alerta-900">
+              <ChefHat className="w-5 h-5 mt-px shrink-0" aria-hidden="true" />
+              <p>
+                <strong className="font-semibold">Hay platos sin servir.</strong>{' '}
+                {data.alerta_cocina || 'Caja no podrá cerrar la cuenta hasta que todo esté servido o anulado.'}
+              </p>
             </div>
-          </div>
-
-          <div className="flex items-center gap-3 shrink-0">
-            {data && (
-              <div className="hidden md:flex items-center gap-2 text-xs text-slate-200">
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10">
-                  <User className="w-3.5 h-3.5 text-[#D5A06F]" />
-                  {data.mozo_nombre}
-                </span>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10">
-                  <Users className="w-3.5 h-3.5 text-[#D5A06F]" />
-                  {data.comensales} pax
-                </span>
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10">
-                  <Clock className="w-3.5 h-3.5 text-[#D5A06F]" />
-                  {data.minutos_en_mesa} min en mesa
-                </span>
-                {esDividida && (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10">
-                    <Layers className="w-3.5 h-3.5 text-[#D5A06F]" />
-                    {subcuentas.length} comprobantes
-                  </span>
-                )}
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Cerrar precuenta"
-              className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-slate-300 hover:text-white hover:bg-white/10 border border-white/10 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D5A06F]"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-        </header>
-
-        {hayPlatosPorServir && data && (
-          <div className="bg-amber-500/15 border-b border-amber-500/30 px-4 sm:px-5 py-2.5 text-amber-100 text-xs sm:text-sm flex items-start gap-2 shrink-0">
-            <ChefHat className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-            <span>
-              <strong>Hay platos sin servir.</strong>{' '}
-              {data.alerta_cocina || 'Caja no podrá cerrar la cuenta hasta que todo esté servido o anulado.'}
-            </span>
-          </div>
-        )}
-
-        <main className="p-4 sm:p-6 overflow-y-auto flex-1">
-          {cargando ? (
-            <div className="py-20 flex flex-col items-center justify-center text-slate-300 gap-3">
-              <Loader2 className="w-9 h-9 text-[#D5A06F] animate-spin" />
-              <p className="text-sm">Cargando la precuenta de la mesa...</p>
-            </div>
-          ) : error || !data ? (
-            <div className="py-16 text-center space-y-3">
-              <AlertCircle className="w-10 h-10 text-rose-400 mx-auto" />
-              <p className="text-sm text-rose-200">{error || 'No se pudo obtener la precuenta.'}</p>
-            </div>
-          ) : esDividida ? (
-            <VistaCuentaDividida data={data} />
-          ) : (
-            <VistaCuentaUnica data={data} />
           )}
-        </main>
-
-        <footer className="px-4 sm:px-5 py-3.5 border-t border-[#D5A06F]/20 bg-[#0B2340] flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-2.5 shrink-0">
-          {onReabrirCuenta ? (
-            <button
-              type="button"
-              onClick={() => onReabrirCuenta(mesaId)}
-              className="min-h-[44px] px-4 rounded-xl bg-[#F4D7B0] hover:bg-[#ecc89a] text-[#0B2340] font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D5A06F]"
-            >
-              <RotateCcw className="w-4 h-4" />
-              Reabrir cuenta para modificar
-            </button>
-          ) : (
-            <span className="text-xs text-slate-400">Vista de solo lectura</span>
-          )}
-          <button
-            type="button"
-            onClick={onClose}
-            className="min-h-[44px] px-6 rounded-xl bg-[#FFF9F0] hover:bg-white text-[#0B2340] font-bold text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#D5A06F]"
-          >
-            Volver al salón
-          </button>
-        </footer>
-      </div>
-    </div>
+          {esDividida ? <VistaCuentaDividida data={data} /> : <VistaCuentaUnica data={data} />}
+        </div>
+      )}
+    </Modal>
   );
 };

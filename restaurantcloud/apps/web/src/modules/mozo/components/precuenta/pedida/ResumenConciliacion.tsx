@@ -24,54 +24,59 @@ export const ResumenConciliacion: React.FC<ResumenConciliacionProps> = ({ subcue
   const cuadra = Math.abs(diferencia) < 0.01;
 
   return (
-    <aside className="rounded-2xl border border-[#D5A06F]/30 bg-[#0B2340] p-4 shadow-lg space-y-3">
-      <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-[#FFF9F0]">
-        <Scale className="w-4 h-4 text-[#D5A06F]" />
+    <aside className="rounded-2xl border border-aurea-champagne/80 bg-white shadow-sm p-4 space-y-2">
+      <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-cobre-700">
+        <Scale className="w-4 h-4" aria-hidden="true" />
         Resumen de la mesa
       </h3>
 
-      <dl className="space-y-1.5 text-xs text-slate-300">
+      <dl className="space-y-1.5 text-sm">
         <div className="flex justify-between">
-          <dt>Consumo de la mesa</dt>
-          <dd className="font-mono">{formatearSoles(consumoMesa)}</dd>
+          <dt className="text-tinta-600">Consumo de la mesa</dt>
+          <dd className="tabular-nums">{formatearSoles(consumoMesa)}</dd>
         </div>
         <div className="flex justify-between">
-          <dt>Suma de subcuentas</dt>
-          <dd className="font-mono">{formatearSoles(sumaBruta)}</dd>
+          <dt className="text-tinta-600">Suma de subcuentas</dt>
+          <dd className="tabular-nums">{formatearSoles(sumaBruta)}</dd>
         </div>
         {descuentos > 0 && (
-          <div className="flex justify-between text-emerald-300">
+          <div className="flex justify-between text-estado-ok-700">
             <dt>Descuentos</dt>
-            <dd className="font-mono">-{formatearSoles(descuentos)}</dd>
+            <dd className="tabular-nums">- {formatearSoles(descuentos)}</dd>
           </div>
         )}
         {recargos > 0 && (
-          <div className="flex justify-between text-amber-300">
+          <div className="flex justify-between text-estado-alerta-800">
             <dt>Recargos</dt>
-            <dd className="font-mono">+{formatearSoles(recargos)}</dd>
+            <dd className="tabular-nums">+ {formatearSoles(recargos)}</dd>
           </div>
         )}
-        <div className="flex justify-between text-slate-400">
+        <div className="flex justify-between text-xs text-tinta-600">
           <dt>IGV incluido</dt>
-          <dd className="font-mono">{formatearSoles(igvTotal)}</dd>
-        </div>
-        <div className="flex items-baseline justify-between pt-2 border-t border-white/10">
-          <dt className="text-sm font-semibold text-[#FFF9F0]">Total a cobrar</dt>
-          <dd className="font-serif text-2xl text-[#F4D7B0]">{formatearSoles(totalComprobantes)}</dd>
+          <dd className="tabular-nums">{formatearSoles(igvTotal)}</dd>
         </div>
       </dl>
 
+      <div className="border-t border-aurea-champagne/70 pt-2 flex items-end justify-between gap-3">
+        <p className="text-sm font-bold text-aurea-navy">Total a cobrar</p>
+        <p className="font-serif font-bold text-3xl leading-none text-aurea-navy tabular-nums whitespace-nowrap">
+          {formatearSoles(totalComprobantes)}
+        </p>
+      </div>
+
       {cuadra ? (
-        <p className="flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-xs font-semibold text-emerald-300">
-          <CheckCircle2 className="w-4 h-4 shrink-0" />
-          Las subcuentas cubren todo el consumo
+        <p className="flex items-start gap-2.5 rounded-xl border border-estado-ok-200 bg-estado-ok-50 px-3 py-2.5 text-sm text-estado-ok-800">
+          <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
+          <strong className="font-semibold">Las subcuentas cubren todo el consumo.</strong>
         </p>
       ) : (
-        <p className="flex items-start gap-2 px-3 py-2 rounded-lg bg-rose-500/15 border border-rose-500/40 text-xs font-semibold text-rose-200">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+        <p role="alert" className="flex items-start gap-2.5 rounded-xl border border-estado-error-200 bg-estado-error-50 px-3 py-2.5 text-sm text-estado-error-800">
+          <AlertCircle className="w-5 h-5 shrink-0" aria-hidden="true" />
           <span>
-            Las subcuentas no cuadran con el consumo: diferencia de {formatearSoles(Math.abs(diferencia))}
-            {diferencia > 0 ? ' sin asignar.' : ' de más.'}
+            <strong className="font-semibold">Las subcuentas no cuadran:</strong>{' '}
+            {diferencia > 0
+              ? `faltan ${formatearSoles(Math.abs(diferencia))} por asignar.`
+              : `sobran ${formatearSoles(Math.abs(diferencia))}.`}
           </span>
         </p>
       )}

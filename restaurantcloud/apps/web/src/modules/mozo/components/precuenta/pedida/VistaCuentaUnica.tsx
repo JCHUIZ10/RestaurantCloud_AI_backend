@@ -2,8 +2,8 @@ import React, { useMemo } from 'react';
 import type { DesgloseSUNATMozoDTO, PrecuentaMozoResponseDTO } from '../../../../../types/mozo';
 import { DIVISOR_IGV } from '@/shared/constants/tributario';
 import { calcularDescuentoPromocion } from '../../../utils/descuentoPromocion';
-import { PrecuentaConsolidadoCard } from '../PrecuentaConsolidadoCard';
-import { DesgloseSUNATCard } from '../DesgloseSUNATCard';
+import { ConsumoPedida } from './ConsumoPedida';
+import { ResumenCuentaPedida } from './ResumenCuentaPedida';
 import { TarjetaCuentaRegistrada } from './TarjetaCuentaRegistrada';
 
 interface VistaCuentaUnicaProps {
@@ -29,19 +29,19 @@ export const VistaCuentaUnica: React.FC<VistaCuentaUnicaProps> = ({ data }) => {
   }, [data.items, data.promocion_activa]);
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-      <div className="lg:col-span-7 min-w-0">
-        <PrecuentaConsolidadoCard items={data.items} />
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_19rem] gap-4 items-start">
+      <div className="min-w-0">
+        <ConsumoPedida items={data.items} />
       </div>
 
-      <div className="lg:col-span-5 space-y-4">
+      <div className="space-y-3">
         {data.cuenta_registrada && (
           <TarjetaCuentaRegistrada
             cuenta={data.cuenta_registrada}
             promocion={data.promocion_activa}
           />
         )}
-        <DesgloseSUNATCard desglose={desglose} />
+        <ResumenCuentaPedida desglose={desglose} />
       </div>
     </div>
   );

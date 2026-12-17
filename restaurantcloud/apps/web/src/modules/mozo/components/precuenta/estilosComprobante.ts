@@ -26,23 +26,23 @@ export const ESTILOS_COMPROBANTE: Record<TipoComprobanteVista, EstiloComprobante
   boleta: {
     etiqueta: 'Boleta',
     icono: Receipt,
-    franja: 'bg-[#D5A06F]',
-    insignia: 'bg-[#D5A06F]/20 text-[#F4D7B0] border-[#D5A06F]/50',
-    acento: 'bg-[#D5A06F]',
+    franja: 'bg-cobre-500',
+    insignia: 'bg-cobre-100 text-cobre-800 border-cobre-300',
+    acento: 'bg-cobre-500',
   },
   factura: {
     etiqueta: 'Factura',
     icono: Building2,
-    franja: 'bg-sky-400',
-    insignia: 'bg-sky-500/20 text-sky-200 border-sky-400/50',
-    acento: 'bg-sky-400',
+    franja: 'bg-aurea-navy',
+    insignia: 'bg-aurea-navy text-aurea-ivory border-aurea-navy',
+    acento: 'bg-aurea-navy',
   },
   nota_venta: {
     etiqueta: 'Nota de venta',
     icono: NotebookPen,
-    franja: 'bg-violet-400',
-    insignia: 'bg-violet-500/20 text-violet-200 border-violet-400/50',
-    acento: 'bg-violet-400',
+    franja: 'bg-tinta-500',
+    insignia: 'bg-tinta-100 text-tinta-700 border-tinta-300',
+    acento: 'bg-tinta-500',
   },
 };
 
