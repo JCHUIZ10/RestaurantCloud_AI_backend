@@ -647,7 +647,7 @@ export const MozoMesasPage: React.FC = () => {
     setIncidenciaActiva({
       mesaId: detalleMesa.mesa_id,
       mesaNumero: detalleMesa.numero,
-      comandaNumero: detalleMesa.numero_comanda || '149',
+      comandaNumero: detalleMesa.numero_comanda ?? '—',
       itemId: item.id,
       productoNombre: item.producto_nombre,
       precioUnitario: item.precio_unitario,
@@ -663,7 +663,7 @@ export const MozoMesasPage: React.FC = () => {
     setIncidenciaActiva({
       mesaId: detalleMesa.mesa_id,
       mesaNumero: detalleMesa.numero,
-      comandaNumero: detalleMesa.numero_comanda || '149',
+      comandaNumero: detalleMesa.numero_comanda ?? '—',
       itemId: item.id,
       productoNombre: item.producto_nombre,
       precioUnitario: item.precio_unitario,
@@ -679,7 +679,7 @@ export const MozoMesasPage: React.FC = () => {
     setIncidenciaActiva({
       mesaId: detalleMesa.mesa_id,
       mesaNumero: detalleMesa.numero,
-      comandaNumero: detalleMesa.numero_comanda || '149',
+      comandaNumero: detalleMesa.numero_comanda ?? '—',
       itemId: item.id,
       productoNombre: item.producto_nombre,
       precioUnitario: item.precio_unitario,
@@ -998,7 +998,7 @@ export const MozoMesasPage: React.FC = () => {
       )}
 
       {/* 9. Modal Anular Ítem con Control de Merma (CU-MOZO-06 Vistas 2 y 4) */}
-      {modalAnularItemAbierto && itemParaAnular && (
+      {modalAnularItemAbierto && itemParaAnular && detalleMesa && (
         <ModalAnularItem
           isOpen={modalAnularItemAbierto}
           onClose={() => {
@@ -1006,23 +1006,23 @@ export const MozoMesasPage: React.FC = () => {
             setItemParaAnular(null);
           }}
           item={itemParaAnular}
-          mesaNumero={detalleMesa?.numero || '04'}
+          mesaNumero={detalleMesa.numero}
           onConfirmarAnulacion={handleConfirmarAnulacionItem}
         />
       )}
 
       {/* 10. Modal Anular Comanda Completa y Liberar Mesa (CU-MOZO-06 Vista 3) */}
-      {modalAnularComandaAbierto && (
+      {modalAnularComandaAbierto && detalleMesa && (
         <ModalAnularComandaTotal
           isOpen={modalAnularComandaAbierto}
           onClose={() => {
             setModalAnularComandaAbierto(false);
             setMesaParaAnularComandaId(null);
           }}
-          mesaId={mesaParaAnularComandaId || detalleMesa?.mesa_id || 'mesa-04'}
-          mesaNumero={detalleMesa?.numero || '04'}
-          totalConsumo={detalleMesa?.total_subtotal || 140.0}
-          totalItems={detalleMesa?.items.length || 4}
+          mesaId={mesaParaAnularComandaId ?? detalleMesa.mesa_id}
+          mesaNumero={detalleMesa.numero}
+          totalConsumo={detalleMesa.total_subtotal}
+          totalItems={detalleMesa.items.length}
           onConfirmarAnulacionTotal={handleConfirmarAnulacionComanda}
         />
       )}
