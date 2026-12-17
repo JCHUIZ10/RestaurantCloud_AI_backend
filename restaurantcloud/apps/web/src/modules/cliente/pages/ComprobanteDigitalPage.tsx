@@ -13,6 +13,7 @@ import { ComprobanteZeroDeadEnd } from '../components/ComprobanteZeroDeadEnd';
 import { DemoComprobantesWidget } from '../components/DemoComprobantesWidget';
 import type { ComprobantePublicoDTO } from '@/types/comprobante';
 import { SoloDemo } from '@/components/ui/SoloDemo';
+import { Skeleton } from '@/components/ui';
 import { ROUTES } from '@/router/routes.constants';
 
 /** Cada cuánto se revisa si el PDF ya está listo y hasta cuándo se insiste antes de avisar que demora. */
@@ -114,10 +115,71 @@ export const ComprobanteDigitalPage: React.FC = () => {
   // =========================================================================
   if (cargando) {
     return (
-      <div className="w-full max-w-4xl mx-auto py-10 px-4 animate-pulse space-y-6">
-        <div className="h-28 bg-white/70 rounded-3xl border border-aurea-copper/20" />
-        <div className="h-64 bg-white/60 rounded-3xl" />
-        <div className="h-32 bg-white/50 rounded-2xl" />
+      <div className="w-full pb-16" aria-busy="true" aria-label="Cargando comprobante">
+        {/* Móvil: forma del ticket */}
+        <div className="block md:hidden px-4">
+          <div className="w-full max-w-md mx-auto space-y-4">
+            <div className="rounded-2xl border border-aurea-champagne/70 bg-white overflow-hidden shadow-[0_8px_24px_-12px_rgba(11,35,64,0.18)]">
+              <div className="bg-aurea-champagne/30 p-5 flex flex-col gap-3">
+                <Skeleton className="h-5 w-3/4 bg-white/70" />
+                <Skeleton className="h-3 w-full bg-white/70" />
+                <Skeleton className="h-3 w-1/2 bg-white/70" />
+                <Skeleton className="h-12 w-2/3 bg-white/70 mt-3" />
+              </div>
+              <div className="p-5 flex flex-col gap-4">
+                <div className="flex justify-between">
+                  <Skeleton className="h-10 w-1/2" />
+                  <Skeleton className="h-6 w-20 rounded-full" />
+                </div>
+                <Skeleton className="h-16 w-full" />
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-24 w-full" />
+              </div>
+            </div>
+            <Skeleton className="h-11 w-full" />
+            <div className="grid grid-cols-2 gap-2.5">
+              <Skeleton className="h-11" />
+              <Skeleton className="h-11" />
+            </div>
+          </div>
+        </div>
+
+        {/* Tablet y escritorio: forma de la hoja A4 */}
+        <div className="hidden md:block max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <section className="lg:col-span-8 flex flex-col gap-6 rounded-xl border border-aurea-champagne/70 bg-white p-8 lg:p-10 shadow-[0_8px_24px_-12px_rgba(11,35,64,0.18)]">
+              <div className="grid grid-cols-12 gap-6">
+                <div className="col-span-7 flex flex-col gap-3">
+                  <Skeleton className="h-10 w-10" />
+                  <Skeleton className="h-8 w-4/5" />
+                  <Skeleton className="h-4 w-3/5" />
+                  <Skeleton className="h-4 w-2/5" />
+                </div>
+                <Skeleton className="col-span-5 h-28" />
+              </div>
+              <Skeleton className="h-24 w-full" />
+              <div className="flex flex-col gap-2">
+                <Skeleton className="h-9 w-full" />
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-12 w-full" />
+                <Skeleton className="h-12 w-full" />
+              </div>
+              <div className="grid grid-cols-12 gap-6">
+                <Skeleton className="col-span-7 h-16 w-4/5" />
+                <div className="col-span-5 flex flex-col gap-2">
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-4 w-full" />
+                  <Skeleton className="h-14 w-full" />
+                </div>
+              </div>
+            </section>
+            <div className="lg:col-span-4">
+              <Skeleton className="h-48 w-full" />
+            </div>
+          </div>
+        </div>
       </div>
     );
   }

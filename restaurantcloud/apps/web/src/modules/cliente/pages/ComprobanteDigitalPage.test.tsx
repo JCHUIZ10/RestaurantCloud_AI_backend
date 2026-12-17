@@ -105,7 +105,7 @@ describe('ComprobanteDigitalPage: estado del PDF', () => {
     await avanzar(0);
 
     expect(screen.getAllByText('PDF no disponible').length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Este comprobante web es válido/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Este comprobante es válido/).length).toBeGreaterThan(0);
 
     await avanzar(15_000);
     expect(api.apiGet).toHaveBeenCalledTimes(1);

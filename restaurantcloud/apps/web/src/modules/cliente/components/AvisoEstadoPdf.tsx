@@ -1,4 +1,5 @@
 import React from 'react';
+import { AlertTriangle, Hourglass } from 'lucide-react';
 import type { ComprobantePublicoDTO } from '@/types/comprobante';
 
 interface AvisoEstadoPdfProps {
@@ -11,17 +12,31 @@ interface AvisoEstadoPdfProps {
 export const AvisoEstadoPdf: React.FC<AvisoEstadoPdfProps> = ({ estado, demorado = false }) => {
   if (estado === 'error') {
     return (
-      <p role="status" className="text-[11px] leading-snug text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
-        El PDF no está disponible por ahora. Este comprobante web es válido: guarda el enlace y vuelve a intentarlo
-        más tarde.
+      <p
+        role="status"
+        className="flex items-start gap-2.5 text-sm rounded-xl border border-estado-alerta-200 bg-estado-alerta-50 px-3 py-2.5 text-estado-alerta-900"
+      >
+        <AlertTriangle className="w-5 h-5 mt-px shrink-0" aria-hidden="true" />
+        <span>
+          El PDF no está disponible por ahora. Este comprobante es válido: guarda el enlace y vuelve a intentarlo más
+          tarde.
+        </span>
       </p>
     );
   }
 
-  if (estado === 'generando' && demorado) {
+  if (estado === 'generando') {
     return (
-      <p role="status" className="text-[11px] leading-snug text-aurea-navy/70 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
-        El PDF está tardando más de lo normal. Puedes seguir usando este comprobante y recargar la página en unos minutos.
+      <p
+        role="status"
+        className="flex items-start gap-2.5 text-sm rounded-xl border border-aurea-navy/25 bg-aurea-navy/5 px-3 py-2.5 text-aurea-navy"
+      >
+        <Hourglass className="w-5 h-5 mt-px shrink-0" aria-hidden="true" />
+        <span>
+          {demorado
+            ? 'El PDF está tardando más de lo normal. Puedes seguir usando este comprobante y recargar la página en unos minutos.'
+            : 'Estamos preparando tu PDF. Esta página se actualiza sola cuando esté listo.'}
+        </span>
       </p>
     );
   }
