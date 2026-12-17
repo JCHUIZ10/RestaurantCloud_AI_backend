@@ -18,6 +18,10 @@ export interface ModalProps {
   emblema?: React.ReactNode;
   /** Cabecera con el degradado «marino» (fichas de detalle) */
   cabeceraMarina?: boolean;
+  /** Fondo de cabecera propio en lugar del «marino» (con `cabeceraMarina`): da a cada caso su color de estado */
+  claseCabecera?: string;
+  /** Color del rótulo sobre el título cuando la cabecera es oscura */
+  claseEtiqueta?: string;
   /** Tono del icono de cabecera para diálogos de alerta o bloqueo */
   tono?: 'neutro' | 'alerta' | 'error' | 'ok';
   tamano?: 'sm' | 'md' | 'lg' | 'xl' | '2xl';
@@ -86,6 +90,8 @@ export const Modal: React.FC<ModalProps> = ({
   icono: Icono,
   emblema,
   cabeceraMarina = false,
+  claseCabecera,
+  claseEtiqueta,
   tono = 'neutro',
   tamano = 'md',
   pie,
@@ -137,7 +143,7 @@ export const Modal: React.FC<ModalProps> = ({
             oscuro
               ? 'border-tinta-800 bg-tinta-950'
               : cabeceraMarina
-                ? 'border-aurea-copper/30 bg-marino'
+                ? cn('border-aurea-copper/30', claseCabecera ?? 'bg-marino')
                 : reforzado
                   ? 'border-b-2 border-cobre-400 bg-champan-100'
                   : 'border-aurea-champagne/40 bg-aurea-ivory/60'
@@ -157,7 +163,7 @@ export const Modal: React.FC<ModalProps> = ({
           )}
           <div className="flex-1 min-w-0">
             {etiqueta && (
-              <p className={cn('text-xs font-semibold uppercase tracking-wide', cabeceraOscura ? 'text-aurea-copper' : reforzado ? 'font-bold text-aurea-navy' : 'text-aurea-navy/60')}>
+              <p className={cn('text-xs font-semibold uppercase tracking-wide', cabeceraOscura ? (claseEtiqueta ?? 'text-aurea-copper') : reforzado ? 'font-bold text-aurea-navy' : 'text-aurea-navy/60')}>
                 {etiqueta}
               </p>
             )}
