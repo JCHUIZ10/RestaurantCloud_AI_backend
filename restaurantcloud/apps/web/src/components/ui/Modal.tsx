@@ -44,6 +44,8 @@ export interface ModalProps {
   /** Ajustes puntuales del panel y del cuerpo (ej. cuerpo a dos columnas con scroll propio) */
   clasePanel?: string;
   claseCuerpo?: string;
+  /** Ajuste del pie (por ejemplo, un fondo propio sobre un panel oscuro) */
+  clasePie?: string;
   children: React.ReactNode;
 }
 
@@ -103,6 +105,7 @@ export const Modal: React.FC<ModalProps> = ({
   accesorio,
   clasePanel,
   claseCuerpo,
+  clasePie,
   children,
 }) => {
   const idTitulo = useId();
@@ -200,7 +203,8 @@ export const Modal: React.FC<ModalProps> = ({
                 ? 'border-tinta-800 bg-tinta-950'
                 : reforzado
                   ? 'border-t-2 border-cobre-400 bg-champan-100'
-                  : 'border-aurea-champagne/40 bg-aurea-ivory/60'
+                  : 'border-aurea-champagne/40 bg-aurea-ivory/60',
+              clasePie
             )}
           >
             {pie}
