@@ -1,6 +1,9 @@
 import React from 'react';
-import { X, AlertTriangle, Receipt, Ban, ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Ban, OctagonAlert, Receipt, type LucideIcon } from 'lucide-react';
 import { ValidacionSeparacionMesaDTO } from '@/types/mozo';
+import { Button, Modal, useToast } from '@/components/ui';
+import { cn } from '@/shared/utils';
+import { Aviso } from '../reservas/piezasModalReserva';
 
 interface ModalBloqueoSeparacionProps {
   isOpen: boolean;
@@ -11,6 +14,54 @@ interface ModalBloqueoSeparacionProps {
   onAnularComanda?: (mesaId: string) => void;
 }
 
+interface OpcionProps {
+  icono: LucideIcon;
+  titulo: string;
+  descripcion: string;
+  accion: string;
+  peligro?: boolean;
+  onClick: () => void;
+}
+
+const Opcion: React.FC<OpcionProps> = ({ icono: Icono, titulo, descripcion, accion, peligro = false, onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className={cn(
+      'w-full min-h-16 text-left rounded-xl border-2 p-3 flex items-start gap-3 transition-colors motion-safe:active:scale-[0.99]',
+      peligro
+        ? 'border-estado-error-200 bg-estado-error-50 hover:border-estado-error-400'
+        : 'border-aurea-champagne bg-white hover:border-cobre-400'
+    )}
+  >
+    <span
+      className={cn(
+        'w-10 h-10 shrink-0 rounded-xl grid place-items-center',
+        peligro ? 'bg-estado-error-100 text-estado-error-700' : 'bg-cobre-100 text-cobre-600'
+      )}
+      aria-hidden="true"
+    >
+      <Icono className="w-5 h-5" />
+    </span>
+    <span className="mr-auto min-w-0">
+      <span className={cn('block font-bold', peligro && 'text-estado-error-800')}>{titulo}</span>
+      <span className={cn('mt-0.5 block text-sm', peligro ? 'text-estado-error-800/80' : 'text-aurea-navy/70')}>
+        {descripcion}
+      </span>
+    </span>
+    <span
+      className={cn(
+        'hidden sm:flex items-center gap-1 self-center text-sm font-semibold',
+        peligro ? 'text-estado-error-700' : 'text-cobre-700'
+      )}
+      aria-hidden="true"
+    >
+      {accion}
+      <ArrowRight className="w-4 h-4" />
+    </span>
+  </button>
+);
+
 export const ModalBloqueoSeparacion: React.FC<ModalBloqueoSeparacionProps> = ({
   isOpen,
   onClose,
@@ -19,125 +70,75 @@ export const ModalBloqueoSeparacion: React.FC<ModalBloqueoSeparacionProps> = ({
   onSolicitarCuenta,
   onAnularComanda,
 }) => {
+  const toast = useToast();
+
   if (!isOpen || !validacion) return null;
 
-  const totalConsumo = validacion.total_consumo ?? 216.0;
-  const itemsActivos = validacion.items_activos ?? 5;
-  const labelMesa = validacion.mesa_label || 'Mesa Unificada';
+  const labelMesa = validacion.mesa_label || 'Mesa unificada';
+  const hayDetalle = validacion.total_consumo !== undefined && validacion.items_activos !== undefined;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
-      <div className="relative w-full max-w-[560px] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150">
-        {/* Cabecera */}
-        <div className="p-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500/20 flex items-center justify-center border border-amber-500/40 text-amber-400">
-              <AlertTriangle className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="font-serif text-lg font-bold tracking-wide">
-                🛑 No se puede separar {labelMesa}
-              </h2>
-              <p className="text-xs text-slate-300">
-                Bloqueo de Seguridad Operativa • HTTP 409 Conflict
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+    <Modal
+      abierto
+      onCerrar={onClose}
+      etiqueta="Salón · Cuenta abierta"
+      titulo="No se puede separar"
+      icono={OctagonAlert}
+      tono="alerta"
+      cabeceraMarina
+      contraste
+      tamano="md"
+      claseCuerpo="bg-aurea-ivory space-y-3 p-4 sm:px-4 sm:py-4"
+      pie={
+        <Button variant="outline" onClick={onClose} leftIcon={<ArrowLeft className="w-4 h-4" aria-hidden="true" />}>
+          Mantener unidas y volver al salón
+        </Button>
+      }
+    >
+      <Aviso tono="alerta" alerta>
+        {hayDetalle ? (
+          <>
+            La <strong>{labelMesa}</strong> tiene{' '}
+            <strong>
+              {validacion.items_activos} {validacion.items_activos === 1 ? 'plato' : 'platos'}
+            </strong>{' '}
+            sin cobrar, por <strong className="tabular-nums">S/ {validacion.total_consumo!.toFixed(2)}</strong>.
+          </>
+        ) : (
+          <>
+            La <strong>{labelMesa}</strong> tiene una cuenta sin cobrar.
+          </>
+        )}{' '}
+        Mientras la cuenta siga abierta, las mesas no se pueden separar.
+      </Aviso>
 
-        {/* Contenido */}
-        <div className="p-5 space-y-4">
-          {/* Advertencia de comanda activa */}
-          <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-xs space-y-1.5">
-            <div className="font-bold flex items-center gap-1.5 text-amber-900 text-sm">
-              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-              <span>Comanda Activa con Consumos Pendientes de Cobro</span>
-            </div>
-            <p className="text-amber-900">
-              {labelMesa} registra actualmente <strong>{itemsActivos} platos</strong> con preparación en cocina y servidos, sumando un consumo activo de{' '}
-              <strong className="font-mono text-sm">S/ {totalConsumo.toFixed(2)}</strong>.
-            </p>
-            <p className="text-amber-800 pt-1 border-t border-amber-200/80 text-[11px]">
-              Por regla de consistencia contable del restaurante, las mesas no pueden dividirse físicamente mientras mantengan una comanda abierta sin liquidar.
-            </p>
-          </div>
+      <h3 className="text-xs font-bold uppercase tracking-wide text-cobre-700">¿Qué quieres hacer?</h3>
 
-          <div className="space-y-2">
-            <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">
-              ¿Qué deseas hacer con esta mesa?
-            </span>
+      <Opcion
+        icono={Receipt}
+        titulo="Pedir la cuenta a Caja"
+        descripcion="Abre la precuenta para revisarla y avisar a Caja que ya puede cobrar."
+        accion="Pedir cuenta"
+        onClick={() => {
+          onClose();
+          onSolicitarCuenta(mesaId);
+        }}
+      />
 
-            {/* Opción A: Solicitar Cuenta a Caja */}
-            <button
-              onClick={() => {
-                onClose();
-                onSolicitarCuenta(mesaId);
-              }}
-              className="w-full p-3.5 rounded-xl border-2 border-slate-200 hover:border-amber-500 bg-white hover:bg-amber-50/40 text-left transition-all group flex items-start gap-3 shadow-2xs active:scale-99"
-            >
-              <div className="w-9 h-9 rounded-lg bg-amber-100 flex items-center justify-center text-amber-800 group-hover:bg-amber-500 group-hover:text-slate-950 transition-colors shrink-0 mt-0.5">
-                <Receipt className="w-5 h-5" />
-              </div>
-              <div className="flex-1">
-                <div className="font-bold text-slate-900 text-xs flex items-center justify-between">
-                  <span>🧾 [ Opción A ] Solicitar Cuenta a Caja (CU-CAJA-02)</span>
-                  <span className="text-[10px] text-amber-600 font-semibold group-hover:underline">
-                    Proceder →
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  Abre la precuenta digital para revisar y conmutar la mesa a &apos;cuenta_pedida&apos;, permitiendo que Caja POS liquide la orden consolidada.
-                </p>
-              </div>
-            </button>
-
-            {/* Opción B: Anular Comanda si se retiraron */}
-            <button
-              onClick={() => {
-                if (onAnularComanda) {
-                  onAnularComanda(mesaId);
-                } else {
-                  alert(`Anulación de comanda CU-MOZO-06 para ${labelMesa}: Requiere motivo y autorización.`);
-                }
-              }}
-              className="w-full p-3 rounded-xl border border-rose-200 bg-rose-50/50 hover:bg-rose-50 text-left transition-all group flex items-start gap-3 shadow-2xs active:scale-99"
-            >
-              <div className="w-8 h-8 rounded-lg bg-rose-100 flex items-center justify-center text-rose-700 shrink-0 mt-0.5">
-                <Ban className="w-4 h-4" />
-              </div>
-              <div className="flex-1">
-                <div className="font-bold text-rose-950 text-xs flex items-center justify-between">
-                  <span>⚠️ [ Opción B ] Anular Comanda si los clientes se retiraron</span>
-                  <span className="text-[10px] text-rose-600 font-semibold group-hover:underline">
-                    Anular →
-                  </span>
-                </div>
-                <p className="text-[11px] text-rose-700 mt-0.5">
-                  Abre el diálogo de anulación auditada (CU-MOZO-06) para cancelar los pedidos no consumidos y liberar ambas mesas.
-                </p>
-              </div>
-            </button>
-          </div>
-        </div>
-
-        {/* Footer */}
-        <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-center">
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-full py-2.5 px-4 rounded-xl text-xs font-semibold bg-white hover:bg-slate-200 text-slate-700 border border-slate-300 transition-colors flex items-center justify-center gap-2 min-h-[44px]"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Mantener {labelMesa} Unida y Volver al Salón</span>
-          </button>
-        </div>
-      </div>
-    </div>
+      <Opcion
+        icono={Ban}
+        titulo="Anular la comanda"
+        descripcion="Úsalo si los clientes ya se fueron: se cancelan los pedidos no consumidos y se liberan las mesas unidas."
+        accion="Anular"
+        peligro
+        onClick={() => {
+          if (onAnularComanda) {
+            onAnularComanda(mesaId);
+          } else {
+            toast.mostrar('Para anular la comanda, abre la mesa y usa «Anular toda la comanda».', 'info');
+          }
+        }}
+      />
+    </Modal>
   );
 };

@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { X, Scissors, Check, Users, RefreshCw, Receipt, Anchor, AlertCircle } from 'lucide-react';
+import { Anchor, Check, CheckCircle2, Receipt, Scissors, Users } from 'lucide-react';
 import { ValidacionSeparacionMesaDTO } from '@/types/mozo';
+import { Button, EstadoBadge, Modal } from '@/components/ui';
+import { cn } from '@/shared/utils';
+import { Aviso, EmblemaModal } from '../reservas/piezasModalReserva';
 
 interface ModalSepararMesasProps {
   isOpen: boolean;
@@ -9,6 +12,14 @@ interface ModalSepararMesasProps {
   validacion: ValidacionSeparacionMesaDTO | null;
   onConfirmarSeparacion: (mesaId: string, secundariasIds?: string[]) => Promise<void>;
 }
+
+const Capacidad: React.FC<{ valor: number }> = ({ valor }) => (
+  <span className="shrink-0 inline-flex items-center gap-1 rounded-lg border border-champan-300 bg-white px-2 py-1 text-sm font-semibold tabular-nums">
+    <Users className="w-4 h-4 text-cobre-600" aria-hidden="true" />
+    <span className="sr-only">Capacidad </span>
+    {valor}
+  </span>
+);
 
 export const ModalSepararMesas: React.FC<ModalSepararMesasProps> = ({
   isOpen,
@@ -66,7 +77,7 @@ export const ModalSepararMesas: React.FC<ModalSepararMesasProps> = ({
       await onConfirmarSeparacion(mesaId, seleccionadasIds);
       onClose();
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Error al desvincular las mesas');
+      setErrorMsg(err?.message || 'No pudimos separar las mesas. Inténtalo de nuevo.');
     } finally {
       setSeparando(false);
     }
@@ -79,230 +90,195 @@ export const ModalSepararMesas: React.FC<ModalSepararMesasProps> = ({
 
   const numerosRestantes = [mesaTitular.numero, ...secundariasQuePermanecen.map((s) => s.numero)].sort();
   const labelFuturo = grupoQuedaraDisuelto
-    ? `Mesa ${mesaTitular.numero} (Individual)`
+    ? `Mesa ${mesaTitular.numero} (sola)`
     : `Mesa [ ${numerosRestantes.join(' ; ')} ]`;
 
+  const nSeparar = seleccionadasIds.length;
+  const hayDetalleConsumo = validacion.total_consumo !== undefined && validacion.items_activos !== undefined;
+
+  const rotulo = (paso: number, texto: string) => (
+    <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-cobre-700">
+      <span className="w-6 h-6 shrink-0 rounded-full bg-aurea-navy text-aurea-champagne grid place-items-center">
+        {paso}
+      </span>
+      {texto}
+    </h3>
+  );
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs">
-      <div className="relative w-full max-w-[580px] bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150">
-        {/* Cabecera */}
-        <div className="p-4 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center border border-slate-700 text-amber-400">
-              <Scissors className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="font-serif text-lg font-bold tracking-wide">
-                ✂️ Separar {validacion.mesa_label}
-              </h2>
-              <p className="text-xs text-slate-300">
-                Gestión Física de Salón • Desvinculación Selectiva de Mesas
-              </p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+    <Modal
+      abierto
+      onCerrar={onClose}
+      cerrable={!separando}
+      soloCierreExplicito
+      etiqueta={`Salón · ${validacion.mesa_label}`}
+      titulo="Separar mesas"
+      emblema={<EmblemaModal icono={Scissors} />}
+      cabeceraMarina
+      contraste
+      tamano="lg"
+      clasePanel="md:max-w-3xl"
+      claseCuerpo="bg-aurea-ivory p-4 sm:px-4 sm:py-4"
+      pie={
+        <>
+          <Button variant="outline" onClick={onClose} disabled={separando} className="sm:mr-auto">
+            Cancelar
+          </Button>
+          <Button
+            size="lg"
+            onClick={handleConfirmar}
+            loading={separando}
+            disabled={nSeparar === 0}
+            leftIcon={<Scissors className="w-4 h-4" aria-hidden="true" />}
           >
-            <X className="w-5 h-5" />
-          </button>
+            {separando
+              ? 'Separando mesas…'
+              : nSeparar > 0
+                ? `Separar ${nSeparar} ${nSeparar === 1 ? 'mesa' : 'mesas'}`
+                : 'Separar mesas'}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-3 md:grid md:grid-cols-[minmax(0,1fr)_17rem] md:grid-rows-[auto_1fr] md:items-start md:gap-x-4">
+        {/* Banner de consumo activo: asegura que el pedido se conserva */}
+        {validacion.tiene_consumo_activo && (
+          <div className="md:col-start-2 md:row-start-1">
+            <Aviso tono="info" icono={Receipt}>
+              {hayDetalleConsumo ? (
+                <>
+                  El pedido de <strong className="tabular-nums">S/ {validacion.total_consumo!.toFixed(2)}</strong> (
+                  {validacion.items_activos} {validacion.items_activos === 1 ? 'plato' : 'platos'}) sigue activo en la
+                  Mesa {mesaTitular.numero}. Las mesas que separes quedan libres.
+                </>
+              ) : (
+                <>
+                  El pedido actual sigue activo en la Mesa {mesaTitular.numero}. Las mesas que separes quedan libres.
+                </>
+              )}
+            </Aviso>
+          </div>
+        )}
+
+        <div className="flex flex-col gap-3 md:col-start-1 md:row-span-2 md:row-start-1">
+          {/* Bloque A: mesa titular (fija) */}
+          {rotulo(1, 'Mesa principal')}
+          <div className="flex items-center gap-3 rounded-2xl border border-l-[6px] border-aurea-champagne/80 border-l-aurea-navy bg-white p-3 shadow-sm">
+            <span
+              className="w-11 h-11 shrink-0 rounded-xl bg-aurea-navy text-aurea-champagne grid place-items-center"
+              aria-hidden="true"
+            >
+              <Anchor className="w-5 h-5" />
+            </span>
+            <div className="mr-auto min-w-0">
+              <p className="flex flex-wrap items-center gap-2">
+                <span className="font-serif font-bold text-xl leading-none">Mesa {mesaTitular.numero}</span>
+                <EstadoBadge tono="info">Principal</EstadoBadge>
+                <EstadoBadge tono="alerta">Ocupada</EstadoBadge>
+              </p>
+              <p className="mt-1 text-sm text-aurea-navy/70">Se queda con la comanda y los comensales.</p>
+            </div>
+            <Capacidad valor={mesaTitular.capacidad} />
+          </div>
+
+          {/* Bloque B: mesas secundarias a desvincular (interactivas) */}
+          <div className="flex items-center justify-between gap-2">
+            {rotulo(2, 'Mesas a separar')}
+            {secundarias.length > 1 && (
+              <span className="flex gap-1 text-sm font-semibold">
+                <button
+                  type="button"
+                  onClick={seleccionarTodas}
+                  className="min-h-11 px-2 rounded-lg text-cobre-700 hover:bg-aurea-champagne/30"
+                >
+                  Marcar todas
+                </button>
+                <button
+                  type="button"
+                  onClick={deseleccionarTodas}
+                  className="min-h-11 px-2 rounded-lg text-aurea-navy/70 hover:bg-aurea-champagne/30"
+                >
+                  Desmarcar
+                </button>
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-2">
+            {secundarias.map((s) => {
+              const seleccionada = seleccionadasIds.includes(s.id);
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => toggleSeleccion(s.id)}
+                  aria-pressed={seleccionada}
+                  className={cn(
+                    'w-full min-h-14 text-left rounded-xl border-2 p-3 flex items-center gap-3 transition-colors motion-safe:active:scale-[0.99]',
+                    seleccionada
+                      ? 'border-estado-ok-600 bg-estado-ok-50'
+                      : 'border-aurea-champagne bg-white hover:border-cobre-300'
+                  )}
+                >
+                  <span
+                    className={cn(
+                      'w-6 h-6 shrink-0 rounded-md border-2 grid place-items-center',
+                      seleccionada ? 'bg-estado-ok-600 border-estado-ok-600 text-white' : 'bg-white border-cobre-300'
+                    )}
+                    aria-hidden="true"
+                  >
+                    {seleccionada && <Check className="w-4 h-4" />}
+                  </span>
+                  <span className="mr-auto min-w-0">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="font-serif font-bold text-lg leading-none">Mesa {s.numero}</span>
+                      <EstadoBadge tono={seleccionada ? 'ok' : 'neutro'}>
+                        {seleccionada ? 'Se libera' : 'Sigue unida'}
+                      </EstadoBadge>
+                    </span>
+                    <span className="mt-1 block text-sm text-aurea-navy/70">
+                      {seleccionada
+                        ? 'Vuelve al salón como mesa libre e independiente.'
+                        : 'Continúa junto a la mesa principal.'}
+                    </span>
+                  </span>
+                  <Capacidad valor={s.capacidad} />
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Contenido */}
-        <div className="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
-          {/* Banner de Consumo Activo: Reasegura que el pedido se conserva */}
-          {validacion.tiene_consumo_activo && (
-            <div className="p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-950 text-xs flex items-start gap-2.5">
-              <Receipt className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
-              <div>
-                <span className="font-bold">Comanda y Consumos Activos Protegidos:</span>
-                <p className="text-sky-800 mt-0.5 leading-relaxed">
-                  El pedido actual de <strong className="font-mono">S/ {validacion.total_consumo?.toFixed(2) || '0.00'}</strong> ({validacion.items_activos || 0} platos) <strong>permanecerá activo e intacto</strong> en la <strong>Mesa Titular {mesaTitular.numero}</strong>. Las mesas que desvincules quedarán disponibles como libres.
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* Bloque A: Mesa Titular (Fija) */}
-          <div className="space-y-1.5">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-              1. Mesa Principal (Ancla del pedido)
-            </span>
-            <div className="p-3 rounded-xl border-2 border-aurea-copper/40 bg-[#0B2340] text-white flex items-center justify-between shadow-xs">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-aurea-copper/20 flex items-center justify-center text-aurea-champagne">
-                  <Anchor className="w-4 h-4 text-aurea-copper" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-serif font-bold text-white text-base">
-                      MESA {mesaTitular.numero}
-                    </span>
-                    <span className="px-2 py-0.2 rounded text-[10px] font-bold bg-aurea-copper/30 text-aurea-champagne border border-aurea-copper/40">
-                      TITULAR
-                    </span>
-                    <span className="px-1.5 py-0.2 rounded text-[10px] font-semibold bg-slate-800 text-slate-300">
-                      OCUPADA
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-slate-300 mt-0.5">
-                    Conserva la comanda y comensales sentados (No se libera).
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1 font-mono text-xs font-bold text-aurea-champagne px-2 py-1 rounded-lg bg-white/10 border border-white/10">
-                <Users className="w-3.5 h-3.5 text-aurea-copper" />
-                <span>Cap: {mesaTitular.capacidad}p</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Bloque B: Mesas Secundarias a Desvincular (Interactivas) */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wider">
-                2. Elige las mesas secundarias a desvincular
-              </span>
-              {secundarias.length > 1 && (
-                <div className="flex gap-2 text-xs">
-                  <button
-                    type="button"
-                    onClick={seleccionarTodas}
-                    className="text-aurea-copper hover:underline font-semibold"
-                  >
-                    Marcar todas
-                  </button>
-                  <span>•</span>
-                  <button
-                    type="button"
-                    onClick={deseleccionarTodas}
-                    className="text-slate-500 hover:underline"
-                  >
-                    Desmarcar
-                  </button>
-                </div>
+        {/* Resumen de impacto */}
+        <div className="flex flex-col gap-2 md:col-start-2 md:row-start-2">
+          <div className="rounded-xl border border-estado-ok-300 bg-estado-ok-50 p-3">
+            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-estado-ok-800">
+              <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+              Pasan a libres
+            </p>
+            <p className="mt-1 font-serif font-bold text-lg leading-tight">
+              {secundariasADesvincular.length > 0 ? (
+                secundariasADesvincular.map((s) => `Mesa ${s.numero}`).join(' · ')
+              ) : (
+                <span className="font-sans font-normal text-sm text-aurea-navy/70">Elige al menos una mesa</span>
               )}
-            </div>
-
-            <div className="space-y-2">
-              {secundarias.map((s) => {
-                const seleccionada = seleccionadasIds.includes(s.id);
-                return (
-                  <div
-                    key={s.id}
-                    onClick={() => toggleSeleccion(s.id)}
-                    className={`p-3 rounded-xl border-2 transition-all cursor-pointer flex items-center justify-between select-none ${
-                      seleccionada
-                        ? 'border-rose-500 bg-rose-50/70 shadow-xs'
-                        : 'border-slate-200 bg-slate-50 hover:bg-slate-100/80 text-slate-600'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`w-5 h-5 rounded flex items-center justify-center border transition-colors ${
-                          seleccionada
-                            ? 'bg-rose-600 border-rose-600 text-white'
-                            : 'border-slate-300 bg-white'
-                        }`}
-                      >
-                        {seleccionada && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                      </div>
-
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-serif font-bold text-slate-900 text-sm">
-                            MESA {s.numero}
-                          </span>
-                          <span
-                            className={`px-2 py-0.2 rounded text-[10px] font-bold ${
-                              seleccionada
-                                ? 'bg-rose-100 text-rose-800 border border-rose-200'
-                                : 'bg-slate-200 text-slate-700'
-                            }`}
-                          >
-                            {seleccionada ? 'SEPARAR Y LIBERAR' : 'MANTENER UNIDA'}
-                          </span>
-                        </div>
-                        <p className="text-[11px] text-slate-500 mt-0.5">
-                          {seleccionada
-                            ? 'Volverá al salón en estado LIBRE e independiente.'
-                            : 'Continuará anexa al grupo de la mesa titular.'}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1 font-mono text-xs font-bold text-slate-700 px-2 py-1 rounded-lg bg-white border border-slate-200">
-                      <Users className="w-3.5 h-3.5 text-slate-400" />
-                      <span>{s.capacidad}p</span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            </p>
           </div>
-
-          {/* Resumen de Impacto */}
-          <div className="p-3.5 rounded-xl bg-slate-100 border border-slate-200 text-xs space-y-1.5 text-slate-700">
-            <div className="font-bold text-slate-800 flex items-center gap-1.5">
-              <span>Resultado tras confirmar:</span>
-            </div>
-            <div className="text-[11px] space-y-1">
-              <p>
-                🟢 <strong>Mesas que pasan a LIBRE:</strong>{' '}
-                {secundariasADesvincular.length > 0
-                  ? secundariasADesvincular.map((s) => `Mesa ${s.numero}`).join(', ')
-                  : 'Ninguna (selecciona al menos una mesa)'}
-              </p>
-              <p>
-                🔵 <strong>Mesa(s) que continúan OCUPADAS con el pedido:</strong>{' '}
-                <strong className="text-slate-900">{labelFuturo}</strong>
-              </p>
-            </div>
+          <div className="rounded-xl border border-aurea-navy/25 bg-aurea-navy/5 p-3">
+            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-aurea-navy">
+              <Anchor className="w-4 h-4" aria-hidden="true" />
+              Siguen con el pedido
+            </p>
+            <p className="mt-1 font-serif font-bold text-lg leading-tight">{labelFuturo}</p>
           </div>
 
           {errorMsg && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
-              <span>{errorMsg}</span>
-            </div>
+            <Aviso tono="error" alerta>
+              {errorMsg}
+            </Aviso>
           )}
         </div>
-
-        {/* Footer */}
-        <div className="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={separando}
-            className="py-2.5 px-4 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-200 border border-slate-300 transition-colors min-h-[44px]"
-          >
-            Cancelar
-          </button>
-
-          <button
-            type="button"
-            onClick={handleConfirmar}
-            disabled={separando || seleccionadasIds.length === 0}
-            className="py-2.5 px-5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 disabled:opacity-50 disabled:cursor-not-allowed text-white transition-all flex items-center justify-center gap-2 min-h-[46px] shadow-sm active:scale-98"
-          >
-            {separando ? (
-              <>
-                <RefreshCw className="w-4 h-4 animate-spin" />
-                <span>Separando mesas...</span>
-              </>
-            ) : (
-              <>
-                <Scissors className="w-4 h-4" />
-                <span>
-                  ✂️ Separar {seleccionadasIds.length}{' '}
-                  {seleccionadasIds.length === 1 ? 'Mesa' : 'Mesas'}
-                </span>
-              </>
-            )}
-          </button>
-        </div>
       </div>
-    </div>
+    </Modal>
   );
 };
