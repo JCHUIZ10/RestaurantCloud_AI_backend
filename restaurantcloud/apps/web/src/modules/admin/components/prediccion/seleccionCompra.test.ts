@@ -43,6 +43,12 @@ describe('selección de la compra', () => {
     expect(lineasEnCompra(LINEAS, { ...sel, descartadas: ['a'] }).map((l) => l.id)).toEqual(['d']);
   });
 
+  it('un insumo sin proveedor no cuenta como proveedor', () => {
+    const lineas = [linea({ id: 'a' }), linea({ id: 'z', proveedor: null, cantidad_sugerida: 10 })];
+    const sel = { elegidas: ['a', 'z'], cantidades: {}, descartadas: [], conReserva: true };
+    expect(resumirCompra(lineas, sel)).toMatchObject({ insumos: 2, proveedores: 1 });
+  });
+
   it('suma lo elegido con las cantidades escritas, cuenta lo cambiado y detecta lo inválido', () => {
     const sel = { elegidas: ['a', 'b'], cantidades: { a: '30' }, descartadas: [], conReserva: true };
     // a: 30 × 10, b: 20 × 2, d: 5 × 10 (ya aceptada)

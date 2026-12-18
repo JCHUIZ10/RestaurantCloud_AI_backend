@@ -87,7 +87,8 @@ export function resumirCompra(lineas: LineaReposicionDTO[], sel: SeleccionCompra
   const en = lineasEnCompra(lineas, sel);
   return {
     insumos: en.length,
-    proveedores: new Set(en.map((l) => l.proveedor?.id ?? 'sin-proveedor')).size,
+    // Un insumo sin proveedor no suma un proveedor: no hay a quién comprarle
+    proveedores: new Set(en.flatMap((l) => (l.proveedor ? [l.proveedor.id] : []))).size,
     costo: en.reduce((n, l) => n + (l.proveedor?.precio ?? 0) * (cantidadElegida(l, sel) ?? 0), 0),
     cambiadas: en.filter((l) => fueCambiada(l, sel)).length,
     invalidas: lineas.filter((l) => esInvalida(l, sel) && sel.elegidas.includes(l.id)).length,
