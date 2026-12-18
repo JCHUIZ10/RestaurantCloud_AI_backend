@@ -29,6 +29,12 @@ async function respuesta<T>(llamada: Promise<ApiResponse<T>>): Promise<ApiRespon
   }
 }
 
+/** Insumo elegido para exportar, con la cantidad que se quiere comprar */
+export interface LineaAExportar {
+  id: string;
+  cantidad: number;
+}
+
 export interface ArchivoDescargado {
   blob: Blob;
   nombre: string;
@@ -65,13 +71,15 @@ export const realPrediccionService = {
   decidirLote: (decisiones: DecisionLoteDTO[]) =>
     respuesta(apiPost<LineaReposicionDTO[]>('/admin/reposiciones/decisiones', { decisiones })),
 
-  /** Lista de compra del último pronóstico. Si no hay nada que descargar, devuelve el error del servidor. */
-  async exportar(formato: 'xlsx' | 'pdf'): Promise<{ exito: true; archivo: ArchivoDescargado } | { exito: false; mensaje: string }> {
+  /**
+   * Lista de compra del último pronóstico. Sin `lineas` trae toda la lista; con `lineas` solo lo elegido, con las
+   * cantidades escritas y sin guardar ninguna decisión. Si no hay nada que descargar, devuelve el error del servidor.
+   */
+  async exportar(formato: 'xlsx' | 'pdf', lineas?: LineaAExportar[]): Promise<{ exito: true; archivo: ArchivoDescargado } | { exito: false; mensaje: string }> {
     try {
-      const res = await apiClient.get<Blob>('/admin/pronosticos/ultimo/exportar', {
-        params: { formato },
-        responseType: 'blob',
-      });
+      const res = lineas
+        ? await apiClient.post<Blob>('/admin/pronosticos/ultimo/exportar', { formato, lineas }, { responseType: 'blob' })
+        : await apiClient.get<Blob>('/admin/pronosticos/ultimo/exportar', { params: { formato }, responseType: 'blob' });
       return {
         exito: true,
         archivo: {

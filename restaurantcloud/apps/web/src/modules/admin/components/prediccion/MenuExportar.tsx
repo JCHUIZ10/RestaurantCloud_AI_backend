@@ -3,20 +3,21 @@ import { ChevronDown, ChevronUp, Download, FileSpreadsheet, FileText, Info, Load
 import { useToast } from '@/components/ui';
 import { prediccionService } from '@/services/serviceAdapter';
 import { guardarBlobComoArchivo } from '@/services/api/client';
+import type { LineaAExportar } from '@/services/api/realPrediccionService';
 import { cn } from '@/shared/utils';
 
 type Formato = 'xlsx' | 'pdf';
 
 interface MenuExportarProps {
-  /** Cuántos insumos trae el archivo (la predicción completa) */
+  /** Cuántos insumos trae el archivo */
   total: number;
+  /** Si se da, el archivo trae solo estas líneas con estas cantidades; si no, toda la lista sugerida */
+  lineas?: LineaAExportar[];
   /** Qué trae el archivo, dicho en palabras simples; se muestra al pie del menú */
   nota: string;
   /** Muestra siempre el texto «Exportar» (en móvil, si no, solo el icono) */
   siempreConTexto?: boolean;
   deshabilitado?: boolean;
-  /** Se ejecuta antes de pedir el archivo; si devuelve false, no se descarga nada */
-  antes?: () => Promise<boolean>;
   /** Avisa a la página mientras se prepara el archivo, para bloquear otras acciones */
   onOcupado?: (ocupado: boolean) => void;
 }
@@ -27,7 +28,7 @@ const OPCIONES: { formato: Formato; titulo: string; extension: string; descripci
 ];
 
 /** Botón «Exportar» con un menú flotante para elegir Excel o PDF de la lista completa sugerida. */
-export const MenuExportar: React.FC<MenuExportarProps> = ({ total, nota, siempreConTexto = false, deshabilitado = false, antes, onOcupado }) => {
+export const MenuExportar: React.FC<MenuExportarProps> = ({ total, lineas, nota, siempreConTexto = false, deshabilitado = false, onOcupado }) => {
   const { mostrar } = useToast();
   const [abierto, setAbierto] = useState(false);
   const [preparando, setPreparando] = useState<Formato | null>(null);
@@ -74,8 +75,7 @@ export const MenuExportar: React.FC<MenuExportarProps> = ({ total, nota, siempre
     setPreparando(formato);
     onOcupado?.(true);
     try {
-      if (antes && !(await antes())) return;
-      const res = await prediccionService.exportar(formato);
+      const res = await prediccionService.exportar(formato, lineas);
       if (res.exito) {
         guardarBlobComoArchivo(res.archivo.blob, res.archivo.nombre);
         setAbierto(false);
@@ -123,7 +123,7 @@ export const MenuExportar: React.FC<MenuExportarProps> = ({ total, nota, siempre
           className="absolute left-0 sm:left-auto sm:right-0 top-full mt-2 z-30 w-[calc(100vw-2rem)] max-w-80 rounded-2xl border border-aurea-champagne/70 bg-white shadow-xl p-1.5"
         >
           <p className="px-2.5 pt-2 pb-1.5 text-xs font-semibold text-aurea-navy/70">
-            Descargar la lista completa · {total} {total === 1 ? 'insumo' : 'insumos'}
+            {lineas ? 'Descargar lo que estás viendo' : 'Descargar la lista completa'} · {total} {total === 1 ? 'insumo' : 'insumos'}
           </p>
           {OPCIONES.map(({ formato, titulo, extension, descripcion, icono: Icono, clase }, i) => {
             const esta = preparando === formato;

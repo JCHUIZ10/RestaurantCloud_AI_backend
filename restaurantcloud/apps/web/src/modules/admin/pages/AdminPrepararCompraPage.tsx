@@ -115,8 +115,8 @@ export const AdminPrepararCompraPage: React.FC = () => {
     if (guardado) navigate(ROUTES.ADMIN_COMPRAS, { state: { compraSugerida: compra } });
   };
 
-  /** Lo que cambiaste debe quedar guardado para que el archivo lo traiga */
-  const guardarAntesDeExportar = async (): Promise<boolean> => !hayInvalidas && (await guardarDecisiones(grupos.flatMap((g) => g.lineas), false));
+  /** Lo que se ve y las cantidades escritas: el archivo sale de aquí, sin guardar ninguna decisión */
+  const lineasAExportar = grupos.flatMap((g) => g.lineas).map((l) => ({ id: l.id, cantidad: cantidadEfectiva(l) }));
 
   const cabecera = (
     <PageHeader
@@ -126,11 +126,11 @@ export const AdminPrepararCompraPage: React.FC = () => {
       acciones={
         datos && datos.reposicion.length > 0 ? (
           <MenuExportar
-            total={datos.reposicion.length}
-            nota="Antes de descargar guardamos las cantidades que escribiste, para que el archivo las traiga."
+            total={lineasAExportar.length}
+            lineas={lineasAExportar}
+            nota="Trae solo lo que estás viendo, con las cantidades que escribiste. Descargar no guarda nada."
             siempreConTexto
             deshabilitado={hayInvalidas || (guardando !== null && guardando !== 'descarga')}
-            antes={guardarAntesDeExportar}
             onOcupado={(o) => setGuardando(o ? 'descarga' : null)}
           />
         ) : undefined

@@ -360,7 +360,7 @@ describe('Menú Exportar', () => {
     expect(within(menu).getByText(/sin tus cantidades cambiadas ni tus descartes/)).toBeInTheDocument();
     await userEvent.click(within(menu).getByRole('menuitem', { name: /Excel/ }));
 
-    await waitFor(() => expect(servicio.exportar).toHaveBeenCalledWith('xlsx'));
+    await waitFor(() => expect(servicio.exportar).toHaveBeenCalledWith('xlsx', undefined));
     expect(descarga.guardarBlobComoArchivo).toHaveBeenCalledWith(archivo.archivo.blob, 'compra_sugerida.xlsx');
     expect(servicio.decidirLote).not.toHaveBeenCalled();
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
@@ -388,7 +388,7 @@ describe('Menú Exportar', () => {
     expect(screen.getByRole('menu')).toBeInTheDocument();
   });
 
-  it('en Preparar la compra guarda lo que escribiste antes de descargar y ya no hay botones sueltos', async () => {
+  it('en Preparar la compra descarga solo lo que ves, con tus cantidades, y no guarda ninguna decisión', async () => {
     servicio.exportar.mockResolvedValue({ exito: true, archivo: { blob: new Blob(['x']), nombre: 'compra_sugerida.pdf' } });
     montar(<AdminPrepararCompraPage />);
     expect(screen.queryByRole('button', { name: /Descargar en/ })).not.toBeInTheDocument();
@@ -397,23 +397,28 @@ describe('Menú Exportar', () => {
     await userEvent.clear(campo);
     await userEvent.type(campo, '30');
     await userEvent.click(screen.getByRole('button', { name: 'Exportar' }));
+    expect(within(screen.getByRole('menu')).getByText(/Descargar lo que estás viendo · 3 insumos/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('menuitem', { name: /PDF/ }));
 
-    await waitFor(() => expect(servicio.exportar).toHaveBeenCalledWith('pdf'));
-    expect(servicio.decidirLote).toHaveBeenCalled();
-    expect(servicio.decidirLote.mock.invocationCallOrder[0]).toBeLessThan(servicio.exportar.mock.invocationCallOrder[0]);
+    await waitFor(() => expect(servicio.exportar).toHaveBeenCalledTimes(1));
+    const [formato, lineas] = servicio.exportar.mock.calls[0];
+    expect(formato).toBe('pdf');
+    expect(lineas).toHaveLength(3);
+    expect(lineas).toEqual(expect.arrayContaining([{ id: 'a', cantidad: 30 }, { id: 'b', cantidad: 10 }, { id: 'c', cantidad: 24 }]));
+    expect(servicio.decidirLote).not.toHaveBeenCalled();
   });
 
-  it('en Preparar la compra, si no se pudieron guardar las cantidades, no descarga nada', async () => {
-    servicio.decidirLote.mockResolvedValue({ exito: false, errores: [{ mensaje: 'No se guardó.' }] });
-    montar(<AdminPrepararCompraPage />);
-    const campo = await screen.findByLabelText('Cantidad de Pescado fresco');
-    await userEvent.clear(campo);
-    await userEvent.type(campo, '30');
-    await userEvent.click(screen.getByRole('button', { name: 'Exportar' }));
+  it('en Preparar la compra no exporta lo que descartaste ni lo que no elegiste', async () => {
+    servicio.exportar.mockResolvedValue({ exito: true, archivo: { blob: new Blob(['x']), nombre: 'compra_sugerida.xlsx' } });
+    // En Planificar quedan elegidos solo los urgentes (Pescado y Cerveza); Limón no
+    montarFlujo();
+    await userEvent.click(await screen.findByRole('button', { name: /Preparar compra/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Exportar' }));
     await userEvent.click(screen.getByRole('menuitem', { name: /Excel/ }));
 
-    expect(await screen.findByText('No se guardó.')).toBeInTheDocument();
-    expect(servicio.exportar).not.toHaveBeenCalled();
+    await waitFor(() => expect(servicio.exportar).toHaveBeenCalledTimes(1));
+    const [formato, lineas] = servicio.exportar.mock.calls[0];
+    expect(formato).toBe('xlsx');
+    expect((lineas as { id: string }[]).map((l) => l.id).sort()).toEqual(['a', 'c']);
   });
 });
