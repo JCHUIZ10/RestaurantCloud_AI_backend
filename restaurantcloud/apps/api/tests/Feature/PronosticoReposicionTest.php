@@ -461,6 +461,68 @@ class PronosticoReposicionTest extends TestCase
         $this->assertSame(1, $respuesta->json('datos.totales.por_prioridad.pronto'));
     }
 
+    public function test_la_reposicion_informa_la_cantidad_sin_reserva_sin_cambiar_la_sugerida(): void
+    {
+        $this->servicioResponde();
+
+        $this->generar()->assertCreated()
+            ->assertJsonPath('datos.reposicion.0.motivo', 'consumo')
+            ->assertJsonPath('datos.reposicion.0.cantidad_sugerida', 14.6)
+            // 14 kg de consumo − 5 kg de stock: sin los 5,6 kg de margen
+            ->assertJsonPath('datos.reposicion.0.cantidad_sin_reserva', 9)
+            ->assertJsonPath('datos.reposicion.0.margen_seguridad', 5.6);
+
+        $this->getJson('/api/v1/admin/pronosticos/ultimo', $this->headers())
+            ->assertOk()
+            ->assertJsonPath('datos.reposicion.0.cantidad_sin_reserva', 9);
+    }
+
+    public function test_sin_reserva_un_insumo_cubierto_por_su_stock_queda_en_cero(): void
+    {
+        DB::table('insumo')->where('id', $this->insumoId)->update(['stock_actual' => 20]);
+        $this->servicioResponde();
+
+        $linea = $this->generar()->assertCreated()->json('datos.reposicion.0');
+
+        // 20 kg cubren los 14 kg de consumo y también los 19,6 kg con el margen
+        $this->assertEquals(0, $linea['cantidad_sin_reserva']);
+        $this->assertEquals(0, $linea['cantidad_sugerida']);
+
+        DB::table('insumo')->where('id', $this->insumoId)->update(['stock_actual' => 17]);
+        $this->ejecucionId = Identificador::ordenado();
+        $this->servicioResponde();
+        $linea = $this->generar()->assertCreated()->json('datos.reposicion.0');
+
+        // 17 kg cubren el consumo, pero el margen obliga a pedir los 2,6 kg que faltan
+        $this->assertEquals(0, $linea['cantidad_sin_reserva']);
+        $this->assertEquals(2.6, $linea['cantidad_sugerida']);
+    }
+
+    public function test_un_insumo_bajo_su_minimo_lleva_la_misma_cantidad_con_y_sin_reserva(): void
+    {
+        DB::table('insumo')->where('id', $this->insumoId)->update(['stock_actual' => 2, 'stock_minimo' => 5]);
+        $this->servicioResponde(['modelo' => null, 'historial' => ['dias_con_ventas' => 0], 'predicciones' => $this->predicciones('sin_historial', 0.0, 0.0)]);
+
+        $linea = $this->generar()->assertCreated()->json('datos.reposicion.0');
+
+        $this->assertSame('bajo_minimo', $linea['motivo']);
+        $this->assertEquals(3, $linea['cantidad_sugerida']);
+        $this->assertEquals(3, $linea['cantidad_sin_reserva']);
+    }
+
+    public function test_sin_reserva_las_unidades_contables_se_redondean_a_enteros_hacia_arriba(): void
+    {
+        DB::table('insumo')->where('id', $this->insumoId)->update(['unidad_medida' => 'botella', 'stock_actual' => 0.5]);
+        DB::table('producto_insumo')->where('producto_id', $this->productoId)->update(['cantidad_descuenta' => 0.25]);
+        $this->servicioResponde();
+
+        $linea = $this->generar(['cobertura_dias' => 3])->assertCreated()->json('datos.reposicion.0');
+
+        // 3 días × 10 × 0,25 = 7,5 de consumo − 0,5 de stock = 7 botellas; con el margen (3 días × 4 × 0,25 = 3) serían 10
+        $this->assertEquals(7, $linea['cantidad_sin_reserva']);
+        $this->assertEquals(10, $linea['cantidad_sugerida']);
+    }
+
     // --- Aviso de ventas atrasadas (N-5) ---
 
     private function crearVenta(string $fecha): void

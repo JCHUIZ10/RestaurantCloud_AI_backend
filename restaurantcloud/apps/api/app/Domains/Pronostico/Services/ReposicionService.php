@@ -361,6 +361,7 @@ class ReposicionService
             'stock_al_calcular' => (float) $fila->stock_al_calcular,
             'stock_minimo' => (float) $fila->stock_minimo_al_calcular,
             'cantidad_sugerida' => (float) $fila->cantidad_sugerida,
+            'cantidad_sin_reserva' => $this->cantidadSinReserva($fila),
             'estado' => $fila->estado,
             'cantidad_final' => $fila->cantidad_final === null ? null : (float) $fila->cantidad_final,
             'decidido_en' => $fila->decidido_en === null ? null : $this->instante($fila->decidido_en),
@@ -373,6 +374,22 @@ class ReposicionService
                 'ultima_compra' => $fila->fecha_ultima_compra === null ? null : $this->instante($fila->fecha_ultima_compra),
             ],
         ];
+    }
+
+    /**
+     * Lo que se sugeriría comprar sin el margen de seguridad. Solo informa: no se guarda ni cambia la sugerencia.
+     * Un insumo bajo su stock mínimo no lleva margen, así que su cantidad es la misma.
+     */
+    private function cantidadSinReserva(object $fila): float
+    {
+        $sugerida = (float) $fila->cantidad_sugerida;
+        if ($fila->motivo !== 'consumo') {
+            return $sugerida;
+        }
+
+        $sinReserva = $this->redondear(max(0.0, (float) $fila->consumo_previsto - (float) $fila->stock_al_calcular), $fila->unidad_medida);
+
+        return min($sinReserva, $sugerida);
     }
 
     private function instante(string $valor): string
