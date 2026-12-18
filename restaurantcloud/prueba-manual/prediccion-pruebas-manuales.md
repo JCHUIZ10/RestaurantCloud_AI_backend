@@ -1,6 +1,6 @@
 # Pruebas manuales pendientes: pantallas de predicción
 
-Los casos que ya se comprobaron en la ejecución del 29/11/2026 se retiraron de esta lista: ver el [informe de resultados](resultados-prediccion-2026-11-29.md) (58 aprobados, 4 fallidos, 2 parciales). Esta lista solo trae lo que falta comprobar después de las correcciones del 18/12/2026, el rediseño de «Planificar la semana» y los dos casos que quedaron parciales. Ya se comprobaron en el navegador (18/12/2026) y se retiraron: A4, A8, F2, F5, C5, C5b, C5c, C12, C12b, C12c, R3, N1–N10, N12, N13 y N14. Cada prueba tiene un **paso**, lo que **debes ver** y una casilla para marcar.
+Los casos que ya se comprobaron en la ejecución del 29/11/2026 se retiraron de esta lista: ver el [informe de resultados](resultados-prediccion-2026-11-29.md) (58 aprobados, 4 fallidos, 2 parciales). Esta lista solo trae lo que falta comprobar después de las correcciones del 18/12/2026, el rediseño de «Planificar la semana» y los dos casos que quedaron parciales. Ya se comprobaron en el navegador (18/12/2026) y se retiraron: A4, A8, F2, F5, C5, C5b, C5c, C12, C12b, C12c, E5, R2, R3, N1–N10, N12, N13 y N14. E5 se comprobó cambiando el plan de la empresa a Starter directamente en la base (`empresa.plan_id`): la pantalla muestra la invitación y, al volver a Pro, recupera sus datos. Desde «Cambiar plan» el descenso queda programado para el fin del período pagado, y la renovación que lo aplica necesita un cliente de Stripe de prueba que exista: en el entorno local `cus_local_aurea` no existe y el cobro falla, por eso esa parte no se pudo comprobar. Cada prueba tiene un **paso**, lo que **debes ver** y una casilla para marcar.
 
 | Pantalla | Quién | Ruta |
 |---|---|---|
@@ -36,14 +36,12 @@ Basta una mirada:
 | # | Paso | Debes ver | ✔ |
 |---|---|---|---|
 | R1 | A4 en los niveles bajos (si tienes una sede nueva, ver `./scripts/smoke-pronostico.sh --conservar`) | En los niveles «Esperando tus primeras ventas», «En preparación» y «Casi a punto» **sí** aparece la barra de cuatro pasos | ☐ |
-| R2 | Cambia una cantidad válida y pulsa «Registrar compra» | Se abre Compras con el formulario lleno y las cantidades que escribiste (C4, C8) | ☐ |
 
 ## 3. Casos que quedaron parciales
 
 | # | Cómo provocarlo | Debes ver | ✔ |
 |---|---|---|---|
 | E4 | **Ventas atrasadas real:** deja sin completar el histórico unos días (o `./scripts/smoke-pronostico.sh --sin-extender` y espera al día siguiente) y recalcula | Aviso «No vemos ventas desde el …» y la acción es el botón «Recalcular» de la cabecera. El aviso **no** sale si el POS tampoco tiene ventas nuevas | ☐ |
-| E5 | **Plan sin predicción:** como propietario, cambia el plan a Starter en «Cambiar plan». Si pide desactivar ambientes, desactiva los que sobren (o simula el plan con `UPDATE empresa SET plan_id = …` en una base de pruebas). Entra como administrador | Invitación «Anticípate a tu semana» con «Incluida en los planes Pro y Enterprise.» y «Pídele al propietario de la empresa que cambie de plan.». Al volver a Pro, la pantalla recupera sus datos | ☐ |
 
 ## Cómo registrar un problema
 
