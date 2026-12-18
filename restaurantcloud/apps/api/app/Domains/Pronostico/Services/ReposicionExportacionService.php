@@ -62,17 +62,58 @@ class ReposicionExportacionService
     }
 
     /**
+     * Deja solo las líneas elegidas por el administrador. Las pendientes toman la cantidad que él escribió
+     * (con su costo recalculado); las que ya decidió conservan lo guardado, porque una decisión no cambia.
+     * Las líneas que no están en la última predicción se ignoran: el controlador las rechaza antes.
+     *
      * @param  list<array<string, mixed>>  $reposicion
+     * @param  array<string, float>  $cantidades  cantidad elegida por id de recomendación
+     * @return list<array<string, mixed>>
+     */
+    public function seleccionar(array $reposicion, array $cantidades): array
+    {
+        $elegidas = [];
+        foreach ($reposicion as $linea) {
+            if (! array_key_exists($linea['id'], $cantidades)) {
+                continue;
+            }
+            if ($linea['estado'] === 'pendiente') {
+                $cantidad = $cantidades[$linea['id']];
+                $linea['cantidad_final'] = $cantidad;
+                // Igual que en ReposicionService::presentar(): sin proveedor no hay precio ni costo
+                $linea['costo_estimado'] = $linea['proveedor'] === null ? 0.0 : round($cantidad * (float) $linea['proveedor']['precio'], 2);
+            }
+            $elegidas[] = $linea;
+        }
+
+        return $elegidas;
+    }
+
+    /**
+     * Texto del alcance de un archivo con selección: cuántos insumos trae de los que tiene la predicción.
+     *
+     * @param  list<array<string, mixed>>  $elegidas
+     */
+    public function alcance(array $elegidas, int $totalPredicho): string
+    {
+        $incluidos = array_sum(array_map('count', $this->agrupar($elegidas)));
+
+        return "Lista elegida · {$incluidos} de {$totalPredicho} insumos";
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $reposicion
+     * @param  ?string  $alcance  texto que aclara que el archivo no es la lista completa
      * @return array{ruta: string, nombre: string}
      */
-    public function xlsx(array $reposicion, string $localNombre, int $cobertura, string $generadoPor): array
+    public function xlsx(array $reposicion, string $localNombre, int $cobertura, string $generadoPor, ?string $alcance = null): array
     {
         $directorio = storage_path('app/tmp/exportaciones');
         File::ensureDirectoryExists($directorio);
         $ruta = $directorio.'/'.Identificador::aleatorio().'.xlsx';
 
         try {
-            $this->escribirLibro($ruta, $this->agrupar($reposicion), $localNombre, $cobertura, $generadoPor);
+            $this->escribirLibro($ruta, $this->agrupar($reposicion), $localNombre, $cobertura, $generadoPor, $alcance);
         } catch (Throwable $e) {
             File::delete($ruta);
             throw $e;
@@ -85,14 +126,14 @@ class ReposicionExportacionService
      * @param  list<array<string, mixed>>  $reposicion
      * @return array{contenido: string, nombre: string}
      */
-    public function pdf(array $reposicion, string $localNombre, int $cobertura, string $generadoPor): array
+    public function pdf(array $reposicion, string $localNombre, int $cobertura, string $generadoPor, ?string $alcance = null): array
     {
         $opciones = new OpcionesPdf;
         $opciones->set('isRemoteEnabled', false);
         $opciones->set('defaultFont', 'DejaVu Sans');
 
         $pdf = new Dompdf($opciones);
-        $pdf->loadHtml($this->html($this->agrupar($reposicion), $localNombre, $cobertura, $generadoPor), 'UTF-8');
+        $pdf->loadHtml($this->html($this->agrupar($reposicion), $localNombre, $cobertura, $generadoPor, $alcance), 'UTF-8');
         $pdf->setPaper('A4');
         $pdf->render();
 
@@ -109,7 +150,7 @@ class ReposicionExportacionService
     /**
      * @param  array<string, list<array<string, mixed>>>  $grupos
      */
-    private function escribirLibro(string $ruta, array $grupos, string $localNombre, int $cobertura, string $generadoPor): void
+    private function escribirLibro(string $ruta, array $grupos, string $localNombre, int $cobertura, string $generadoPor, ?string $alcance): void
     {
         $writer = new Writer(new Options);
         $writer->openToFile($ruta);
@@ -136,6 +177,9 @@ class ReposicionExportacionService
         $writer->addRow(new Row([new StringCell('Compra sugerida', $titulo)]));
         $writer->addRow(new Row([new StringCell('Local', $etiqueta), new StringCell($localNombre, null)]));
         $writer->addRow(new Row([new StringCell('Cubre', $etiqueta), new StringCell("{$cobertura} días", null)]));
+        if ($alcance !== null) {
+            $writer->addRow(new Row([new StringCell('Incluye', $etiqueta), new StringCell($alcance, null)]));
+        }
         $writer->addRow(new Row([new StringCell('Generado por', $etiqueta), new StringCell($generadoPor, null)]));
         $writer->addRow(new Row([new StringCell('Generado el', $etiqueta), new StringCell(now()->format('d/m/Y H:i'), null)]));
         $writer->addRow(new Row([]));
@@ -187,7 +231,7 @@ class ReposicionExportacionService
     /**
      * @param  array<string, list<array<string, mixed>>>  $grupos
      */
-    private function html(array $grupos, string $localNombre, int $cobertura, string $generadoPor): string
+    private function html(array $grupos, string $localNombre, int $cobertura, string $generadoPor, ?string $alcance): string
     {
         $e = fn (mixed $v): string => htmlspecialchars((string) $v, ENT_QUOTES, 'UTF-8');
         $n = fn (float $v): string => number_format($v, 1, '.', ',');
@@ -212,6 +256,7 @@ class ReposicionExportacionService
         }
 
         $fecha = Carbon::now()->format('d/m/Y H:i');
+        $incluye = $alcance === null ? '' : '<p>'.$e($alcance).'</p>';
 
         return <<<HTML
             <!doctype html><html lang="es"><head><meta charset="utf-8"><style>
@@ -224,6 +269,7 @@ class ReposicionExportacionService
             </style></head><body>
             <h1>Compra sugerida</h1>
             <p>{$e($localNombre)} · cubre {$cobertura} días</p>
+            {$incluye}
             <p>Generado por {$e($generadoPor)} el {$fecha}</p>
             {$cuerpo}
             <div class="total">Total estimado: {$s($total)}</div>

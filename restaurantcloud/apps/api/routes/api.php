@@ -132,6 +132,7 @@ Route::prefix('v1')->group(function (): void {
                 Route::post('/pronosticos', [PronosticoController::class, 'generar']);
                 Route::get('/pronosticos/ultimo', [PronosticoController::class, 'ultimo']);
                 Route::get('/pronosticos/ultimo/exportar', [PronosticoController::class, 'exportar']);
+                Route::post('/pronosticos/ultimo/exportar', [PronosticoController::class, 'exportarSeleccion']);
                 Route::post('/reposiciones/decisiones', [PronosticoController::class, 'decidirLote']);
                 Route::patch('/reposiciones/{id}', [PronosticoController::class, 'decidir'])->whereUuid('id');
             });

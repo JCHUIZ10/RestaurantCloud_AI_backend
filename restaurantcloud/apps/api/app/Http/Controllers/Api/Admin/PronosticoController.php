@@ -161,15 +161,72 @@ class PronosticoController extends Controller
             return $this->error($e);
         }
 
-        if (! $this->exportacion->hayQueComprar($ultima['reposicion'])) {
+        return $this->entregarArchivo($request, $ultima['reposicion'], $ultima['cobertura_dias'], (string) $request->query('formato', 'xlsx'));
+    }
+
+    /**
+     * Lista de compra con solo lo que el administrador eligió y las cantidades que escribió (la pantalla de compra).
+     * No guarda ninguna decisión: el archivo sale de lo que se envía.
+     */
+    public function exportarSeleccion(Request $request): JsonResponse|BinaryFileResponse|Response
+    {
+        $validador = Validator::make($request->all(), [
+            'formato' => ['sometimes', 'in:xlsx,pdf'],
+            'lineas' => ['required', 'array', 'min:1', 'max:200'],
+            'lineas.*.id' => ['required', 'uuid', 'distinct'],
+            'lineas.*.cantidad' => ['required', 'numeric', 'min:0', 'max:999999999'],
+        ]);
+        if ($validador->fails()) {
+            return $this->errorDeValidacion($validador->errors()->toArray());
+        }
+
+        try {
+            $ultima = $this->pronosticos->ultimaReposicion($request->user()->local_id);
+        } catch (PronosticoException $e) {
+            return $this->error($e);
+        }
+
+        $cantidades = [];
+        foreach ((array) $request->input('lineas') as $linea) {
+            $cantidades[strtolower((string) $linea['id'])] = round((float) $linea['cantidad'], 3);
+        }
+
+        // Una línea que no es de la última predicción de esta sede se rechaza: ignorarla en silencio daría un archivo incompleto
+        $conocidas = array_column($ultima['reposicion'], 'id');
+        foreach (array_keys($cantidades) as $id) {
+            if (! in_array($id, $conocidas, true)) {
+                return $this->errorDeValidacion(['lineas' => ['Hay insumos que no pertenecen a tu última predicción. Recarga la página e inténtalo de nuevo.']]);
+            }
+        }
+
+        $elegidas = $this->exportacion->seleccionar($ultima['reposicion'], $cantidades);
+
+        return $this->entregarArchivo(
+            $request,
+            $elegidas,
+            $ultima['cobertura_dias'],
+            (string) $request->input('formato', 'xlsx'),
+            $this->exportacion->alcance($elegidas, count($ultima['reposicion'])),
+        );
+    }
+
+    /**
+     * Arma el archivo (Excel o PDF) de las líneas dadas, o avisa que no hay nada que comprar.
+     *
+     * @param  list<array<string, mixed>>  $reposicion
+     */
+    private function entregarArchivo(Request $request, array $reposicion, int $cobertura, string $formato, ?string $alcance = null): JsonResponse|BinaryFileResponse|Response
+    {
+        if (! $this->exportacion->hayQueComprar($reposicion)) {
             return ApiResponse::error('ERR_SIN_COMPRA', 'No hay nada que comprar: todo está cubierto o descartado.', 404);
         }
 
+        $usuario = $request->user();
         $local = (string) DB::table('local')->where('id', $usuario->local_id)->value('nombre');
         $cabeceras = ['Cache-Control' => 'no-store', 'Access-Control-Expose-Headers' => 'Content-Disposition'];
 
-        if ($request->query('formato', 'xlsx') === 'pdf') {
-            $pdf = $this->exportacion->pdf($ultima['reposicion'], $local, $ultima['cobertura_dias'], (string) $usuario->nombre);
+        if ($formato === 'pdf') {
+            $pdf = $this->exportacion->pdf($reposicion, $local, $cobertura, (string) $usuario->nombre, $alcance);
 
             return response($pdf['contenido'], 200, $cabeceras + [
                 'Content-Type' => 'application/pdf',
@@ -177,7 +234,7 @@ class PronosticoController extends Controller
             ]);
         }
 
-        $archivo = $this->exportacion->xlsx($ultima['reposicion'], $local, $ultima['cobertura_dias'], (string) $usuario->nombre);
+        $archivo = $this->exportacion->xlsx($reposicion, $local, $cobertura, (string) $usuario->nombre, $alcance);
 
         return response()->download($archivo['ruta'], $archivo['nombre'], $cabeceras + [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

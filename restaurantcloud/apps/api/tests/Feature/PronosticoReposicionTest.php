@@ -609,6 +609,67 @@ class PronosticoReposicionTest extends TestCase
             ->assertNotFound()->assertJsonPath('errores.0.codigo', 'ERR_SIN_COMPRA');
     }
 
+    // --- Exportación de lo elegido ---
+
+    public function test_exporta_solo_lo_elegido_en_excel_y_pdf_sin_guardar_ninguna_decision(): void
+    {
+        [$primera] = $this->dosRecomendaciones();
+        $cuerpo = ['lineas' => [['id' => $primera, 'cantidad' => 3.5]]];
+
+        $excel = $this->postJson('/api/v1/admin/pronosticos/ultimo/exportar', $cuerpo + ['formato' => 'xlsx'], $this->headers())->assertOk();
+        $this->assertStringContainsString('spreadsheetml.sheet', $excel->headers->get('Content-Type'));
+        $this->assertStringContainsString('compra_sugerida_', $excel->headers->get('Content-Disposition'));
+
+        $pdf = $this->postJson('/api/v1/admin/pronosticos/ultimo/exportar', $cuerpo + ['formato' => 'pdf'], $this->headers())->assertOk();
+        $this->assertStringContainsString('application/pdf', $pdf->headers->get('Content-Type'));
+        $this->assertStringStartsWith('%PDF', $pdf->getContent());
+
+        // Descargar no decide nada: todo sigue pendiente y sin cantidad final
+        $this->assertSame(2, DB::table('recomendacion_reposicion')->where('estado', 'pendiente')->whereNull('cantidad_final')->count());
+    }
+
+    public function test_la_exportacion_de_lo_elegido_rechaza_cuerpos_invalidos_e_insumos_ajenos(): void
+    {
+        [$primera] = $this->dosRecomendaciones();
+        $url = '/api/v1/admin/pronosticos/ultimo/exportar';
+
+        $this->postJson($url, [], $this->headers())->assertStatus(422);
+        $this->postJson($url, ['lineas' => []], $this->headers())->assertStatus(422);
+        $this->postJson($url, ['lineas' => [['id' => $primera, 'cantidad' => -1]]], $this->headers())->assertStatus(422);
+        $this->postJson($url, ['lineas' => [['id' => $primera, 'cantidad' => 'abc']]], $this->headers())->assertStatus(422);
+        $this->postJson($url, ['formato' => 'csv', 'lineas' => [['id' => $primera, 'cantidad' => 1]]], $this->headers())->assertStatus(422);
+        $this->postJson($url, ['lineas' => [['id' => $primera, 'cantidad' => 1], ['id' => $primera, 'cantidad' => 2]]], $this->headers())->assertStatus(422);
+
+        // Un insumo que no es de la última predicción no se ignora en silencio
+        $this->postJson($url, ['lineas' => [['id' => $primera, 'cantidad' => 1], ['id' => Identificador::ordenado(), 'cantidad' => 1]]], $this->headers())
+            ->assertStatus(422)->assertJsonPath('errores.0.codigo', 'ERR_VALIDACION');
+
+        // Otra sede no ve la predicción de esta
+        $this->postJson($url, ['lineas' => [['id' => $primera, 'cantidad' => 1]]], $this->headers($this->sesionDeOtraSede()))
+            ->assertNotFound()->assertJsonPath('errores.0.codigo', 'ERR_SIN_PRONOSTICO');
+    }
+
+    public function test_no_exporta_lo_elegido_si_todo_queda_en_cero_o_descartado(): void
+    {
+        [$primera, $segunda] = $this->dosRecomendaciones();
+        $url = '/api/v1/admin/pronosticos/ultimo/exportar';
+
+        $this->postJson($url, ['lineas' => [['id' => $primera, 'cantidad' => 0]]], $this->headers())
+            ->assertNotFound()->assertJsonPath('errores.0.codigo', 'ERR_SIN_COMPRA');
+
+        $this->patchJson("/api/v1/admin/reposiciones/{$segunda}", ['estado' => 'descartada'], $this->headers())->assertOk();
+        $this->postJson($url, ['lineas' => [['id' => $segunda, 'cantidad' => 5]]], $this->headers())
+            ->assertNotFound()->assertJsonPath('errores.0.codigo', 'ERR_SIN_COMPRA');
+    }
+
+    public function test_exportar_toda_la_lista_sigue_trayendo_todo_lo_no_descartado(): void
+    {
+        [$primera] = $this->dosRecomendaciones();
+        $this->patchJson("/api/v1/admin/reposiciones/{$primera}", ['estado' => 'descartada'], $this->headers())->assertOk();
+
+        $this->get('/api/v1/admin/pronosticos/ultimo/exportar?formato=pdf', $this->headers())->assertOk();
+    }
+
     // --- Vista del propietario ---
 
     private function sesionDePropietario(): string
