@@ -37,12 +37,12 @@ export const BarraCompra: React.FC<BarraCompraProps> = ({ resumen, cobertura, on
           ) : (
             <p className="flex items-baseline gap-2 text-aurea-navy">
               <span className="font-serif font-bold text-3xl tabular-nums">≈ {formatoSoles(costo)}</span>
-              <span className="text-xs text-aurea-navy/60">para {cobertura} días</span>
+              <span className="text-xs text-aurea-navy/60">para {cobertura} días · precio estimado</span>
             </p>
           )}
           <p className="hidden sm:flex items-center gap-1.5 text-xs text-aurea-navy/60 mt-0.5">
             <ShieldCheck className="w-3.5 h-3.5 text-cobre-600" aria-hidden="true" />
-            Nada se compra solo: tú revisas y registras la compra.
+            Es una recomendación: tú decides y registras la compra. Los precios pueden cambiar.
           </p>
         </div>
         <Button

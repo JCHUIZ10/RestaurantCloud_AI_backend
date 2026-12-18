@@ -17,6 +17,7 @@ import {
   leerCantidad,
   MenuExportar,
   nombreUnidad,
+  sugeridaVigente,
   textoEstado,
   useSeleccionCompra,
   useUltimaPrediccion,
@@ -37,15 +38,16 @@ export const AdminPrepararCompraPage: React.FC = () => {
   const cantidadEfectiva = (l: LineaReposicionDTO): number => {
     if (l.estado !== 'pendiente') return cantidadAComprar(l);
     const escrita = escritas[l.id];
-    return escrita === undefined ? l.cantidad_sugerida : (leerCantidad(escrita) ?? l.cantidad_sugerida);
+    const sugerida = sugeridaVigente(l, sel.conReserva);
+    return escrita === undefined ? sugerida : (leerCantidad(escrita) ?? sugerida);
   };
   const fueEditada = (l: LineaReposicionDTO): boolean =>
-    l.estado === 'pendiente' && escritas[l.id] !== undefined && leerCantidad(escritas[l.id]) !== null && leerCantidad(escritas[l.id]) !== l.cantidad_sugerida;
+    l.estado === 'pendiente' && escritas[l.id] !== undefined && leerCantidad(escritas[l.id]) !== null && leerCantidad(escritas[l.id]) !== sugeridaVigente(l, sel.conReserva);
 
   const lineasVisibles = (datos?.reposicion ?? []).filter(
     (l) => l.estado !== 'pendiente' || (!sel.descartadas.includes(l.id) && (verTodos || !hayGuardada || sel.elegidas.includes(l.id)))
   );
-  const sinElegir = hayGuardada && !verTodos ? (datos?.reposicion ?? []).filter((l) => esElegible(l) && !sel.elegidas.includes(l.id) && !sel.descartadas.includes(l.id)).length : 0;
+  const sinElegir = hayGuardada && !verTodos ? (datos?.reposicion ?? []).filter((l) => esElegible(l, sel.conReserva) && !sel.elegidas.includes(l.id) && !sel.descartadas.includes(l.id)).length : 0;
 
   const grupos = useMemo(
     () =>
@@ -74,7 +76,8 @@ export const AdminPrepararCompraPage: React.FC = () => {
       const cantidad = cantidadEfectiva(l);
       if (cantidad <= 0) decisiones.push({ id: l.id, estado: 'descartada' });
       else if (fueEditada(l)) decisiones.push({ id: l.id, estado: 'ajustada', cantidad_final: cantidad });
-      else if (aceptarElResto) decisiones.push({ id: l.id, estado: 'aceptada' });
+      // Sin reserva la cantidad ya no es la que sugirió el servidor: queda registrada como ajustada
+      else if (aceptarElResto) decisiones.push(cantidad === l.cantidad_sugerida ? { id: l.id, estado: 'aceptada' } : { id: l.id, estado: 'ajustada', cantidad_final: cantidad });
     }
     if (decisiones.length === 0) return true;
 
@@ -136,7 +139,7 @@ export const AdminPrepararCompraPage: React.FC = () => {
         ) : undefined
       }
       descripcion={
-        datos ? `Para ${datos.cobertura_dias} días. Revisa las cantidades; puedes cambiar cualquiera.` : 'Revisa las cantidades antes de registrar tu compra.'
+        datos ? `Para ${datos.cobertura_dias} días. Es una recomendación: revisa las cantidades y cambia las que quieras.` : 'Revisa las cantidades antes de registrar tu compra.'
       }
     />
   );
@@ -202,7 +205,7 @@ export const AdminPrepararCompraPage: React.FC = () => {
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-aurea-navy">{l.insumo}</p>
                         <p className={cn('text-xs', cambiada ? 'font-semibold text-estado-alerta-800' : 'text-tinta-500')}>
-                          {cambiada ? `Cambiada por ti · sugerimos ${formatoCantidad(l.cantidad_sugerida, l.unidad_medida)}` : editable ? 'Sugerido por la predicción' : textoEstado(l)}
+                          {cambiada ? `Cambiada por ti · sugerimos ${formatoCantidad(sugeridaVigente(l, sel.conReserva), l.unidad_medida)}` : editable ? 'Sugerido por la predicción' : textoEstado(l)}
                         </p>
                       </div>
                       <div className="flex items-center gap-2">
@@ -228,7 +231,7 @@ export const AdminPrepararCompraPage: React.FC = () => {
                         )}
                       </div>
                       <div className="flex sm:flex-col sm:items-end justify-between gap-1 text-sm">
-                        <span className="text-tinta-500">{g.proveedorId ? `${formatoSoles(precio)} c/u` : 'Sin precio'}</span>
+                        <span className="text-tinta-500">{g.proveedorId ? `último ${formatoSoles(precio)} c/u` : 'Sin precio'}</span>
                         <span className="font-bold text-aurea-navy tabular-nums">{formatoSoles(precio * cantidadEfectiva(l))}</span>
                       </div>
                     </li>
@@ -266,6 +269,17 @@ export const AdminPrepararCompraPage: React.FC = () => {
               <dd className="text-2xl font-bold text-aurea-navy tabular-nums">{formatoSoles(total)}</dd>
             </div>
           </dl>
+
+          <p className="flex items-start gap-2 text-xs text-aurea-navy/70">
+            <Info className="w-3.5 h-3.5 mt-0.5 shrink-0" aria-hidden="true" />
+            <span>Total estimado con el último precio registrado de cada insumo. Puede cambiar cuando compres.</span>
+          </p>
+
+          {!sel.conReserva && (
+            <p className="rounded-xl bg-aurea-navy/5 border border-aurea-navy/10 text-sm text-aurea-navy p-3">
+              Sin reserva de seguridad: compras solo lo que esperamos que uses.
+            </p>
+          )}
 
           {editadas > 0 && (
             <p role="status" className="rounded-xl bg-estado-alerta-50 text-estado-alerta-900 text-sm p-3">
@@ -307,7 +321,7 @@ export const AdminPrepararCompraPage: React.FC = () => {
                     <li key={l.id} className="py-2 flex items-start justify-between gap-3">
                       <span className="min-w-0">
                         <span className="block font-semibold text-aurea-navy">{l.insumo}</span>
-                        {fueEditada(l) && <span className="block text-xs font-semibold text-estado-alerta-800">Cambiada por ti · sugerimos {formatoCantidad(l.cantidad_sugerida, l.unidad_medida)}</span>}
+                        {fueEditada(l) && <span className="block text-xs font-semibold text-estado-alerta-800">Cambiada por ti · sugerimos {formatoCantidad(sugeridaVigente(l, sel.conReserva), l.unidad_medida)}</span>}
                       </span>
                       <span className="text-right shrink-0">
                         <span className="block font-semibold tabular-nums text-aurea-navy">{formatoCantidad(cantidadEfectiva(l), l.unidad_medida)}</span>
@@ -320,6 +334,7 @@ export const AdminPrepararCompraPage: React.FC = () => {
                   <span className="font-semibold text-aurea-navy">Total estimado</span>
                   <span className="font-serif font-bold text-2xl tabular-nums text-aurea-navy">{formatoSoles(g.subtotal)}</span>
                 </div>
+                <p className="px-1 -mt-1 text-xs text-aurea-navy/70">Calculado con el último precio registrado de cada insumo; puede cambiar cuando compres.</p>
                 <p className="flex items-start gap-2 rounded-xl bg-aurea-navy/5 border border-aurea-navy/15 p-3">
                   <Info className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
                   <span>Al confirmar guardamos lo que elegiste (lo cambiado queda como ajustado) y abrimos Compras con todo cargado. Después ya no podrás cambiar estas cantidades aquí.</span>

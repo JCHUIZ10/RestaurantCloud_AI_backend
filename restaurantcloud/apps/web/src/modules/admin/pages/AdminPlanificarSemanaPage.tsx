@@ -1,12 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { RefreshCw, ShieldCheck, TrendingUp, UtensilsCrossed } from 'lucide-react';
+import { RefreshCw, SearchX, ShieldCheck, TrendingUp, UtensilsCrossed } from 'lucide-react';
 import { Button, EstadoError, EstadoVacio, ModalConfirmacion, PageHeader, Skeleton, useToast } from '@/components/ui';
 import { ROUTES } from '@/router/routes.constants';
 import type { CoberturaDias, LineaReposicionDTO, PrioridadReposicion } from '@/types/prediccion';
 import {
   AvisosPrediccion,
   BarraCompra,
+  BuscadorInsumos,
   CalculandoPrediccion,
   CintaSemana,
   ComoSeCalcula,
@@ -15,11 +16,15 @@ import {
   InterruptorReserva,
   KpisSemana,
   MenuExportar,
+  NotaPrecios,
   PrimeraVezPrediccion,
   SelectorCobertura,
   SinPlanPrediccion,
+  coincideConBusqueda,
+  costoDeLaReserva,
   haTrabajado,
   resumirCompra,
+  totalesSinReserva,
   useSeleccionCompra,
   useUltimaPrediccion,
 } from '../components/prediccion';
@@ -36,6 +41,7 @@ export const AdminPlanificarSemanaPage: React.FC = () => {
   const [elegida, setElegida] = useState<CoberturaDias | null>(null);
   const [porConfirmar, setPorConfirmar] = useState<CoberturaDias | null>(null);
   const cobertura = elegida ?? datos?.cobertura_dias ?? 3;
+  const [busqueda, setBusqueda] = useState('');
 
   const calcularSemana = async (n: CoberturaDias) => {
     setPorConfirmar(null);
@@ -58,6 +64,14 @@ export const AdminPlanificarSemanaPage: React.FC = () => {
   }, [datos]);
 
   const resumen = useMemo(() => resumirCompra(datos?.reposicion ?? [], sel), [datos, sel]);
+  const diferenciaReserva = useMemo(() => costoDeLaReserva(datos?.reposicion ?? []), [datos]);
+  // Con la reserva apagada, los totales del servidor ya no sirven: se recalculan con lo que no la incluye
+  const totales = useMemo(() => {
+    if (!datos) return null;
+    return sel.conReserva ? datos.totales : { ...datos.totales, ...totalesSinReserva(datos.reposicion) };
+  }, [datos, sel.conReserva]);
+  const visibles = (datos?.reposicion ?? []).filter((l) => coincideConBusqueda(l.insumo, busqueda)).length;
+  const elegidosFuera = busqueda.trim() === '' ? 0 : (datos?.reposicion ?? []).filter((l) => sel.elegidas.includes(l.id) && !coincideConBusqueda(l.insumo, busqueda)).length;
 
   const preparar = () => {
     confirmar();
@@ -155,7 +169,7 @@ export const AdminPlanificarSemanaPage: React.FC = () => {
             {datos.pronostico ? (
               <SelectorCobertura valor={cobertura} onChange={pedirCalculo} fechaInicio={datos.pronostico.fecha_inicio} deshabilitado={calculando} />
             ) : null}
-            <KpisSemana totales={datos.totales} />
+            {totales && <KpisSemana totales={totales} sinReserva={!sel.conReserva} />}
           </div>
 
           {datos.pronostico && <CintaSemana pronostico={datos.pronostico} cobertura={cobertura} />}
@@ -171,13 +185,24 @@ export const AdminPlanificarSemanaPage: React.FC = () => {
               <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-3 px-1">
                 <div>
                   <h2 id="titulo-que-comprar" className="font-serif font-bold text-xl text-aurea-navy">Qué comprar</h2>
-                  <p className="text-sm text-aurea-navy/70">Elige lo que vas a comprar y ajusta las cantidades. Nada se guarda hasta que registres la compra.</p>
+                  <p className="text-sm text-aurea-navy/70 max-w-xl">Esto es una recomendación: tú decides qué comprar y cuánto. Nada se guarda hasta que registres la compra.</p>
                 </div>
-                <InterruptorReserva />
+                <InterruptorReserva conReserva={sel.conReserva} onCambiar={acciones.cambiarReserva} diferencia={diferenciaReserva} />
               </div>
-              {PRIORIDADES.map((p) => (
-                <GrupoPrioridad key={p} prioridad={p} lineas={porPrioridad[p]} cobertura={cobertura} seleccion={sel} acciones={acciones} />
-              ))}
+              <NotaPrecios />
+              <BuscadorInsumos valor={busqueda} onCambiar={setBusqueda} visibles={visibles} total={datos.reposicion.length} elegidosFuera={elegidosFuera} />
+              {busqueda.trim() !== '' && visibles === 0 ? (
+                <EstadoVacio
+                  icono={SearchX}
+                  titulo={`No encontramos «${busqueda.trim()}»`}
+                  descripcion={`Revisa cómo está escrito o prueba con otra parte del nombre. Buscamos entre los ${datos.reposicion.length} insumos de esta semana.`}
+                  accion={<Button variant="outline" onClick={() => setBusqueda('')}>Borrar búsqueda</Button>}
+                />
+              ) : (
+                PRIORIDADES.map((p) => (
+                  <GrupoPrioridad key={p} prioridad={p} lineas={porPrioridad[p]} cobertura={cobertura} seleccion={sel} acciones={acciones} busqueda={busqueda} />
+                ))
+              )}
             </section>
           )}
 

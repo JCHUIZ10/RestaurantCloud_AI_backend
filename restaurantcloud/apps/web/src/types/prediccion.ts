@@ -37,6 +37,8 @@ export interface LineaReposicionDTO {
   stock_al_calcular: number;
   stock_minimo: number;
   cantidad_sugerida: number;
+  /** Lo que se sugeriría comprar sin el margen de seguridad; lo calcula el servidor con el mismo redondeo */
+  cantidad_sin_reserva: number;
   estado: EstadoRecomendacion;
   cantidad_final: number | null;
   decidido_en: string | null;

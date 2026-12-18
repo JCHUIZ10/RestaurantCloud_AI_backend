@@ -4,7 +4,7 @@ import { cn } from '@/shared/utils';
 import type { LineaReposicionDTO, PrioridadReposicion } from '@/types/prediccion';
 import { FilaInsumo } from './FilaInsumo';
 import { cantidadElegida, esElegible, type AccionesSeleccion, type SeleccionCompra } from './seleccionCompra';
-import { formatoSoles } from './utilidades';
+import { coincideConBusqueda, formatoSoles } from './utilidades';
 
 interface GrupoPrioridadProps {
   prioridad: PrioridadReposicion;
@@ -12,6 +12,8 @@ interface GrupoPrioridadProps {
   cobertura: number;
   seleccion: SeleccionCompra;
   acciones: AccionesSeleccion;
+  /** Lo que se escribió en el buscador; con texto, solo se ven los insumos que coinciden */
+  busqueda?: string;
 }
 
 const TEXTOS: Record<PrioridadReposicion, { titulo: string; subtitulo: string; icono: LucideIcon; capsula: string; franja: string; abierto: boolean }> = {
@@ -20,17 +22,26 @@ const TEXTOS: Record<PrioridadReposicion, { titulo: string; subtitulo: string; i
   cubierto: { titulo: 'Tienes suficiente', subtitulo: 'No hace falta comprar, o muy poco', icono: CheckCircle2, capsula: 'bg-estado-ok-50 text-estado-ok-700', franja: 'border-l-estado-ok-500', abierto: false },
 };
 
+function etiquetaTodas(n: number, todos: boolean, buscando: boolean): string {
+  if (n === 1) return todos ? 'Elegido' : 'Elegir';
+  return `${todos ? `Los ${n} elegidos` : `Elegir los ${n}`}${buscando ? ' que ves' : ''}`;
+}
+
 /** Insumos de una misma urgencia en un acordeón, con lo elegido a la vista aunque esté plegado. No se dibuja si no hay ninguno. */
-export const GrupoPrioridad: React.FC<GrupoPrioridadProps> = ({ prioridad, lineas, cobertura, seleccion, acciones }) => {
+export const GrupoPrioridad: React.FC<GrupoPrioridadProps> = ({ prioridad, lineas: todas, cobertura, seleccion, acciones, busqueda = '' }) => {
   const t = TEXTOS[prioridad];
-  const [abierto, setAbierto] = useState(t.abierto);
+  const [plegable, setAbierto] = useState(t.abierto);
   const idCuerpo = useId();
+  const buscando = busqueda.trim() !== '';
+  const lineas = buscando ? todas.filter((l) => coincideConBusqueda(l.insumo, busqueda)) : todas;
   if (lineas.length === 0) return null;
 
+  // Al buscar se abre solo, para que no haya que desplegar cada grupo para ver los resultados
+  const abierto = buscando || plegable;
   const Icono = t.icono;
-  const pendientes = lineas.filter((l) => esElegible(l) && !seleccion.descartadas.includes(l.id));
+  const pendientes = lineas.filter((l) => esElegible(l, seleccion.conReserva) && !seleccion.descartadas.includes(l.id));
   const elegidas = pendientes.filter((l) => seleccion.elegidas.includes(l.id));
-  const todas = pendientes.length > 0 && elegidas.length === pendientes.length;
+  const todos = pendientes.length > 0 && elegidas.length === pendientes.length;
   const monto = elegidas.reduce((n, l) => n + (l.proveedor?.precio ?? 0) * (cantidadElegida(l, seleccion) ?? 0), 0);
   const resumen =
     prioridad === 'cubierto' && pendientes.length === 0
@@ -55,7 +66,7 @@ export const GrupoPrioridad: React.FC<GrupoPrioridadProps> = ({ prioridad, linea
           <span className="flex-1 min-w-0">
             <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
               <span className="font-bold text-base text-aurea-navy">{t.titulo}</span>
-              <span className="px-2 rounded-full text-xs font-semibold tabular-nums bg-aurea-champagne/50 text-aurea-navy">{lineas.length}</span>
+              <span className="px-2 rounded-full text-xs font-semibold tabular-nums bg-aurea-champagne/50 text-aurea-navy">{buscando ? `${lineas.length} de ${todas.length}` : lineas.length}</span>
             </span>
             <span className="hidden sm:block text-sm font-normal text-aurea-navy/70">{t.subtitulo}</span>
           </span>
@@ -71,11 +82,11 @@ export const GrupoPrioridad: React.FC<GrupoPrioridadProps> = ({ prioridad, linea
               <label className="inline-flex items-center gap-2.5 min-h-tactil text-sm font-semibold text-aurea-navy cursor-pointer">
                 <input
                   type="checkbox"
-                  checked={todas}
+                  checked={todos}
                   onChange={(e) => acciones.elegir(pendientes.map((l) => l.id), e.target.checked)}
                   className="w-5 h-5 rounded accent-aurea-navy cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-aurea-copper focus-visible:ring-offset-2"
                 />
-                {todas ? `Los ${pendientes.length} elegidos` : `Elegir los ${pendientes.length}`}
+                {etiquetaTodas(pendientes.length, todos, buscando)}
               </label>
               <span className="sm:hidden text-xs font-semibold tabular-nums text-aurea-navy">{resumen}</span>
             </div>
@@ -86,6 +97,7 @@ export const GrupoPrioridad: React.FC<GrupoPrioridadProps> = ({ prioridad, linea
                 key={l.id}
                 linea={l}
                 cobertura={cobertura}
+                conReserva={seleccion.conReserva}
                 elegida={seleccion.elegidas.includes(l.id)}
                 cantidadTexto={seleccion.cantidades[l.id]}
                 descartada={seleccion.descartadas.includes(l.id)}

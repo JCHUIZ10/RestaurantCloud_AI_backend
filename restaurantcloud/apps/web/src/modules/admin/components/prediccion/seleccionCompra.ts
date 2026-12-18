@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { LineaReposicionDTO, PrediccionDTO } from '@/types/prediccion';
-import { cantidadAComprar, leerCantidad } from './utilidades';
+import { cantidadAComprar, leerCantidad, sugeridaVigente } from './utilidades';
 
 /**
  * Lo que el administrador va eligiendo en «Planificar la semana» antes de preparar la compra.
@@ -13,6 +13,8 @@ export interface SeleccionCompra {
   cantidades: Record<string, string>;
   /** Insumos que «no se necesitan esta semana» */
   descartadas: string[];
+  /** ¿Se suma el margen de seguridad a lo pendiente? Si es `false`, se usa lo que calcula el servidor sin reserva. */
+  conReserva: boolean;
 }
 
 export type ModoInicial = 'urgentes' | 'todas';
@@ -20,12 +22,12 @@ export type ModoInicial = 'urgentes' | 'todas';
 const PREFIJO = 'rc.seleccion-compra.';
 
 /** Un insumo pendiente con algo que comprar es el único que se puede elegir. */
-export const esElegible = (l: LineaReposicionDTO): boolean => l.estado === 'pendiente' && l.cantidad_sugerida > 0;
+export const esElegible = (l: LineaReposicionDTO, conReserva = true): boolean => l.estado === 'pendiente' && sugeridaVigente(l, conReserva) > 0;
 
 /** Selección de partida: los urgentes (o todos, al llegar directo a «Preparar la compra»). */
 export function seleccionInicial(lineas: LineaReposicionDTO[], modo: ModoInicial): SeleccionCompra {
   const ids = lineas.filter((l) => esElegible(l) && (modo === 'todas' || l.prioridad === 'urgente')).map((l) => l.id);
-  return { elegidas: ids, cantidades: {}, descartadas: [] };
+  return { elegidas: ids, cantidades: {}, descartadas: [], conReserva: true };
 }
 
 export function leerSeleccionGuardada(clave: string): SeleccionCompra | null {
@@ -34,7 +36,7 @@ export function leerSeleccionGuardada(clave: string): SeleccionCompra | null {
     if (!crudo) return null;
     const v = JSON.parse(crudo) as Partial<SeleccionCompra>;
     if (!Array.isArray(v.elegidas) || !Array.isArray(v.descartadas) || typeof v.cantidades !== 'object' || v.cantidades === null) return null;
-    return { elegidas: v.elegidas, descartadas: v.descartadas, cantidades: v.cantidades };
+    return { elegidas: v.elegidas, descartadas: v.descartadas, cantidades: v.cantidades, conReserva: v.conReserva !== false };
   } catch {
     return null;
   }
@@ -54,14 +56,14 @@ export function cantidadElegida(l: LineaReposicionDTO, sel: SeleccionCompra): nu
   if (l.estado !== 'pendiente') return cantidadAComprar(l);
   if (sel.descartadas.includes(l.id)) return 0;
   const escrita = sel.cantidades[l.id];
-  return escrita === undefined ? l.cantidad_sugerida : leerCantidad(escrita);
+  return escrita === undefined ? sugeridaVigente(l, sel.conReserva) : leerCantidad(escrita);
 }
 
 export const esInvalida = (l: LineaReposicionDTO, sel: SeleccionCompra): boolean => l.estado === 'pendiente' && cantidadElegida(l, sel) === null;
 
 export const fueCambiada = (l: LineaReposicionDTO, sel: SeleccionCompra): boolean => {
   const c = cantidadElegida(l, sel);
-  return l.estado === 'pendiente' && c !== null && c !== l.cantidad_sugerida && sel.cantidades[l.id] !== undefined;
+  return l.estado === 'pendiente' && c !== null && c !== sugeridaVigente(l, sel.conReserva) && sel.cantidades[l.id] !== undefined;
 };
 
 /** Líneas que entran en la compra: las elegidas y las que ya se aceptaron antes. */
@@ -102,6 +104,7 @@ export function haTrabajado(lineas: LineaReposicionDTO[], sel: SeleccionCompra):
 export interface AccionesSeleccion {
   elegir: (ids: string[], on: boolean) => void;
   cambiarCantidad: (id: string, texto: string) => void;
+  cambiarReserva: (conReserva: boolean) => void;
   descartar: (id: string) => void;
   deshacer: (id: string) => void;
 }
@@ -120,7 +123,7 @@ export function useSeleccionCompra(datos: PrediccionDTO | null, modo: ModoInicia
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clave]);
   const [cambio, setCambio] = useState<{ clave: string; sel: SeleccionCompra } | null>(null);
-  const vacia: SeleccionCompra = { elegidas: [], cantidades: {}, descartadas: [] };
+  const vacia: SeleccionCompra = { elegidas: [], cantidades: {}, descartadas: [], conReserva: true };
   const sel = cambio && cambio.clave === clave ? cambio.sel : (base?.sel ?? vacia);
 
   const aplicar = (f: (s: SeleccionCompra) => SeleccionCompra) => {
@@ -133,6 +136,7 @@ export function useSeleccionCompra(datos: PrediccionDTO | null, modo: ModoInicia
   const acciones: AccionesSeleccion = {
     elegir: (ids, on) => aplicar((s) => ({ ...s, elegidas: on ? [...new Set([...s.elegidas, ...ids])] : s.elegidas.filter((id) => !ids.includes(id)) })),
     cambiarCantidad: (id, texto) => aplicar((s) => ({ ...s, cantidades: { ...s.cantidades, [id]: texto } })),
+    cambiarReserva: (conReserva) => aplicar((s) => ({ ...s, conReserva })),
     descartar: (id) => aplicar((s) => ({ ...s, descartadas: [...new Set([...s.descartadas, id])] })),
     deshacer: (id) => aplicar((s) => ({ ...s, descartadas: s.descartadas.filter((x) => x !== id) })),
   };

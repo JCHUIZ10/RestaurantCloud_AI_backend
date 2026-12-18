@@ -4,20 +4,25 @@ import {
   NIVELES,
   agruparPorProveedor,
   cantidadAComprar,
+  coincideConBusqueda,
+  costoDeLaReserva,
   diaCorto,
   esDiaFuerte,
   formatoCantidad,
   rangoDeSemana,
+  reservaVigente,
+  sugeridaVigente,
   textoPrioridad,
   textoProgreso,
   totalesPorDia,
+  totalesSinReserva,
 } from './utilidades';
 
 function linea(cambios: Partial<LineaReposicionDTO> = {}): LineaReposicionDTO {
   return {
     id: 'l1', insumo_id: 'i1', insumo: 'Pescado fresco', unidad_medida: 'kg', prioridad: 'urgente', motivo: 'consumo',
     alcanza_dias: 0, consumo_previsto: 45, margen_seguridad: 18, stock_al_calcular: 15, stock_minimo: 5,
-    cantidad_sugerida: 49, estado: 'pendiente', cantidad_final: null, decidido_en: null, costo_estimado: 1372,
+    cantidad_sugerida: 49, cantidad_sin_reserva: 31, estado: 'pendiente', cantidad_final: null, decidido_en: null, costo_estimado: 1372,
     proveedor: { id: 'p1', nombre: 'Mercado', precio: 28, ultima_compra: null },
     ...cambios,
   };
@@ -131,5 +136,55 @@ describe('textoPrioridad', () => {
     expect(textoPrioridad(linea({ alcanza_dias: 0 }), 3)).toBe('No alcanza para el primer día');
     expect(textoPrioridad(linea({ alcanza_dias: 2 }), 5)).toBe('Alcanza solo 2 días');
     expect(textoPrioridad(linea({ alcanza_dias: 7, cantidad_sugerida: 0 }), 3)).toBe('Tienes suficiente');
+    expect(textoPrioridad(linea({ alcanza_dias: 7 }), 3)).toBe('Alcanza; sumamos una pequeña reserva');
+  });
+
+  it('sin reserva no habla de reserva y dice «tienes suficiente» si ya alcanza', () => {
+    expect(textoPrioridad(linea({ alcanza_dias: 7 }), 3, false)).toBe('Alcanza para tus días');
+    expect(textoPrioridad(linea({ alcanza_dias: 7, cantidad_sin_reserva: 0 }), 3, false)).toBe('Tienes suficiente');
+  });
+});
+
+describe('reserva de seguridad', () => {
+  it('lo pendiente usa lo calculado sin reserva; lo ya decidido conserva lo guardado', () => {
+    const pendiente = linea({ cantidad_sugerida: 49, cantidad_sin_reserva: 31, margen_seguridad: 18 });
+    const decidida = linea({ estado: 'aceptada', cantidad_final: 49 });
+
+    expect(sugeridaVigente(pendiente, true)).toBe(49);
+    expect(sugeridaVigente(pendiente, false)).toBe(31);
+    expect(sugeridaVigente(decidida, false)).toBe(49);
+    expect(reservaVigente(pendiente, false)).toBe(0);
+    expect(reservaVigente(decidida, false)).toBe(18);
+  });
+
+  it('el costo de la reserva suma solo lo pendiente con precio', () => {
+    const lineas = [
+      linea({ id: '1', cantidad_sugerida: 49, cantidad_sin_reserva: 31 }),
+      linea({ id: '2', cantidad_sugerida: 10, cantidad_sin_reserva: 10 }),
+      linea({ id: '3', proveedor: null, cantidad_sugerida: 9, cantidad_sin_reserva: 1 }),
+      linea({ id: '4', estado: 'aceptada', cantidad_final: 49 }),
+    ];
+    // 18 kg × S/ 28
+    expect(costoDeLaReserva(lineas)).toBe(504);
+  });
+
+  it('los totales sin reserva no cuentan lo descartado ni lo que queda en cero', () => {
+    const lineas = [
+      linea({ id: '1', cantidad_sugerida: 49, cantidad_sin_reserva: 31 }),
+      linea({ id: '2', cantidad_sugerida: 10, cantidad_sin_reserva: 0 }),
+      linea({ id: '3', estado: 'descartada' }),
+      linea({ id: '4', estado: 'ajustada', cantidad_final: 5, proveedor: { id: 'p2', nombre: 'Bebidas', precio: 2, ultima_compra: null } }),
+    ];
+    expect(totalesSinReserva(lineas)).toEqual({ costo: 878, proveedores: 2 });
+  });
+});
+
+describe('coincideConBusqueda', () => {
+  it('no distingue mayúsculas ni tildes y acepta cualquier parte del nombre', () => {
+    expect(coincideConBusqueda('Limón', 'limon')).toBe(true);
+    expect(coincideConBusqueda('Limón', 'LIM')).toBe(true);
+    expect(coincideConBusqueda('Cerveza Cusqueña 310ml', ' cusq ')).toBe(true);
+    expect(coincideConBusqueda('Limón', 'sushi')).toBe(false);
+    expect(coincideConBusqueda('Limón', '   ')).toBe(true);
   });
 });

@@ -6,6 +6,8 @@ import { formatoSolesEntero } from './utilidades';
 
 interface KpisSemanaProps {
   totales: TotalesReposicionDTO;
+  /** Los totales ya vienen sin sumar la reserva */
+  sinReserva?: boolean;
 }
 
 interface KpiProps {
@@ -32,10 +34,10 @@ const Kpi: React.FC<KpiProps> = ({ icono: Icono, capsula, borde, etiqueta, valor
 );
 
 /** Tres números para decidir: cuántos urgentes hay, cuánto costaría comprar todo lo sugerido y a cuántos proveedores. */
-export const KpisSemana: React.FC<KpisSemanaProps> = ({ totales }) => (
+export const KpisSemana: React.FC<KpisSemanaProps> = ({ totales, sinReserva = false }) => (
   <section aria-label="Resumen de la semana" className="grid grid-cols-3 gap-3">
     <Kpi icono={OctagonAlert} capsula="bg-estado-error-50 text-estado-error-700" borde="border-t-estado-error-500" etiqueta="Urgentes" valor={totales.por_prioridad.urgente} detalle="no alcanzan para el primer día" grande />
-    <Kpi icono={Wallet} capsula="bg-champan-100 text-cobre-700" borde="border-t-aurea-copper" etiqueta="Inversión" valor={formatoSolesEntero(totales.costo)} detalle="si compras todo lo sugerido" />
+    <Kpi icono={Wallet} capsula="bg-champan-100 text-cobre-700" borde="border-t-aurea-copper" etiqueta="Inversión" valor={formatoSolesEntero(totales.costo)} detalle={sinReserva ? 'estimada, sin reserva' : 'estimada, si compras todo lo sugerido'} />
     <Kpi icono={Store} capsula="bg-aurea-navy/5 text-aurea-navy" borde="border-t-aurea-navy" etiqueta="Proveedores" valor={totales.proveedores} detalle="para esta compra" />
   </section>
 );

@@ -9,7 +9,7 @@ function linea(cambios: Partial<LineaReposicionDTO> = {}): LineaReposicionDTO {
   return {
     id: 'l1', insumo_id: 'i1', insumo: 'Pescado fresco', unidad_medida: 'kg', prioridad: 'urgente', motivo: 'consumo',
     alcanza_dias: 0, consumo_previsto: 45.6, margen_seguridad: 18.4, stock_al_calcular: 15, stock_minimo: 5,
-    cantidad_sugerida: 49, estado: 'pendiente', cantidad_final: null, decidido_en: null, costo_estimado: 1372,
+    cantidad_sugerida: 49, cantidad_sin_reserva: 31, estado: 'pendiente', cantidad_final: null, decidido_en: null, costo_estimado: 1372,
     proveedor: { id: 'p1', nombre: 'Mercado Mayorista', precio: 28, ultima_compra: null },
     ...cambios,
   };
@@ -154,6 +154,24 @@ describe('FilaInsumo', () => {
     montar(linea({ prioridad: 'cubierto', alcanza_dias: 7, cantidad_sugerida: 0, costo_estimado: 0 }));
 
     expect(screen.getByText('Nada que comprar')).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
+  it('sin reserva muestra lo que sugiere el servidor sin ella y lo explica en el cálculo', async () => {
+    montar(linea(), { conReserva: false });
+
+    expect(screen.getByLabelText('Cantidad de Pescado fresco')).toHaveValue('31');
+    expect(screen.getByText(/necesitas ≈ 45.6 kg/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Cómo se calculó/ }));
+    expect(screen.getByText('Sin incluir')).toBeInTheDocument();
+    expect(screen.getByText('Así llegamos a ≈ 31 kg de pescado fresco')).toBeInTheDocument();
+  });
+
+  it('si sin la reserva ya no hace falta comprar, lo dice y no se puede elegir', () => {
+    montar(linea({ prioridad: 'cubierto', alcanza_dias: 7, cantidad_sugerida: 3, cantidad_sin_reserva: 0 }), { conReserva: false });
+
+    expect(screen.getByText('Ya no hace falta comprar')).toBeInTheDocument();
+    expect(screen.getByText('Sin la reserva, lo que tienes alcanza.')).toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   });
 

@@ -167,6 +167,47 @@ export function cantidadAComprar(linea: LineaReposicionDTO): number {
   return linea.cantidad_final ?? linea.cantidad_sugerida;
 }
 
+/**
+ * Lo que sugiere el sistema para una línea pendiente, con o sin el margen de seguridad.
+ * Lo ya decidido no depende del interruptor: conserva lo guardado.
+ */
+export function sugeridaVigente(linea: LineaReposicionDTO, conReserva: boolean): number {
+  return linea.estado === 'pendiente' && !conReserva ? linea.cantidad_sin_reserva : linea.cantidad_sugerida;
+}
+
+/** Margen de seguridad que se está sumando a una línea. */
+export function reservaVigente(linea: LineaReposicionDTO, conReserva: boolean): number {
+  return linea.estado === 'pendiente' && !conReserva ? 0 : linea.margen_seguridad;
+}
+
+/** Lo que cuesta de más incluir la reserva en lo pendiente (cuánto se ahorraría al apagarla). */
+export function costoDeLaReserva(lineas: LineaReposicionDTO[]): number {
+  return lineas
+    .filter((l) => l.estado === 'pendiente' && l.proveedor !== null)
+    .reduce((n, l) => n + (l.cantidad_sugerida - l.cantidad_sin_reserva) * (l.proveedor?.precio ?? 0), 0);
+}
+
+/** Inversión y proveedores de toda la semana si no se suma la reserva (lo descartado no cuenta; lo decidido conserva lo guardado). */
+export function totalesSinReserva(lineas: LineaReposicionDTO[]): { costo: number; proveedores: number } {
+  let costo = 0;
+  const proveedores = new Set<string>();
+  for (const l of lineas) {
+    if (l.estado === 'descartada' || l.proveedor === null) continue;
+    const subtotal = l.proveedor.precio * (l.estado === 'pendiente' ? l.cantidad_sin_reserva : cantidadAComprar(l));
+    if (subtotal <= 0) continue;
+    costo += subtotal;
+    proveedores.add(l.proveedor.id);
+  }
+  return { costo: Math.round(costo * 100) / 100, proveedores: proveedores.size };
+}
+
+/** ¿El nombre contiene lo que se escribió? No distingue mayúsculas ni tildes. */
+export function coincideConBusqueda(nombre: string, busqueda: string): boolean {
+  const limpio = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const buscado = limpio(busqueda);
+  return buscado === '' || limpio(nombre).includes(buscado);
+}
+
 /** Número escrito por el usuario (acepta coma o punto). `null` si no es un número válido (vacío, texto o negativo). */
 export function leerCantidad(texto: string): number | null {
   const n = Number(texto.trim().replace(',', '.'));
@@ -218,11 +259,12 @@ export function textoEstado(linea: LineaReposicionDTO): string {
 }
 
 /** Por qué una línea está donde está, en una frase. */
-export function textoPrioridad(linea: LineaReposicionDTO, cobertura: number): string {
+export function textoPrioridad(linea: LineaReposicionDTO, cobertura: number, conReserva = true): string {
   if (linea.motivo === 'bajo_minimo') return 'Ya está por debajo del mínimo';
   if (linea.stock_al_calcular < linea.stock_minimo) return 'Ya está por debajo del mínimo';
   const dias = linea.alcanza_dias ?? 0;
   if (dias === 0) return 'No alcanza para el primer día';
   if (dias < cobertura) return `Alcanza solo ${dias} ${dias === 1 ? 'día' : 'días'}`;
-  return linea.cantidad_sugerida > 0 ? 'Alcanza; sumamos una pequeña reserva' : 'Tienes suficiente';
+  if (sugeridaVigente(linea, conReserva) <= 0) return 'Tienes suficiente';
+  return reservaVigente(linea, conReserva) > 0 ? 'Alcanza; sumamos una pequeña reserva' : 'Alcanza para tus días';
 }

@@ -25,7 +25,7 @@ import { AdminPrepararCompraPage } from './AdminPrepararCompraPage';
 function linea(cambios: Partial<LineaReposicionDTO>): LineaReposicionDTO {
   return {
     id: 'x', insumo_id: 'ix', insumo: 'Insumo', unidad_medida: 'kg', prioridad: 'urgente', motivo: 'consumo', alcanza_dias: 0,
-    consumo_previsto: 40, margen_seguridad: 10, stock_al_calcular: 10, stock_minimo: 5, cantidad_sugerida: 40, estado: 'pendiente',
+    consumo_previsto: 40, margen_seguridad: 10, stock_al_calcular: 10, stock_minimo: 5, cantidad_sugerida: 40, cantidad_sin_reserva: 30, estado: 'pendiente',
     cantidad_final: null, decidido_en: null, costo_estimado: 0,
     proveedor: { id: 'p1', nombre: 'Mercado Mayorista', precio: 28, ultima_compra: null },
     ...cambios,
@@ -37,9 +37,9 @@ function prediccion(cambios: Partial<PrediccionDTO> = {}): PrediccionDTO {
     nivel: 3, cobertura_dias: 3, creada_en: '2026-11-21T10:00:00-05:00', confianza: { error_promedio: 4.9, mejora_pct: 24 }, progreso: null,
     pronostico: null,
     reposicion: [
-      linea({ id: 'a', insumo_id: 'ia', insumo: 'Pescado fresco', cantidad_sugerida: 40, costo_estimado: 1120 }),
-      linea({ id: 'b', insumo_id: 'ib', insumo: 'Limón', prioridad: 'pronto', alcanza_dias: 2, cantidad_sugerida: 10, costo_estimado: 280 }),
-      linea({ id: 'c', insumo_id: 'ic', insumo: 'Cerveza', unidad_medida: 'botella', cantidad_sugerida: 24, costo_estimado: 72, proveedor: { id: 'p2', nombre: 'Bebidas del Pacífico', precio: 3, ultima_compra: null } }),
+      linea({ id: 'a', insumo_id: 'ia', insumo: 'Pescado fresco', cantidad_sugerida: 40, cantidad_sin_reserva: 30, costo_estimado: 1120 }),
+      linea({ id: 'b', insumo_id: 'ib', insumo: 'Limón', prioridad: 'pronto', alcanza_dias: 2, cantidad_sugerida: 10, cantidad_sin_reserva: 0, costo_estimado: 280 }),
+      linea({ id: 'c', insumo_id: 'ic', insumo: 'Cerveza', unidad_medida: 'botella', cantidad_sugerida: 24, cantidad_sin_reserva: 14, costo_estimado: 72, proveedor: { id: 'p2', nombre: 'Bebidas del Pacífico', precio: 3, ultima_compra: null } }),
     ],
     totales: { por_prioridad: { urgente: 2, pronto: 1, cubierto: 0 }, costo: 1472, proveedores: 2, decisiones: { pendientes: 3, aceptadas: 0, ajustadas: 0, descartadas: 0 } },
     ...cambios,
@@ -326,12 +326,111 @@ describe('Planificar la semana', () => {
     await waitFor(() => expect(servicio.generar).toHaveBeenCalledTimes(2));
   });
 
-  it('la reserva se muestra bloqueada hasta que el servidor la pueda quitar', async () => {
+  it('apagar la reserva usa lo que se calcula sin ella y recalcula la barra, sin guardar nada', async () => {
+    montarFlujo();
+    const interruptor = await screen.findByRole('switch', { name: /reserva de seguridad/ });
+    const barra = screen.getByRole('region', { name: 'Tu compra' });
+    expect(interruptor).toBeEnabled();
+    expect(interruptor).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByLabelText('Cantidad de Pescado fresco')).toHaveValue('40');
+    expect(within(barra).getByText('≈ S/ 1,192.00')).toBeInTheDocument();
+
+    await userEvent.click(interruptor);
+
+    expect(interruptor).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByText('Sin reserva')).toBeInTheDocument();
+    expect(screen.getByLabelText('Cantidad de Pescado fresco')).toHaveValue('30');
+    expect(screen.getByLabelText('Cantidad de Cerveza')).toHaveValue('14');
+    // 30 kg × 28 + 14 botellas × 3
+    expect(within(barra).getByText('≈ S/ 882.00')).toBeInTheDocument();
+    // Limón ya no hace falta comprarlo sin la reserva
+    expect(screen.getByText('Ya no hace falta comprar')).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: 'Elegir Limón' })).not.toBeInTheDocument();
+    expect(servicio.decidirLote).not.toHaveBeenCalled();
+
+    await userEvent.click(interruptor);
+    expect(screen.getByLabelText('Cantidad de Pescado fresco')).toHaveValue('40');
+  });
+
+  it('lo que se escribió a mano no se cambia al apagar la reserva', async () => {
+    montarFlujo();
+    const campo = await screen.findByLabelText('Cantidad de Pescado fresco');
+    await userEvent.clear(campo);
+    await userEvent.type(campo, '35');
+
+    await userEvent.click(screen.getByRole('switch', { name: /reserva de seguridad/ }));
+
+    expect(screen.getByLabelText('Cantidad de Pescado fresco')).toHaveValue('35');
+    expect(screen.getByText('Cambiada por ti · sugerimos 30 kg')).toBeInTheDocument();
+  });
+
+  it('sin reserva, registrar la compra guarda las cantidades como ajustadas', async () => {
+    montarFlujo();
+    await userEvent.click(await screen.findByRole('switch', { name: /reserva de seguridad/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Preparar compra/ }));
+
+    const mercado = await screen.findByRole('region', { name: 'Mercado Mayorista' });
+    expect(within(mercado).getByLabelText('Cantidad de Pescado fresco')).toHaveValue('30');
+    expect(screen.getByText(/Sin reserva de seguridad/)).toBeInTheDocument();
+    await userEvent.click(within(mercado).getByRole('button', { name: 'Registrar compra' }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Confirmar y registrar/ }));
+
+    await waitFor(() => expect(servicio.decidirLote).toHaveBeenCalledTimes(1));
+    expect(servicio.decidirLote).toHaveBeenCalledWith([{ id: 'a', estado: 'ajustada', cantidad_final: 30 }]);
+  });
+
+  it('la reserva elegida sobrevive a ir a preparar y volver', async () => {
+    montarFlujo();
+    await userEvent.click(await screen.findByRole('switch', { name: /reserva de seguridad/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Preparar compra/ }));
+    await userEvent.click(await screen.findByRole('link', { name: /Volver a Planificar la semana/ }));
+
+    expect(await screen.findByRole('switch', { name: /reserva de seguridad/ })).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('el buscador filtra por nombre sin importar tildes y avisa de lo elegido que queda fuera', async () => {
+    montarFlujo();
+    const buscador = await screen.findByRole('searchbox', { name: 'Buscar insumo por nombre' });
+    expect(screen.getByText('3 insumos esta semana')).toBeInTheDocument();
+
+    await userEvent.type(buscador, 'limon');
+
+    expect(screen.getByLabelText('Cantidad de Limón')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Cantidad de Pescado fresco')).not.toBeInTheDocument();
+    expect(screen.getByText(/Mostrando/)).toHaveTextContent('Mostrando 1 de 3 insumos · 2 elegidos siguen fuera de esta búsqueda');
+    // La barra sigue contando todo lo elegido
+    expect(within(screen.getByRole('region', { name: 'Tu compra' })).getByText('2 insumos elegidos · 2 proveedores')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Borrar búsqueda' }));
+    expect(screen.getByLabelText('Cantidad de Pescado fresco')).toBeInTheDocument();
+    expect(buscador).toHaveValue('');
+  });
+
+  it('elegir todos mientras se busca solo toca lo que se ve', async () => {
+    montarFlujo();
+    await userEvent.type(await screen.findByRole('searchbox'), 'li');
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Elegir' }));
+
+    expect(screen.getByRole('checkbox', { name: 'Elegir Limón' })).toBeChecked();
+    expect(within(screen.getByRole('region', { name: 'Tu compra' })).getByText('3 insumos elegidos · 2 proveedores')).toBeInTheDocument();
+  });
+
+  it('una búsqueda sin resultados lo dice y permite borrarla', async () => {
+    montarFlujo();
+    await userEvent.type(await screen.findByRole('searchbox'), 'sushi');
+
+    expect(screen.getByText('No encontramos «sushi»')).toBeInTheDocument();
+    await userEvent.click(screen.getAllByRole('button', { name: 'Borrar búsqueda' })[0]);
+    expect(screen.getByLabelText('Cantidad de Pescado fresco')).toBeInTheDocument();
+  });
+
+  it('aclara que es una recomendación y que los precios son estimados', async () => {
     montarFlujo();
 
-    const interruptor = await screen.findByRole('switch', { name: /reserva de seguridad/ });
-    expect(interruptor).toHaveAttribute('aria-disabled', 'true');
-    expect(screen.getByText('Próximamente')).toBeInTheDocument();
+    expect(await screen.findByText(/Esto es una recomendación: tú decides/)).toBeInTheDocument();
+    expect(screen.getByText('Los precios son estimados.')).toBeInTheDocument();
+    expect(screen.getAllByText(/último S\/ 28.00 c\/u/).length).toBeGreaterThan(0);
   });
 
   it('si el servicio no responde al abrir, ofrece reintentar sin romper la pantalla', async () => {

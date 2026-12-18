@@ -7,6 +7,8 @@ export * from './FilaInsumo';
 export * from './seleccionCompra';
 export * from './BarraCompra';
 export * from './InterruptorReserva';
+export * from './BuscadorInsumos';
+export * from './NotaPrecios';
 export * from './KpisSemana';
 export * from './GrupoPrioridad';
 export * from './ComoSeCalcula';
