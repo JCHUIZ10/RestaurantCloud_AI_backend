@@ -25,7 +25,7 @@ Si ya no hay una semana calculada, entra en «Planificar la semana» y pulsa «C
 
 | # | Paso | Debes ver | ✔ |
 |---|---|---|---|
-| C5c | Escribe `0` y pulsa «Registrar compra» | La línea se descarta y no aparece en el formulario de Compras | ☐ |
+| C5c | Con insumos de **los dos proveedores** a la vista (elige de ambos en «Planificar la semana»), escribe `-1` en un insumo de un proveedor y mira el otro. Luego corrígelo, escribe `0` en ese insumo y pulsa «Registrar compra» | Con `-1`, el «Registrar compra» del otro proveedor **sigue activo**. Con `0`, la línea se descarta y no aparece en el formulario de Compras | ☐ |
 | C12 | Prepara el caso (ver abajo), recalcula a 5 días y revisa «Planificar la semana» y «Preparar la compra» | El insumo sin proveedor muestra «Sin precio» en su tarjeta y dentro del bloque «Sin proveedor registrado». Los totales de ambas pantallas **son iguales** y no cuentan ese insumo | ☐ |
 
 **Preparar el caso C12 (insumo sin proveedor):** en Inventario crea un insumo sin proveedor, con stock 0, mínimo 2 L y costo unitario 10. Recalcula la semana a 5 días. Al terminar, borra o desactiva ese insumo para no ensuciar los datos.
