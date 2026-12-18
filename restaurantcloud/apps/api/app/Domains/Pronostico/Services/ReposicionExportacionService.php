@@ -33,6 +33,8 @@ class ReposicionExportacionService
 
     private const SIN_PROVEEDOR = 'Sin proveedor registrado';
 
+    private const NOTA_PRECIOS = 'Los precios son estimados: se calculan con el último precio registrado de cada insumo y pueden cambiar cuando compres. Esta lista es una recomendación.';
+
     private const FORMATO_MONEDA = '"S/" #,##0.00';
 
     /**
@@ -182,6 +184,7 @@ class ReposicionExportacionService
         }
         $writer->addRow(new Row([new StringCell('Generado por', $etiqueta), new StringCell($generadoPor, null)]));
         $writer->addRow(new Row([new StringCell('Generado el', $etiqueta), new StringCell(now()->format('d/m/Y H:i'), null)]));
+        $writer->addRow(new Row([new StringCell('Precios', $etiqueta), new StringCell(self::NOTA_PRECIOS, null)]));
         $writer->addRow(new Row([]));
 
         $totalGeneral = 0.0;
@@ -265,7 +268,7 @@ class ReposicionExportacionService
             p{margin:2px 0;color:#334359} table{width:100%;border-collapse:collapse}
             th{background:#0B2340;color:#fff;text-align:left;padding:5px 8px;font-size:10px}
             td{padding:5px 8px;border-bottom:1px solid #E7EAEF} .n{text-align:right} .sub td{font-weight:bold;border-bottom:none}
-            .total{margin-top:18px;text-align:right;font-size:14px;font-weight:bold}
+            .nota{margin-top:8px;font-size:9px;text-align:right} .total{margin-top:18px;text-align:right;font-size:14px;font-weight:bold}
             </style></head><body>
             <h1>Compra sugerida</h1>
             <p>{$e($localNombre)} · cubre {$cobertura} días</p>
@@ -273,6 +276,7 @@ class ReposicionExportacionService
             <p>Generado por {$e($generadoPor)} el {$fecha}</p>
             {$cuerpo}
             <div class="total">Total estimado: {$s($total)}</div>
+            <p class="nota">{$e(self::NOTA_PRECIOS)}</p>
             </body></html>
             HTML;
     }
