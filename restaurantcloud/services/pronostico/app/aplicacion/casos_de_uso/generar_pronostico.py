@@ -1,6 +1,7 @@
 """Caso de uso: pronosticar los platos pedidos de un local y guardar la ejecución (ficha, POST /interno/pronosticos)."""
 
 import logging
+import math
 import time
 from importlib.metadata import version
 
@@ -154,14 +155,29 @@ def _pronosticar(solicitud, serie: SerieVentas, periodo: Periodo, modelos: Model
     )
 
     nombres = {p.producto_id: p.nombre for p in solicitud.productos}
-    predicciones = [
-        FilaPrediccion(
-            f.producto_id, nombres[f.producto_id], f.fecha.date(), float(f.p50), float(f.p90), f.metodo,
-            None if pd.isna(f.motivo) else f.motivo,
+    predicciones = []
+    sin_valor = 0
+    for f in resultado.predicciones.itertuples():
+        p50, p90 = _unidades_finitas(f.p50), _unidades_finitas(f.p90)
+        if p50 is None or p90 is None:
+            # Un historial parcial puede dejar al baseline sin datos del mismo día: sin dato no se inventa demanda.
+            sin_valor += 1
+            p50, p90 = p50 or 0.0, p90 or 0.0
+        predicciones.append(
+            FilaPrediccion(
+                f.producto_id, nombres[f.producto_id], f.fecha.date(), p50, max(p90, p50), f.metodo,
+                None if pd.isna(f.motivo) else f.motivo,
+            )
         )
-        for f in resultado.predicciones.itertuples()
-    ]
+    if sin_valor:
+        logger.warning("Pronóstico con %d filas sin valor calculable; se guardaron en 0", sin_valor)
     return predicciones, modelo, {"huella_datos": resultado.huella_datos, "calendario": calendario}
+
+
+def _unidades_finitas(valor) -> float | None:
+    """El valor como número, o `None` si es NaN o infinito (no se puede guardar ni serializar a JSON)."""
+    numero = float(valor)
+    return numero if math.isfinite(numero) else None
 
 
 def _resultado(ejecucion, parametros: ParametrosPronostico, *, nueva: bool) -> ResultadoPronostico:

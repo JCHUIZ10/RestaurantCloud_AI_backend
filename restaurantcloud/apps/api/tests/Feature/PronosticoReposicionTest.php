@@ -478,6 +478,19 @@ class PronosticoReposicionTest extends TestCase
         ]);
     }
 
+    public function test_un_insumo_sin_proveedor_no_tiene_costo_estimado_ni_suma_al_total(): void
+    {
+        DB::table('insumo')->where('id', $this->insumoId)->update(['costo_unitario' => 10, 'ultimo_proveedor_id' => null]);
+        $this->servicioResponde();
+
+        $respuesta = $this->generar()->assertCreated();
+
+        $linea = $respuesta->json('datos.reposicion.0');
+        $this->assertNull($linea['proveedor']);
+        $this->assertEquals(0, $linea['costo_estimado']);
+        $this->assertEquals(0, $respuesta->json('datos.totales.costo'));
+    }
+
     public function test_el_aviso_de_ventas_atrasadas_se_quita_si_el_nucleo_no_tiene_ventas_que_no_hayan_llegado(): void
     {
         $this->servicioResponde([

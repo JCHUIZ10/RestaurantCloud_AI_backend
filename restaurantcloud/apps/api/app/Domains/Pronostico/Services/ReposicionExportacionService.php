@@ -130,6 +130,7 @@ class ReposicionExportacionService
         $moneda = (new Style)->setFormat(self::FORMATO_MONEDA);
         $cantidad = (new Style)->setFormat('#,##0.0');
         $zebra = (new Style)->setBackgroundColor(self::COLOR_IVORY);
+        $sinPrecio = (new Style)->setCellAlignment(CellAlignment::RIGHT);
         $total = (new Style)->setFontBold()->setFontColor(self::COLOR_NAVY)->setFormat(self::FORMATO_MONEDA);
 
         $writer->addRow(new Row([new StringCell('Compra sugerida', $titulo)]));
@@ -161,8 +162,12 @@ class ReposicionExportacionService
                     new StringCell($linea['unidad_medida'], $estilo),
                     new NumericCell($linea['stock_al_calcular'], $this->conFondo($cantidad, $estilo)),
                     new NumericCell($linea['cantidad_a_comprar'], $this->conFondo($cantidad, $estilo)),
-                    new NumericCell((float) ($linea['proveedor']['precio'] ?? 0), $this->conFondo($moneda, $estilo)),
-                    new NumericCell($importe, $this->conFondo($moneda, $estilo)),
+                    $linea['proveedor'] === null
+                        ? new StringCell('Sin precio', $this->conFondo($sinPrecio, $estilo))
+                        : new NumericCell((float) $linea['proveedor']['precio'], $this->conFondo($moneda, $estilo)),
+                    $linea['proveedor'] === null
+                        ? new StringCell('Sin precio', $this->conFondo($sinPrecio, $estilo))
+                        : new NumericCell($importe, $this->conFondo($moneda, $estilo)),
                 ]));
             }
             $totalGeneral += $subtotal;
@@ -197,7 +202,9 @@ class ReposicionExportacionService
             foreach ($lineas as $linea) {
                 $filas .= '<tr><td>'.$e($linea['insumo']).'</td><td>'.$e($linea['unidad_medida']).'</td>'
                     .'<td class="n">'.$n($linea['stock_al_calcular']).'</td><td class="n"><b>'.$n($linea['cantidad_a_comprar']).'</b></td>'
-                    .'<td class="n">'.$s((float) ($linea['proveedor']['precio'] ?? 0)).'</td><td class="n">'.$s((float) $linea['costo_estimado']).'</td></tr>';
+                    .($linea['proveedor'] === null
+                        ? '<td class="n">Sin precio</td><td class="n">Sin precio</td></tr>'
+                        : '<td class="n">'.$s((float) $linea['proveedor']['precio']).'</td><td class="n">'.$s((float) $linea['costo_estimado']).'</td></tr>');
             }
             $cuerpo .= '<h2>'.$e($nombre).'</h2><table><thead><tr><th>Insumo</th><th>Unidad</th><th class="n">Tienes</th>'
                 .'<th class="n">Comprar</th><th class="n">Precio</th><th class="n">Subtotal</th></tr></thead><tbody>'.$filas

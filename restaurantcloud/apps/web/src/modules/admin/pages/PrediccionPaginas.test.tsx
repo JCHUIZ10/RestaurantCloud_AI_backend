@@ -94,6 +94,27 @@ describe('Preparar la compra', () => {
     expect(within(screen.getByRole('region', { name: 'Mercado Mayorista' })).getByText('S/ 1,120.00')).toBeInTheDocument();
   });
 
+  it('una cantidad inválida bloquea registrar y descargar en vez de usar la sugerida', async () => {
+    montar(<AdminPrepararCompraPage />);
+    const campo = await screen.findByLabelText('Cantidad de Pescado fresco');
+
+    for (const texto of ['-1', 'abc']) {
+      await userEvent.clear(campo);
+      await userEvent.type(campo, texto);
+      expect(screen.getAllByRole('alert')[0]).toHaveTextContent(/mayor o igual a 0/);
+      const mercado = screen.getByRole('region', { name: 'Mercado Mayorista' });
+      expect(within(mercado).getByRole('button', { name: /Registrar compra/ })).toBeDisabled();
+      expect(within(screen.getByRole('region', { name: 'Bebidas del Pacífico' })).getByRole('button', { name: /Registrar compra/ })).toBeEnabled();
+      expect(screen.getByRole('button', { name: /Descargar en Excel/ })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /Descargar en PDF/ })).toBeDisabled();
+    }
+
+    await userEvent.clear(campo);
+    await userEvent.type(campo, '30');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Descargar en PDF/ })).toBeEnabled();
+  });
+
   it('registrar la compra guarda lo cambiado como ajustado y lo demás como aceptado, y abre Compras ya cargado', async () => {
     montar(<AdminPrepararCompraPage />);
     const campo = await screen.findByLabelText('Cantidad de Pescado fresco');

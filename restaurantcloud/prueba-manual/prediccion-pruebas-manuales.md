@@ -22,7 +22,7 @@ docker compose up -d                       # todos los servicios arriba
 cd apps/web && npm run dev                 # la pantalla (la dirección la muestra Vite, normalmente http://localhost:5173)
 ```
 
-Si el historial no llega hasta ayer, ponlo al día antes (segundos): ver `docs/comandos_datos_sinteticos.md`, sección 3.
+Si el historial no llega hasta ayer, ponlo al día antes (la carga completa de 730 días puede tardar unos once minutos; ponerlo al día, segundos): ver `docs/comandos_datos_sinteticos.md`, sección 3.
 
 **Usuarios de la semilla**
 
@@ -80,14 +80,14 @@ Desde «Planificar la semana», pulsa «Preparar compra». Haz esta parte con un
 | C2 | Mirar los grupos | Un bloque por **proveedor**, cada uno con sus insumos, el subtotal y el botón «Registrar compra» | ☐ |
 | C3 | Verificar un subtotal | Suma de (cantidad × precio c/u) de ese proveedor, con formato de soles | ☐ |
 | C4 | Cambiar una cantidad | Aviso «Cambiaste 1 cantidad…», la línea dice «Cambiada por ti · sugerimos X» y el subtotal y el total se **recalculan al momento** | ☐ |
-| C5 | Escribir una cantidad inválida (negativa o texto) | No se acepta o se corrige; no aparece «NaN» ni un monto roto | ☐ |
+| C5 | Escribir una cantidad inválida (negativa o texto) | Aviso «Escribe un número mayor o igual a 0 (con 0 se descarta).» y «Registrar compra» y las descargas quedan deshabilitados hasta corregirla; no aparece «NaN» ni un monto roto | ☐ |
 | C6 | Mirar el resumen | «Resumen» con «Total estimado» igual a la suma de los subtotales | ☐ |
 | C7 | Un insumo sin proveedor conocido | Se muestra «Sin precio» y el total no se rompe | ☐ |
 | C8 | Pulsar «Registrar compra» de un proveedor | Se abre **Compras** con el formulario ya lleno: ese proveedor, los insumos, las cantidades (las tuyas, no las sugeridas) y los precios | ☐ |
 | C9 | Guardar o cerrar ese formulario | Si guardas, la compra aparece en la lista. Al volver atrás **no** se vuelve a abrir el formulario solo | ☐ |
 | C10 | Volver a «Preparar la compra» tras registrar | Las líneas cambiadas figuran como «Ajustada» y las demás «Aceptada»; ya **no se pueden editar** | ☐ |
 | C11 | Si todo está decidido o descartado | Mensaje «No hay nada que comprar» | ☐ |
-| C12 | Pulsar «Descargar en Excel» y «Descargar en PDF» | Cada botón descarga un archivo. El Excel abre en Excel/LibreOffice agrupado por proveedor; el PDF abre y se lee con el nombre del local y la fecha | ☐ |
+| C12 | Pulsar «Descargar en Excel» y «Descargar en PDF» | Cada botón descarga un archivo. El Excel abre en Excel/LibreOffice agrupado por proveedor; el PDF abre y se lee con el nombre del local y la fecha. Un insumo sin proveedor figura como «Sin precio» y no suma al subtotal. Abre el Excel en Excel o LibreOffice, no solo con una librería | ☐ |
 
 ## D. Predicción de mis sedes (propietario)
 
@@ -115,8 +115,8 @@ Cierra sesión y entra como propietario. Abre «Predicción» en el menú.
 | E1 | **Servicio caído:** `docker stop restaurantcloudIA_pronostico`, luego pulsar «Recalcular» (admin) o «Calcular semana» (propietario) | Aviso claro en español, **sin** códigos ni «503». La pantalla sigue mostrando la última lista | ☐ |
 | E2 | Con el servicio aún caído, recargar la pantalla | «La predicción no está disponible ahora» con el botón «Reintentar», o la última lista si ya existía | ☐ |
 | E3 | `docker start restaurantcloudIA_pronostico`, esperar unos segundos y pulsar «Reintentar» | Todo vuelve a funcionar sin recargar el navegador | ☐ |
-| E4 | **Ventas atrasadas:** dejar sin completar el histórico unos días (o `smoke-pronostico.sh --sin-extender` el día siguiente) y recalcular | Aviso «No vemos ventas desde el …» con la opción de reintentar; el aviso **no** sale si el POS tampoco tiene ventas nuevas | ☐ |
-| E5 | **Plan sin predicción:** como propietario, cambia el plan de la empresa a uno sin IA (Básico/Estándar) en «Cambiar plan»; vuelve a entrar como administrador | Invitación «Anticípate a tu semana» con «Incluida en los planes Pro y Enterprise.». Al administrador: «Pídele al propietario de la empresa que cambie de plan.» | ☐ |
+| E4 | **Ventas atrasadas:** dejar sin completar el histórico unos días (o `smoke-pronostico.sh --sin-extender` el día siguiente) y recalcular | Aviso «No vemos ventas desde el …» (la acción es «Recalcular» de la cabecera); el aviso **no** sale si el POS tampoco tiene ventas nuevas | ☐ |
+| E5 | **Plan sin predicción:** como propietario, cambia el plan de la empresa a uno sin IA (Starter) en «Cambiar plan»; vuelve a entrar como administrador. Si la pantalla pide desactivar ambientes, desactiva los que sobren o simula el plan con `UPDATE empresa SET plan_id = …` en una base de pruebas | Invitación «Anticípate a tu semana» con «Incluida en los planes Pro y Enterprise.». Al administrador: «Pídele al propietario de la empresa que cambie de plan.» | ☐ |
 | E6 | Volver al plan Pro | La pantalla vuelve a funcionar con sus datos | ☐ |
 | E7 | **Sin sesión / sesión vencida:** borrar la sesión y abrir `/admin/planificar-semana` | Te lleva al inicio de sesión | ☐ |
 | E8 | **Rol equivocado:** como cajero o mozo abrir `/admin/planificar-semana`; como administrador abrir `/propietario/prediccion` | No se ve la pantalla (acceso denegado o redirección) | ☐ |

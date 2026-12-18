@@ -123,12 +123,12 @@ export const AdminPlatosSemanaPage: React.FC = () => {
                   key={plato.producto_id}
                   className={cn('rounded-3xl p-5 space-y-3 border', oscura ? 'bg-aurea-navy text-aurea-ivory border-aurea-navy' : 'bg-white text-aurea-navy border-aurea-copper/40')}
                 >
-                  <p className={cn('text-sm font-bold', oscura ? 'text-aurea-champagne' : 'text-aurea-copper')}>
+                  <p className={cn('text-sm font-bold', oscura ? 'text-aurea-champagne' : 'text-aurea-navy')}>
                     {['El más pedido', 'Segundo', 'Tercero'][i]}
                   </p>
                   <h3 className="font-serif text-2xl leading-tight">{plato.nombre}</h3>
                   <p className="flex items-baseline gap-2">
-                    <span className="text-4xl font-bold tabular-nums">≈ {formatoEntero(Math.round(semana))}</span>
+                    <span className="text-4xl font-bold tabular-nums whitespace-nowrap">≈ {formatoEntero(Math.round(semana))}</span>
                     <span className={cn('text-sm', oscura ? 'text-aurea-ivory/80' : 'text-tinta-600')}>en la semana</span>
                   </p>
                   <div className="grid grid-cols-7 gap-1.5 items-end h-16" aria-hidden="true">

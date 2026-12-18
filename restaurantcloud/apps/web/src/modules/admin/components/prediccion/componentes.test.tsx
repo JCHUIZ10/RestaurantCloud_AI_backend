@@ -48,6 +48,16 @@ describe('IndicadorNivel', () => {
     expect(screen.queryByText(/Faltan/)).not.toBeInTheDocument();
   });
 
+  it('nivel 3: no dibuja la barra de avance', () => {
+    const { container } = render(<IndicadorNivel nivel={3} progreso={null} confianza={null} />);
+    expect(container.querySelectorAll('ol li')).toHaveLength(0);
+  });
+
+  it('nivel 1: dibuja la barra de avance de cuatro pasos', () => {
+    const { container } = render(<IndicadorNivel nivel={1} progreso={{ dias_con_ventas: 3, faltan_para_siguiente: 25 }} confianza={null} />);
+    expect(container.querySelectorAll('ol li')).toHaveLength(4);
+  });
+
   it('en los niveles bajos no presume de una precisión que no tiene', () => {
     render(<IndicadorNivel nivel={1} progreso={{ dias_con_ventas: 3, faltan_para_siguiente: 25 }} confianza={null} />);
 

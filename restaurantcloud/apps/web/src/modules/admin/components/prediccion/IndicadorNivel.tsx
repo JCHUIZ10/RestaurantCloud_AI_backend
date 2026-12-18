@@ -55,11 +55,13 @@ export const IndicadorNivel: React.FC<IndicadorNivelProps> = ({ nivel, progreso,
         </div>
       </div>
 
-      <ol aria-hidden="true" className="flex items-center gap-1.5 shrink-0">
-        {([0, 1, 2, 3] as const).map((n) => (
-          <li key={n} className={cn('h-2 w-10 rounded-full', n <= nivel ? 'bg-aurea-copper' : 'bg-aurea-champagne/50')} />
-        ))}
-      </ol>
+      {nivel < 3 && (
+        <ol aria-hidden="true" className="flex items-center gap-1.5 shrink-0">
+          {([0, 1, 2, 3] as const).map((n) => (
+            <li key={n} className={cn('h-2 w-10 rounded-full', n <= nivel ? 'bg-aurea-copper' : 'bg-aurea-champagne/50')} />
+          ))}
+        </ol>
+      )}
     </section>
   );
 };

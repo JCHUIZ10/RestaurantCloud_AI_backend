@@ -327,3 +327,11 @@ def test_una_ejecucion_de_otro_local_o_empresa_no_se_distingue_de_una_que_no_exi
     ):
         with pytest.raises(ErrorNoEncontrado):
             consultar_ejecucion(id_, empresa, local, registro=registro, parametros=PARAMETROS)
+
+
+def test_un_valor_no_finito_no_se_guarda_como_nan():
+    from app.aplicacion.casos_de_uso.generar_pronostico import _unidades_finitas
+
+    assert _unidades_finitas(float("nan")) is None
+    assert _unidades_finitas(float("inf")) is None
+    assert _unidades_finitas(np.float64(3.5)) == 3.5

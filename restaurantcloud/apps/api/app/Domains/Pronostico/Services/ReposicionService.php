@@ -364,7 +364,8 @@ class ReposicionService
             'estado' => $fila->estado,
             'cantidad_final' => $fila->cantidad_final === null ? null : (float) $fila->cantidad_final,
             'decidido_en' => $fila->decidido_en === null ? null : $this->instante($fila->decidido_en),
-            'costo_estimado' => round($cantidad * (float) $fila->costo_unitario_al_calcular, 2),
+            // Sin proveedor no hay precio de compra: no se estima un costo que la pantalla de compra y los archivos no muestran
+            'costo_estimado' => $fila->proveedor_id === null ? 0.0 : round($cantidad * (float) $fila->costo_unitario_al_calcular, 2),
             'proveedor' => $fila->proveedor_id === null ? null : [
                 'id' => $fila->proveedor_id,
                 'nombre' => $fila->proveedor_nombre,

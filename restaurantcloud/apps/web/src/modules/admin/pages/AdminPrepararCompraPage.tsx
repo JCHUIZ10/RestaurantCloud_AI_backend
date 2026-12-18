@@ -51,6 +51,9 @@ export const AdminPrepararCompraPage: React.FC = () => {
     [datos, escritas]
   );
   const total = grupos.reduce((n, g) => n + g.subtotal, 0);
+  const esInvalida = (l: LineaReposicionDTO): boolean => l.estado === 'pendiente' && escritas[l.id] !== undefined && leerCantidad(escritas[l.id]) === null;
+  const hayInvalidas = grupos.some((g) => g.lineas.some(esInvalida));
+  const hayInvalidasEn = (lineas: LineaReposicionDTO[]): boolean => lineas.some(esInvalida);
   const editadas = grupos.flatMap((g) => g.lineas).filter(fueEditada).length;
 
   /** Guarda lo que el administrador decidió: lo cambiado se ajusta y, si se pide, el resto se acepta. */
@@ -83,7 +86,7 @@ export const AdminPrepararCompraPage: React.FC = () => {
 
   const registrarCompra = async (clave: string) => {
     const grupo = grupos.find((g) => g.clave === clave);
-    if (!grupo) return;
+    if (!grupo || hayInvalidasEn(grupo.lineas)) return;
     setGuardando(clave);
     const compra: CompraSugerida = {
       proveedorId: grupo.proveedorId,
@@ -103,6 +106,7 @@ export const AdminPrepararCompraPage: React.FC = () => {
   };
 
   const descargar = async (formato: 'xlsx' | 'pdf') => {
+    if (hayInvalidas) return;
     setGuardando('descarga');
     try {
       // Lo que cambiaste debe quedar guardado para que el archivo lo traiga
@@ -192,6 +196,11 @@ export const AdminPrepararCompraPage: React.FC = () => {
                           )}
                         />
                         <span className="text-sm text-tinta-600">{nombreUnidad(l.unidad_medida, cantidadEfectiva(l))}</span>
+                        {esInvalida(l) && (
+                          <span role="alert" className="text-xs font-semibold text-estado-error-700 sm:basis-full">
+                            Escribe un número mayor o igual a 0 (con 0 se descarta).
+                          </span>
+                        )}
                       </div>
                       <div className="flex sm:flex-col sm:items-end justify-between gap-1 text-sm">
                         <span className="text-tinta-500">{g.proveedorId ? `${formatoSoles(precio)} c/u` : 'Sin precio'}</span>
@@ -207,7 +216,7 @@ export const AdminPrepararCompraPage: React.FC = () => {
                   variant="secondary"
                   onClick={() => registrarCompra(g.clave)}
                   loading={guardando === g.clave}
-                  disabled={guardando !== null && guardando !== g.clave}
+                  disabled={(guardando !== null && guardando !== g.clave) || hayInvalidasEn(g.lineas)}
                   leftIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}
                 >
                   Registrar compra
@@ -239,10 +248,10 @@ export const AdminPrepararCompraPage: React.FC = () => {
           )}
 
           <div className="grid gap-2">
-            <Button variant="outline" onClick={() => descargar('xlsx')} disabled={guardando !== null} leftIcon={<FileSpreadsheet className="w-4 h-4" aria-hidden="true" />}>
+            <Button variant="outline" onClick={() => descargar('xlsx')} disabled={guardando !== null || hayInvalidas} leftIcon={<FileSpreadsheet className="w-4 h-4" aria-hidden="true" />}>
               Descargar en Excel
             </Button>
-            <Button variant="outline" onClick={() => descargar('pdf')} disabled={guardando !== null} leftIcon={<FileText className="w-4 h-4" aria-hidden="true" />}>
+            <Button variant="outline" onClick={() => descargar('pdf')} disabled={guardando !== null || hayInvalidas} leftIcon={<FileText className="w-4 h-4" aria-hidden="true" />}>
               Descargar en PDF
             </Button>
           </div>

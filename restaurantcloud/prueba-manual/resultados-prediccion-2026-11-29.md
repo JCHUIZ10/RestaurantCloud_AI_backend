@@ -130,3 +130,14 @@ $env:COMPOSE_PROJECT_NAME = 'restaurantcloud-qa'
 ```
 
 Aplicación: `http://localhost`. Administrador: `admin@aurea.local` con la contraseña demo de la guía. Mailpit QA: `http://localhost:18025`.
+
+## Correcciones posteriores (18/12/2026)
+
+Corregidos A4, C5, C12, F5 y la observación de F2, y blindado el NaN del baseline. Pendiente repetir esos casos en navegador.
+
+- **A4:** el nivel «Al punto» ya no dibuja la barra de avance (`IndicadorNivel.tsx`).
+- **C5:** una cantidad inválida deshabilita «Registrar compra» del proveedor y las descargas, con aviso bajo el campo; ya no se sustituye por la sugerida. Con 0 la línea se descarta.
+- **C12:** un insumo sin proveedor tiene `costo_estimado` 0; la tarjeta, la compra, el Excel y el PDF muestran «Sin precio» y el total no lo suma.
+- **F5/F2:** «Segundo» y «Tercero» pasan a azul marino; la cifra de los favoritos no se parte en dos líneas.
+- **NaN del baseline:** los valores no finitos se guardan en 0 con una advertencia en el registro, en lugar de fallar al serializar.
+- Pruebas: 115 de frontend (admin) y 36 de `PronosticoReposicionTest` pasan; `tsc` sin errores. La prueba nueva del servicio de pronóstico no corrió completa porque requiere `TEST_DATABASE_URL`; se verificó la función aislada.

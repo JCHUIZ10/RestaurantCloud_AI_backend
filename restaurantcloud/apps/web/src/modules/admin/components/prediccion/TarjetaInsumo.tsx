@@ -89,7 +89,7 @@ export const TarjetaInsumo: React.FC<TarjetaInsumoProps> = ({ linea, cobertura, 
         <div className="lg:text-right">
           <p className="text-xs text-aurea-navy/60">Comprar</p>
           <p className="text-2xl font-bold text-aurea-navy leading-tight tabular-nums">{comprar > 0 ? formatoCantidad(comprar, u) : 'Nada'}</p>
-          <p className="text-sm text-tinta-600">{comprar > 0 ? `≈ ${formatoSoles(linea.costo_estimado)}` : 'Te alcanza'}</p>
+          <p className="text-sm text-tinta-600">{comprar > 0 ? (linea.proveedor ? `≈ ${formatoSoles(linea.costo_estimado)}` : 'Sin precio') : 'Te alcanza'}</p>
         </div>
       </div>
 
