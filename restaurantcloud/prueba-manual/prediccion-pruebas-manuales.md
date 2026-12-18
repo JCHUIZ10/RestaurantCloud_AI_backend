@@ -1,6 +1,6 @@
 # Pruebas manuales pendientes: pantallas de predicción
 
-Los casos que ya se comprobaron en la ejecución del 29/11/2026 se retiraron de esta lista: ver el [informe de resultados](resultados-prediccion-2026-11-29.md) (58 aprobados, 4 fallidos, 2 parciales). Esta lista solo trae lo que falta comprobar después de las correcciones del 18/12/2026, el rediseño de «Planificar la semana» y los dos casos que quedaron parciales. Ya se comprobaron en el navegador (18/12/2026) y se retiraron: A4, A8, F2, F5, C12b, C12c, R3, N1–N9, N12 y N14. Cada prueba tiene un **paso**, lo que **debes ver** y una casilla para marcar.
+Los casos que ya se comprobaron en la ejecución del 29/11/2026 se retiraron de esta lista: ver el [informe de resultados](resultados-prediccion-2026-11-29.md) (58 aprobados, 4 fallidos, 2 parciales). Esta lista solo trae lo que falta comprobar después de las correcciones del 18/12/2026, el rediseño de «Planificar la semana» y los dos casos que quedaron parciales. Ya se comprobaron en el navegador (18/12/2026) y se retiraron: A4, A8, F2, F5, C5, C5b, C12b, C12c, R3, N1–N9, N12, N13 y N14. Cada prueba tiene un **paso**, lo que **debes ver** y una casilla para marcar.
 
 | Pantalla | Quién | Ruta |
 |---|---|---|
@@ -25,8 +25,6 @@ Si ya no hay una semana calculada, entra en «Planificar la semana» y pulsa «C
 
 | # | Paso | Debes ver | ✔ |
 |---|---|---|---|
-| C5 | En «Preparar la compra», borra una cantidad y escribe `-1`; luego `abc` | Bajo el campo: «Escribe un número mayor o igual a 0 (con 0 se descarta).». «Registrar compra» **de ese proveedor** y el botón «Exportar» quedan deshabilitados. No aparece «NaN». El otro proveedor sigue activo | ☐ |
-| C5b | Corrige el campo con un número válido (por ejemplo `30`) | El aviso desaparece y los botones se habilitan | ☐ |
 | C5c | Escribe `0` y pulsa «Registrar compra» | La línea se descarta y no aparece en el formulario de Compras | ☐ |
 | C12 | Prepara el caso (ver abajo), recalcula a 5 días y revisa «Planificar la semana» y «Preparar la compra» | El insumo sin proveedor muestra «Sin precio» en su tarjeta y dentro del bloque «Sin proveedor registrado». Los totales de ambas pantallas **son iguales** y no cuentan ese insumo | ☐ |
 
@@ -40,7 +38,6 @@ Quedan los casos que escriben datos o necesitan una situación especial.
 |---|---|---|---|
 | N10 | Con «Sin reserva», pulsa «Registrar compra» | En Compras llegan las cantidades sin reserva. Al recargar «Planificar la semana», esas líneas figuran como decididas | ☐ |
 | N11 | (Solo si una semana no tiene reserva que sumar) | El interruptor dice «Esta semana no hay reserva que sumar…» en lugar de «≈ S/ 0.00» | ☐ |
-| N13 | En «Preparar la compra», elige solo algunos insumos y pulsa «Exportar» | El Excel y el PDF traen **solo** los insumos visibles, con las cantidades que se ven. No se guardan decisiones | ☐ |
 
 ## 3. Revisión rápida de lo que tocaron los cambios
 
