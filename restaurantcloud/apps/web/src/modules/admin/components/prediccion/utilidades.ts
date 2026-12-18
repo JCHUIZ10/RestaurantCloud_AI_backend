@@ -167,6 +167,12 @@ export function cantidadAComprar(linea: LineaReposicionDTO): number {
   return linea.cantidad_final ?? linea.cantidad_sugerida;
 }
 
+/** Número escrito por el usuario (acepta coma o punto). `null` si no es un número válido (vacío, texto o negativo). */
+export function leerCantidad(texto: string): number | null {
+  const n = Number(texto.trim().replace(',', '.'));
+  return texto.trim() !== '' && Number.isFinite(n) && n >= 0 ? Math.round(n * 1000) / 1000 : null;
+}
+
 export interface GrupoProveedor {
   clave: string;
   proveedorId: string | null;

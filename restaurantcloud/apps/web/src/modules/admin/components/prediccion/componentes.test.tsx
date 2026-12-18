@@ -1,10 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
 import type { LineaReposicionDTO } from '@/types/prediccion';
 import { IndicadorNivel } from './IndicadorNivel';
-import { TarjetaInsumo } from './TarjetaInsumo';
+import { FilaInsumo } from './FilaInsumo';
 
 function linea(cambios: Partial<LineaReposicionDTO> = {}): LineaReposicionDTO {
   return {
@@ -66,43 +65,80 @@ describe('IndicadorNivel', () => {
   });
 });
 
-describe('TarjetaInsumo', () => {
-  const montar = (l: LineaReposicionDTO, props: Partial<React.ComponentProps<typeof TarjetaInsumo>> = {}) =>
+describe('FilaInsumo', () => {
+  const acciones = () => ({ onElegir: vi.fn(), onCambiarCantidad: vi.fn(), onDescartar: vi.fn(), onDeshacer: vi.fn() });
+  const montar = (l: LineaReposicionDTO, props: Partial<React.ComponentProps<typeof FilaInsumo>> = {}) =>
     render(
-      <MemoryRouter>
-        <TarjetaInsumo linea={l} cobertura={3} {...props} />
-      </MemoryRouter>
+      <ul>
+        <FilaInsumo linea={l} cobertura={3} elegida={false} descartada={false} {...acciones()} {...props} />
+      </ul>
     );
 
-  it('muestra qué comprar, cuánto cuesta y a quién', () => {
+  it('muestra qué comprar, cuánto cuesta y cuánto tienes', () => {
     montar(linea());
 
     expect(screen.getByText('Pescado fresco')).toBeInTheDocument();
-    expect(screen.getByText('49 kg')).toBeInTheDocument();
+    expect(screen.getByLabelText('Cantidad de Pescado fresco')).toHaveValue('49');
     expect(screen.getByText('≈ S/ 1,372.00')).toBeInTheDocument();
-    expect(screen.getByText(/Mercado Mayorista/)).toBeInTheDocument();
     expect(screen.getByText('No alcanza para el primer día')).toBeInTheDocument();
+    expect(screen.getByText(/Tienes 15 kg · necesitas ≈ 64 kg/)).toBeInTheDocument();
   });
 
-  it('aceptar y descartar avisan a la pantalla con la línea', async () => {
-    const onAceptar = vi.fn();
-    const onDescartar = vi.fn();
+  it('elegir, descartar y escribir una cantidad avisan a la pantalla con la línea', async () => {
+    const a = acciones();
     const l = linea();
-    montar(l, { onAceptar, onDescartar });
+    montar(l, a);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Aceptar' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Descartar' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Elegir Pescado fresco' }));
+    await userEvent.click(screen.getByRole('button', { name: /No lo necesito/ }));
+    await userEvent.type(screen.getByLabelText('Cantidad de Pescado fresco'), '1');
 
-    expect(onAceptar).toHaveBeenCalledWith(l);
-    expect(onDescartar).toHaveBeenCalledWith(l);
+    expect(a.onElegir).toHaveBeenCalledWith(l, true);
+    expect(a.onDescartar).toHaveBeenCalledWith(l);
+    expect(a.onCambiarCantidad).toHaveBeenCalledWith(l, '491');
   });
 
-  it('una línea ya decidida muestra su estado y no deja decidir otra vez', () => {
+  it('cómo se calculó muestra usarás + reserva − tienes = comprar sin mezclar los números', async () => {
+    montar(linea());
+
+    await userEvent.click(screen.getByRole('button', { name: /Cómo se calculó/ }));
+
+    expect(screen.getByText('Lo que usarás')).toBeInTheDocument();
+    expect(screen.getByText('45.6 kg')).toBeInTheDocument();
+    expect(screen.getByText('18.4 kg')).toBeInTheDocument();
+    expect(screen.getByText('Reserva')).toBeInTheDocument();
+    expect(screen.getByText('Comprar')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Ocultar cálculo/ })).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('una cantidad que cambió avisa cuál era la sugerida; una inválida lo dice', () => {
+    const { unmount } = montar(linea(), { cantidadTexto: '30' });
+    expect(screen.getByText('Cambiada por ti · sugerimos 49 kg')).toBeInTheDocument();
+    expect(screen.getByText('≈ S/ 840.00')).toBeInTheDocument();
+    unmount();
+
+    montar(linea(), { cantidadTexto: 'abc' });
+    expect(screen.getByRole('alert')).toHaveTextContent(/mayor o igual a 0/);
+  });
+
+  it('un insumo descartado se ve apagado y se puede deshacer', async () => {
+    const a = acciones();
+    const l = linea();
+    montar(l, { descartada: true, ...a });
+
+    expect(screen.getByText('No lo necesitas esta semana')).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: /Deshacer/ }));
+    expect(a.onDeshacer).toHaveBeenCalledWith(l);
+  });
+
+  it('una línea ya decidida muestra su estado y no deja elegir ni descartar', () => {
     montar(linea({ estado: 'ajustada', cantidad_final: 40 }));
 
     expect(screen.getByText('Ajustada')).toBeInTheDocument();
-    expect(screen.getByText(/40 kg/, { selector: 'span' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Aceptar' })).not.toBeInTheDocument();
+    expect(screen.getByText('40 kg')).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /No lo necesito/ })).not.toBeInTheDocument();
   });
 
   it('un insumo bajo su mínimo, sin consumo previsto, explica el mínimo en vez de una barra', () => {
@@ -111,13 +147,19 @@ describe('TarjetaInsumo', () => {
     expect(screen.getByText('Ya está por debajo del mínimo')).toBeInTheDocument();
     expect(screen.getByText(/el mínimo que dejaste es 5 kg/)).toBeInTheDocument();
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Cómo se calculó/ })).not.toBeInTheDocument();
   });
 
-  it('un insumo con stock de sobra dice que no hace falta comprar', () => {
+  it('un insumo con stock de sobra dice que no hay nada que comprar y no se puede elegir', () => {
     montar(linea({ prioridad: 'cubierto', alcanza_dias: 7, cantidad_sugerida: 0, costo_estimado: 0 }));
 
-    expect(screen.getByText('Nada')).toBeInTheDocument();
-    expect(screen.getByText('Te alcanza')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Aceptar' })).not.toBeInTheDocument();
+    expect(screen.getByText('Nada que comprar')).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
+  it('sin proveedor la compra no tiene precio', () => {
+    montar(linea({ proveedor: null, costo_estimado: 0 }));
+
+    expect(screen.getByText('Sin precio')).toBeInTheDocument();
   });
 });

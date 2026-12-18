@@ -12,7 +12,10 @@ const servicio = vi.hoisted(() => ({
   exportar: vi.fn(),
 }));
 
+const descarga = vi.hoisted(() => ({ guardarBlobComoArchivo: vi.fn() }));
+
 vi.mock('@/services/serviceAdapter', () => ({ prediccionService: servicio }));
+vi.mock('@/services/api/client', () => descarga);
 
 import { ToastProvider } from '@/components/ui';
 import { ROUTES } from '@/router/routes.constants';
@@ -48,6 +51,21 @@ function UbicacionActual() {
   return <pre data-testid="ubicacion">{JSON.stringify({ ruta: ubicacion.pathname, estado: ubicacion.state })}</pre>;
 }
 
+/** Planificar y Preparar en sus rutas reales, para seguir lo elegido de una pantalla a la otra. */
+function montarFlujo(inicial: string = ROUTES.ADMIN_PLANIFICAR_SEMANA) {
+  return render(
+    <ToastProvider>
+      <MemoryRouter initialEntries={[inicial]}>
+        <Routes>
+          <Route path={ROUTES.ADMIN_PLANIFICAR_SEMANA} element={<AdminPlanificarSemanaPage />} />
+          <Route path={ROUTES.ADMIN_PREPARAR_COMPRA} element={<AdminPrepararCompraPage />} />
+          <Route path={ROUTES.ADMIN_COMPRAS} element={<UbicacionActual />} />
+        </Routes>
+      </MemoryRouter>
+    </ToastProvider>
+  );
+}
+
 function montar(pagina: React.ReactElement) {
   return render(
     <ToastProvider>
@@ -64,6 +82,7 @@ function montar(pagina: React.ReactElement) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  window.sessionStorage.clear();
   servicio.ultimo.mockResolvedValue({ exito: true, datos: prediccion() });
   servicio.decidirLote.mockResolvedValue({ exito: true, datos: [] });
 });
@@ -105,14 +124,13 @@ describe('Preparar la compra', () => {
       const mercado = screen.getByRole('region', { name: 'Mercado Mayorista' });
       expect(within(mercado).getByRole('button', { name: /Registrar compra/ })).toBeDisabled();
       expect(within(screen.getByRole('region', { name: 'Bebidas del Pacífico' })).getByRole('button', { name: /Registrar compra/ })).toBeEnabled();
-      expect(screen.getByRole('button', { name: /Descargar en Excel/ })).toBeDisabled();
-      expect(screen.getByRole('button', { name: /Descargar en PDF/ })).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Exportar' })).toBeDisabled();
     }
 
     await userEvent.clear(campo);
     await userEvent.type(campo, '30');
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Descargar en PDF/ })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Exportar' })).toBeEnabled();
   });
 
   it('registrar la compra guarda lo cambiado como ajustado y lo demás como aceptado, y abre Compras ya cargado', async () => {
@@ -122,6 +140,11 @@ describe('Preparar la compra', () => {
     await userEvent.type(campo, '30');
 
     await userEvent.click(within(screen.getByRole('region', { name: 'Mercado Mayorista' })).getByRole('button', { name: 'Registrar compra' }));
+    // Antes de guardar nada se pide confirmar
+    expect(servicio.decidirLote).not.toHaveBeenCalled();
+    const dialogo = await screen.findByRole('dialog');
+    expect(within(dialogo).getByText('Cambiada por ti · sugerimos 40 kg')).toBeInTheDocument();
+    await userEvent.click(within(dialogo).getByRole('button', { name: /Confirmar y registrar/ }));
 
     await waitFor(() => expect(servicio.decidirLote).toHaveBeenCalledTimes(1));
     expect(servicio.decidirLote).toHaveBeenCalledWith([
@@ -145,6 +168,7 @@ describe('Preparar la compra', () => {
     montar(<AdminPrepararCompraPage />);
 
     await userEvent.click(within(await screen.findByRole('region', { name: 'Mercado Mayorista' })).getByRole('button', { name: 'Registrar compra' }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Confirmar y registrar/ }));
 
     expect(await screen.findByText('Esta recomendación ya fue aceptada.')).toBeInTheDocument();
     expect(screen.queryByTestId('ubicacion')).not.toBeInTheDocument();
@@ -193,22 +217,121 @@ describe('Planificar la semana', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Calcular mi semana' }));
 
     expect(servicio.generar).toHaveBeenCalledWith(3);
-    expect(await screen.findByText('Comprar cuanto antes', { selector: 'h2' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /Comprar cuanto antes/ })).toBeInTheDocument();
   });
 
-  it('aceptar una recomendación la guarda y vuelve a pedir lo que quedó', async () => {
-    servicio.decidir.mockResolvedValue({ exito: true, datos: linea({ id: 'a', estado: 'aceptada' }) });
-    render(
-      <ToastProvider>
-        <MemoryRouter><AdminPlanificarSemanaPage /></MemoryRouter>
-      </ToastProvider>
-    );
+  it('los urgentes llegan elegidos y la barra de abajo suma lo elegido', async () => {
+    montarFlujo();
 
-    const tarjeta = (await screen.findByText('Pescado fresco')).closest('article')!;
-    await userEvent.click(within(tarjeta).getByRole('button', { name: 'Aceptar' }));
+    expect(await screen.findByRole('checkbox', { name: 'Elegir Pescado fresco' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Elegir Cerveza' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Elegir Limón' })).not.toBeChecked();
+    // 40 kg × 28 + 24 botellas × 3
+    const barra = screen.getByRole('region', { name: 'Tu compra' });
+    expect(within(barra).getByText('2 insumos elegidos · 2 proveedores')).toBeInTheDocument();
+    expect(within(barra).getByText('≈ S/ 1,192.00')).toBeInTheDocument();
 
-    await waitFor(() => expect(servicio.decidir).toHaveBeenCalledWith('a', 'aceptada'));
-    await waitFor(() => expect(servicio.ultimo).toHaveBeenCalledTimes(2));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Elegir Limón' }));
+    expect(within(barra).getByText('3 insumos elegidos · 2 proveedores')).toBeInTheDocument();
+    expect(within(barra).getByText('≈ S/ 1,472.00')).toBeInTheDocument();
+  });
+
+  it('nada se guarda en el servidor al elegir, ajustar o descartar', async () => {
+    montarFlujo();
+
+    await userEvent.type(await screen.findByLabelText('Cantidad de Pescado fresco'), '5');
+    await userEvent.click(screen.getByRole('button', { name: /No lo necesito esta semana: Limón/ }));
+
+    expect(screen.getByText('No lo necesitas esta semana')).toBeInTheDocument();
+    expect(servicio.decidir).not.toHaveBeenCalled();
+    expect(servicio.decidirLote).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: /Deshacer/ }));
+    expect(screen.queryByText('No lo necesitas esta semana')).not.toBeInTheDocument();
+  });
+
+  it('una cantidad inválida bloquea preparar la compra', async () => {
+    montarFlujo();
+    const campo = await screen.findByLabelText('Cantidad de Pescado fresco');
+
+    await userEvent.clear(campo);
+    await userEvent.type(campo, 'abc');
+
+    expect(within(screen.getByRole('region', { name: 'Tu compra' })).getByRole('button', { name: /Preparar compra/ })).toBeDisabled();
+    expect(screen.getAllByRole('alert')[0]).toHaveTextContent(/mayor o igual a 0/);
+  });
+
+  it('preparar la compra lleva solo lo elegido, con lo que se escribió, y se puede ver todo', async () => {
+    montarFlujo();
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Elegir Limón' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Elegir Cerveza' }));
+    const campo = screen.getByLabelText('Cantidad de Pescado fresco');
+    await userEvent.clear(campo);
+    await userEvent.type(campo, '30');
+
+    await userEvent.click(screen.getByRole('button', { name: /Preparar compra/ }));
+
+    const mercado = await screen.findByRole('region', { name: 'Mercado Mayorista' });
+    expect(within(mercado).getByLabelText('Cantidad de Pescado fresco')).toHaveValue('30');
+    expect(within(mercado).getByText('Limón')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Bebidas del Pacífico' })).not.toBeInTheDocument();
+    expect(screen.getByText(/Otros/)).toHaveTextContent('1 pendiente sigue en Planificar la semana');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ver todos los pendientes' }));
+    expect(screen.getByRole('region', { name: 'Bebidas del Pacífico' })).toBeInTheDocument();
+  });
+
+  it('lo descartado se guarda junto con la compra y no antes', async () => {
+    montarFlujo();
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Elegir Limón' }));
+    await userEvent.click(screen.getByRole('button', { name: /No lo necesito esta semana: Limón/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Preparar compra/ }));
+
+    const mercado = await screen.findByRole('region', { name: 'Mercado Mayorista' });
+    expect(within(mercado).queryByText('Limón')).not.toBeInTheDocument();
+    await userEvent.click(within(mercado).getByRole('button', { name: 'Registrar compra' }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Confirmar y registrar/ }));
+
+    await waitFor(() => expect(servicio.decidirLote).toHaveBeenCalledTimes(1));
+    expect(servicio.decidirLote).toHaveBeenCalledWith([
+      { id: 'b', estado: 'descartada' },
+      { id: 'a', estado: 'aceptada' },
+    ]);
+  });
+
+  it('la selección sobrevive a ir a preparar y volver', async () => {
+    montarFlujo();
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Elegir Limón' }));
+    await userEvent.click(screen.getByRole('button', { name: /Preparar compra/ }));
+    await userEvent.click(await screen.findByRole('link', { name: /Volver a Planificar la semana/ }));
+
+    expect(await screen.findByRole('checkbox', { name: 'Elegir Limón' })).toBeChecked();
+  });
+
+  it('recalcular sin haber hecho nada va directo; con trabajo hecho pide confirmación', async () => {
+    servicio.generar.mockResolvedValue({ exito: true, datos: prediccion() });
+    montarFlujo();
+
+    await userEvent.click(await screen.findByRole('button', { name: /Recalcular/ }));
+    await waitFor(() => expect(servicio.generar).toHaveBeenCalledTimes(1));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Elegir Limón' }));
+    await userEvent.click(screen.getByRole('button', { name: /Recalcular/ }));
+    const dialogo = await screen.findByRole('dialog');
+    expect(within(dialogo).getByText(/tendrás que volver a elegir/)).toBeInTheDocument();
+    expect(servicio.generar).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Recalcular' }));
+    await waitFor(() => expect(servicio.generar).toHaveBeenCalledTimes(2));
+  });
+
+  it('la reserva se muestra bloqueada hasta que el servidor la pueda quitar', async () => {
+    montarFlujo();
+
+    const interruptor = await screen.findByRole('switch', { name: /reserva de seguridad/ });
+    expect(interruptor).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByText('Próximamente')).toBeInTheDocument();
   });
 
   it('si el servicio no responde al abrir, ofrece reintentar sin romper la pantalla', async () => {
@@ -221,5 +344,76 @@ describe('Planificar la semana', () => {
 
     expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
     expect(screen.getByText('La predicción no está disponible ahora')).toBeInTheDocument();
+  });
+});
+
+describe('Menú Exportar', () => {
+  const archivo = { exito: true, archivo: { blob: new Blob(['x']), nombre: 'compra_sugerida.xlsx' } };
+
+  it('en Planificar la semana ofrece Excel y PDF y descarga sin guardar ninguna decisión', async () => {
+    servicio.exportar.mockResolvedValue(archivo);
+    montarFlujo();
+    await userEvent.click(await screen.findByRole('button', { name: 'Exportar' }));
+
+    const menu = screen.getByRole('menu', { name: 'Exportar la lista' });
+    expect(within(menu).getByText(/lista completa · 3 insumos/)).toBeInTheDocument();
+    expect(within(menu).getByText(/sin tus cantidades cambiadas ni tus descartes/)).toBeInTheDocument();
+    await userEvent.click(within(menu).getByRole('menuitem', { name: /Excel/ }));
+
+    await waitFor(() => expect(servicio.exportar).toHaveBeenCalledWith('xlsx'));
+    expect(descarga.guardarBlobComoArchivo).toHaveBeenCalledWith(archivo.archivo.blob, 'compra_sugerida.xlsx');
+    expect(servicio.decidirLote).not.toHaveBeenCalled();
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('se cierra con Esc y devuelve el foco al botón', async () => {
+    montarFlujo();
+    const boton = await screen.findByRole('button', { name: 'Exportar' });
+    await userEvent.click(boton);
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(boton).toHaveFocus();
+  });
+
+  it('si el servidor falla avisa con un mensaje claro y deja el menú abierto', async () => {
+    servicio.exportar.mockResolvedValue({ exito: false, mensaje: 'No pudimos preparar el archivo.' });
+    montarFlujo();
+    await userEvent.click(await screen.findByRole('button', { name: 'Exportar' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: /PDF/ }));
+
+    expect(await screen.findByText('No pudimos preparar el archivo.')).toBeInTheDocument();
+    expect(descarga.guardarBlobComoArchivo).not.toHaveBeenCalled();
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+  });
+
+  it('en Preparar la compra guarda lo que escribiste antes de descargar y ya no hay botones sueltos', async () => {
+    servicio.exportar.mockResolvedValue({ exito: true, archivo: { blob: new Blob(['x']), nombre: 'compra_sugerida.pdf' } });
+    montar(<AdminPrepararCompraPage />);
+    expect(screen.queryByRole('button', { name: /Descargar en/ })).not.toBeInTheDocument();
+
+    const campo = await screen.findByLabelText('Cantidad de Pescado fresco');
+    await userEvent.clear(campo);
+    await userEvent.type(campo, '30');
+    await userEvent.click(screen.getByRole('button', { name: 'Exportar' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: /PDF/ }));
+
+    await waitFor(() => expect(servicio.exportar).toHaveBeenCalledWith('pdf'));
+    expect(servicio.decidirLote).toHaveBeenCalled();
+    expect(servicio.decidirLote.mock.invocationCallOrder[0]).toBeLessThan(servicio.exportar.mock.invocationCallOrder[0]);
+  });
+
+  it('en Preparar la compra, si no se pudieron guardar las cantidades, no descarga nada', async () => {
+    servicio.decidirLote.mockResolvedValue({ exito: false, errores: [{ mensaje: 'No se guardó.' }] });
+    montar(<AdminPrepararCompraPage />);
+    const campo = await screen.findByLabelText('Cantidad de Pescado fresco');
+    await userEvent.clear(campo);
+    await userEvent.type(campo, '30');
+    await userEvent.click(screen.getByRole('button', { name: 'Exportar' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: /Excel/ }));
+
+    expect(await screen.findByText('No se guardó.')).toBeInTheDocument();
+    expect(servicio.exportar).not.toHaveBeenCalled();
   });
 });

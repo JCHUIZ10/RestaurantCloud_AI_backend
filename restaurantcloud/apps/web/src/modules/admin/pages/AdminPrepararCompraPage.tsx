@@ -1,10 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Download, FileSpreadsheet, FileText, ShoppingBasket, Store } from 'lucide-react';
-import { Button, EstadoError, EstadoVacio, PageHeader, Skeleton, useToast } from '@/components/ui';
+import { ArrowRight, Download, Info, ListChecks, ShoppingBasket, Store } from 'lucide-react';
+import { Button, EstadoError, EstadoVacio, Modal, PageHeader, Skeleton, useToast } from '@/components/ui';
 import { ROUTES } from '@/router/routes.constants';
 import { prediccionService } from '@/services/serviceAdapter';
-import { guardarBlobComoArchivo } from '@/services/api/client';
 import { mensajeDeErrorApi } from '@/shared/utils/errorApi';
 import { cn } from '@/shared/utils';
 import type { CompraSugerida, DecisionLoteDTO, LineaReposicionDTO } from '@/types/prediccion';
@@ -12,26 +11,28 @@ import {
   SinPlanPrediccion,
   agruparPorProveedor,
   cantidadAComprar,
+  esElegible,
   formatoCantidad,
   formatoSoles,
+  leerCantidad,
+  MenuExportar,
   nombreUnidad,
   textoEstado,
+  useSeleccionCompra,
   useUltimaPrediccion,
 } from '../components/prediccion';
-
-/** Número escrito por el usuario (acepta coma o punto). `null` si no es un número válido. */
-function leerCantidad(texto: string): number | null {
-  const n = Number(texto.trim().replace(',', '.'));
-  return texto.trim() !== '' && Number.isFinite(n) && n >= 0 ? Math.round(n * 1000) / 1000 : null;
-}
 
 /** Preparar la compra: revisar las cantidades por proveedor y llevarlas al registro de compras. */
 export const AdminPrepararCompraPage: React.FC = () => {
   const { estado, datos, error, recargar } = useUltimaPrediccion();
   const { mostrar } = useToast();
   const navigate = useNavigate();
-  const [escritas, setEscritas] = useState<Record<string, string>>({});
+  // Lo elegido y escrito en «Planificar la semana»; si se llega directo, se muestran todos los pendientes
+  const { sel, acciones, hayGuardada } = useSeleccionCompra(datos, 'todas');
+  const escritas = sel.cantidades;
+  const [verTodos, setVerTodos] = useState(false);
   const [guardando, setGuardando] = useState<string | 'descarga' | null>(null);
+  const [confirmando, setConfirmando] = useState<string | null>(null);
 
   const cantidadEfectiva = (l: LineaReposicionDTO): number => {
     if (l.estado !== 'pendiente') return cantidadAComprar(l);
@@ -41,14 +42,19 @@ export const AdminPrepararCompraPage: React.FC = () => {
   const fueEditada = (l: LineaReposicionDTO): boolean =>
     l.estado === 'pendiente' && escritas[l.id] !== undefined && leerCantidad(escritas[l.id]) !== null && leerCantidad(escritas[l.id]) !== l.cantidad_sugerida;
 
+  const lineasVisibles = (datos?.reposicion ?? []).filter(
+    (l) => l.estado !== 'pendiente' || (!sel.descartadas.includes(l.id) && (verTodos || !hayGuardada || sel.elegidas.includes(l.id)))
+  );
+  const sinElegir = hayGuardada && !verTodos ? (datos?.reposicion ?? []).filter((l) => esElegible(l) && !sel.elegidas.includes(l.id) && !sel.descartadas.includes(l.id)).length : 0;
+
   const grupos = useMemo(
     () =>
-      agruparPorProveedor(datos?.reposicion ?? []).map((g) => ({
+      agruparPorProveedor(lineasVisibles).map((g) => ({
         ...g,
         subtotal: g.lineas.reduce((n, l) => n + (l.proveedor?.precio ?? 0) * cantidadEfectiva(l), 0),
       })),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [datos, escritas]
+    [datos, escritas, sel, verTodos]
   );
   const total = grupos.reduce((n, g) => n + g.subtotal, 0);
   const esInvalida = (l: LineaReposicionDTO): boolean => l.estado === 'pendiente' && escritas[l.id] !== undefined && leerCantidad(escritas[l.id]) === null;
@@ -59,6 +65,10 @@ export const AdminPrepararCompraPage: React.FC = () => {
   /** Guarda lo que el administrador decidió: lo cambiado se ajusta y, si se pide, el resto se acepta. */
   const guardarDecisiones = async (lineas: LineaReposicionDTO[], aceptarElResto: boolean): Promise<boolean> => {
     const decisiones: DecisionLoteDTO[] = [];
+    // Lo que se dijo «no lo necesito» en Planificar la semana se guarda junto con lo demás
+    for (const l of datos?.reposicion ?? []) {
+      if (l.estado === 'pendiente' && sel.descartadas.includes(l.id)) decisiones.push({ id: l.id, estado: 'descartada' });
+    }
     for (const l of lineas) {
       if (l.estado !== 'pendiente') continue;
       const cantidad = cantidadEfectiva(l);
@@ -75,7 +85,6 @@ export const AdminPrepararCompraPage: React.FC = () => {
         await recargar(true);
         return false;
       }
-      setEscritas({});
       await recargar(true);
       return true;
     } catch (e) {
@@ -102,28 +111,30 @@ export const AdminPrepararCompraPage: React.FC = () => {
     };
     const guardado = await guardarDecisiones(grupo.lineas, true);
     setGuardando(null);
+    setConfirmando(null);
     if (guardado) navigate(ROUTES.ADMIN_COMPRAS, { state: { compraSugerida: compra } });
   };
 
-  const descargar = async (formato: 'xlsx' | 'pdf') => {
-    if (hayInvalidas) return;
-    setGuardando('descarga');
-    try {
-      // Lo que cambiaste debe quedar guardado para que el archivo lo traiga
-      if (!(await guardarDecisiones(grupos.flatMap((g) => g.lineas), false))) return;
-      const res = await prediccionService.exportar(formato);
-      if (res.exito) guardarBlobComoArchivo(res.archivo.blob, res.archivo.nombre);
-      else mostrar(res.mensaje, 'error');
-    } finally {
-      setGuardando(null);
-    }
-  };
+  /** Lo que cambiaste debe quedar guardado para que el archivo lo traiga */
+  const guardarAntesDeExportar = async (): Promise<boolean> => !hayInvalidas && (await guardarDecisiones(grupos.flatMap((g) => g.lineas), false));
 
   const cabecera = (
     <PageHeader
       titulo="Preparar la compra"
       icono={ShoppingBasket}
       volver={{ etiqueta: 'Volver a Planificar la semana', to: ROUTES.ADMIN_PLANIFICAR_SEMANA }}
+      acciones={
+        datos && datos.reposicion.length > 0 ? (
+          <MenuExportar
+            total={datos.reposicion.length}
+            nota="Antes de descargar guardamos las cantidades que escribiste, para que el archivo las traiga."
+            siempreConTexto
+            deshabilitado={hayInvalidas || (guardando !== null && guardando !== 'descarga')}
+            antes={guardarAntesDeExportar}
+            onOcupado={(o) => setGuardando(o ? 'descarga' : null)}
+          />
+        ) : undefined
+      }
       descripcion={
         datos ? `Para ${datos.cobertura_dias} días. Revisa las cantidades; puedes cambiar cualquiera.` : 'Revisa las cantidades antes de registrar tu compra.'
       }
@@ -149,6 +160,20 @@ export const AdminPrepararCompraPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {cabecera}
+
+      {sinElegir > 0 && (
+        <div className="rounded-xl border border-aurea-copper/40 bg-champan-100 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm text-aurea-navy">
+          <span className="flex items-start gap-2">
+            <ListChecks className="w-4 h-4 mt-0.5 shrink-0 text-cobre-700" aria-hidden="true" />
+            <span>
+              Estás viendo los insumos que elegiste. Otros <strong>{sinElegir}</strong> {sinElegir === 1 ? 'pendiente sigue' : 'pendientes siguen'} en Planificar la semana.
+            </span>
+          </span>
+          <button type="button" onClick={() => setVerTodos(true)} className="font-semibold underline underline-offset-2 min-h-tactil inline-flex items-center rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-aurea-copper">
+            Ver todos los pendientes
+          </button>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-start gap-6">
         <div className="flex-[999_1_34rem] min-w-0 space-y-5">
@@ -188,7 +213,7 @@ export const AdminPrepararCompraPage: React.FC = () => {
                           inputMode="decimal"
                           disabled={!editable}
                           value={escritas[l.id] ?? String(cantidadEfectiva(l))}
-                          onChange={(e) => setEscritas((prev) => ({ ...prev, [l.id]: e.target.value }))}
+                          onChange={(e) => acciones.cambiarCantidad(l.id, e.target.value)}
                           aria-invalid={escritas[l.id] !== undefined && leerCantidad(escritas[l.id]) === null}
                           className={cn(
                             'w-24 min-h-tactil px-3 rounded-xl border bg-white text-right text-base font-semibold text-aurea-navy tabular-nums focus:outline-none focus:ring-2 focus:ring-aurea-copper disabled:bg-tinta-50 disabled:text-tinta-500',
@@ -214,7 +239,8 @@ export const AdminPrepararCompraPage: React.FC = () => {
               <div className="px-5 py-4 border-t border-tinta-50 flex justify-end">
                 <Button
                   variant="secondary"
-                  onClick={() => registrarCompra(g.clave)}
+                  className="bg-aurea-copper text-aurea-navy hover:brightness-95"
+                  onClick={() => setConfirmando(g.clave)}
                   loading={guardando === g.clave}
                   disabled={(guardando !== null && guardando !== g.clave) || hayInvalidasEn(g.lineas)}
                   leftIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}
@@ -247,20 +273,62 @@ export const AdminPrepararCompraPage: React.FC = () => {
             </p>
           )}
 
-          <div className="grid gap-2">
-            <Button variant="outline" onClick={() => descargar('xlsx')} disabled={guardando !== null || hayInvalidas} leftIcon={<FileSpreadsheet className="w-4 h-4" aria-hidden="true" />}>
-              Descargar en Excel
-            </Button>
-            <Button variant="outline" onClick={() => descargar('pdf')} disabled={guardando !== null || hayInvalidas} leftIcon={<FileText className="w-4 h-4" aria-hidden="true" />}>
-              Descargar en PDF
-            </Button>
-          </div>
           <p className="flex gap-2 text-xs text-tinta-500">
             <Download className="w-4 h-4 shrink-0" aria-hidden="true" />
             Al registrar, se abre tu formulario de compras con todo cargado. Lo que aceptes o cambies nos ayuda a sugerir mejor la próxima vez.
           </p>
         </aside>
       </div>
+
+      {(() => {
+        const g = grupos.find((x) => x.clave === confirmando);
+        return (
+          <Modal
+            abierto={g !== undefined}
+            onCerrar={() => setConfirmando(null)}
+            titulo="¿Registrar esta compra?"
+            icono={ShoppingBasket}
+            tamano="lg"
+            cerrable={guardando === null}
+            pie={
+              <>
+                <Button variant="outline" onClick={() => setConfirmando(null)} disabled={guardando !== null}>Revisar de nuevo</Button>
+                <Button variant="secondary" className="bg-aurea-copper text-aurea-navy hover:brightness-95" onClick={() => g && registrarCompra(g.clave)} loading={g !== undefined && guardando === g.clave} leftIcon={<ArrowRight className="w-4 h-4" aria-hidden="true" />}>
+                  Confirmar y registrar
+                </Button>
+              </>
+            }
+          >
+            {g && (
+              <div className="space-y-3 text-sm text-aurea-navy/80">
+                <p>Revisa la compra a <strong className="text-aurea-navy">{g.nombre}</strong> antes de registrarla.</p>
+                <ul className="rounded-xl border border-aurea-champagne/60 bg-aurea-ivory/50 px-3 divide-y divide-aurea-champagne/50 max-h-72 overflow-auto">
+                  {g.lineas.map((l) => (
+                    <li key={l.id} className="py-2 flex items-start justify-between gap-3">
+                      <span className="min-w-0">
+                        <span className="block font-semibold text-aurea-navy">{l.insumo}</span>
+                        {fueEditada(l) && <span className="block text-xs font-semibold text-estado-alerta-800">Cambiada por ti · sugerimos {formatoCantidad(l.cantidad_sugerida, l.unidad_medida)}</span>}
+                      </span>
+                      <span className="text-right shrink-0">
+                        <span className="block font-semibold tabular-nums text-aurea-navy">{formatoCantidad(cantidadEfectiva(l), l.unidad_medida)}</span>
+                        <span className="block text-xs tabular-nums text-aurea-navy/60">{g.proveedorId ? formatoSoles((l.proveedor?.precio ?? 0) * cantidadEfectiva(l)) : 'Sin precio'}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="flex items-center justify-between gap-3 px-1">
+                  <span className="font-semibold text-aurea-navy">Total estimado</span>
+                  <span className="font-serif font-bold text-2xl tabular-nums text-aurea-navy">{formatoSoles(g.subtotal)}</span>
+                </div>
+                <p className="flex items-start gap-2 rounded-xl bg-aurea-navy/5 border border-aurea-navy/15 p-3">
+                  <Info className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
+                  <span>Al confirmar guardamos lo que elegiste (lo cambiado queda como ajustado) y abrimos Compras con todo cargado. Después ya no podrás cambiar estas cantidades aquí.</span>
+                </p>
+              </div>
+            )}
+          </Modal>
+        );
+      })()}
     </div>
   );
 };
