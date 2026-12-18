@@ -1,6 +1,6 @@
 # Ejecución de pruebas de predicción — 29 de noviembre de 2026
 
-Documento de origen: `prediccion-pruebas-manuales.md` (el nombre solicitado con `rprediccion` no existe).
+Documento de origen: `prediccion-pruebas-manuales.md` (el nombre solicitado con `rprediccion` no existe). Esa guía se retiró el 18/12/2026 al cerrarse todas sus pruebas; sigue en el historial de Git.
 Zona horaria: America/Lima. Ejecución con navegador real controlado mediante CUA, peticiones HTTP y consultas SQL de contraste.
 
 ## Entorno
@@ -110,7 +110,7 @@ Las capturas se revisaron en la conversación. No se guardaron archivos de captu
 
 - Preparación terminada: 730 días, 39,076 ventas, 302,718 unidades; rango 2024-11-29 a 2026-11-28. La carga inicial tardó aproximadamente once minutos, más que los cuatro indicados por la guía.
 - Smoke oficial: **99 comprobaciones aprobadas**, ejecutado con `SMOKE_DESPLIEGUE=1`, `SMOKE_PROYECTO=restaurantcloud-qa`, `SMOKE_URL=http://localhost`, `--rapido --conservar`. La caída se omitió en ese script porque ya se había realizado manualmente.
-- Documento de resultados para compartir por Git: este informe, enlazado desde [el checklist original](prediccion-pruebas-manuales.md). La guía de instalación utilizada es [guia-testers.md](../docs/guia/guia-testers.md).
+- Documento de resultados para compartir por Git: este informe. La guía de instalación utilizada es [guia-testers.md](../docs/guia/guia-testers.md).
 - Evidencias locales del smoke: `doc-2u/evidencias/smoke-pronostico/20261129-180152/resumen.md` y los archivos del mismo directorio.
 - Contraste adicional y exportaciones locales: `doc-2u/evidencias/manual-prediccion-20261129/`. Estas dos carpetas siguen excluidas de Git y no forman parte de los documentos compartidos.
 - Limpieza: retirados el insumo sin proveedor, la sede SMOKE, la caja/comprobante E4 y las solicitudes/recomendaciones auxiliares del QA nuevo. Restaurada la fecha de recepción original. Se conserva la compra QA-20261129-01 y su stock ingresado, para que el resultado guardado siga siendo revisable.
@@ -133,7 +133,7 @@ Aplicación: `http://localhost`. Administrador: `admin@aurea.local` con la contr
 
 ## Correcciones posteriores (18/12/2026)
 
-Corregidos A4, C5, C12, F5 y la observación de F2, y blindado el NaN del baseline. Pendiente repetir esos casos en navegador.
+Corregidos A4, C5, C12, F5 y la observación de F2, y blindado el NaN del baseline. Todos esos casos se repitieron en navegador el 18/12/2026 y pasaron (ver «Cierre» al final).
 
 - **A4:** el nivel «Al punto» ya no dibuja la barra de avance (`IndicadorNivel.tsx`).
 - **C5:** una cantidad inválida deshabilita «Registrar compra» del proveedor y las descargas, con aviso bajo el campo; ya no se sustituye por la sugerida. Con 0 la línea se descarta.
@@ -141,3 +141,14 @@ Corregidos A4, C5, C12, F5 y la observación de F2, y blindado el NaN del baseli
 - **F5/F2:** «Segundo» y «Tercero» pasan a azul marino; la cifra de los favoritos no se parte en dos líneas.
 - **NaN del baseline:** los valores no finitos se guardan en 0 con una advertencia en el registro, en lugar de fallar al serializar.
 - Pruebas: 115 de frontend (admin) y 36 de `PronosticoReposicionTest` pasan; `tsc` sin errores. La prueba nueva del servicio de pronóstico no corrió completa porque requiere `TEST_DATABASE_URL`; se verificó la función aislada.
+
+## Cierre de las pruebas manuales (18/12/2026)
+
+Con el rediseño de «Planificar la semana», el menú «Exportar», la exportación de solo lo elegido y la reserva de seguridad, se repitieron en navegador todas las pruebas de la guía y pasaron: A4, A8, C5, C5b, C5c, C12, C12b, C12c, F2, F5, R1, R2, R3, N1 a N14, E4 y E5. Quedaron así:
+
+- **C12b, C12c y la parte visual del Excel y el PDF:** verificadas a mano por quien dirige las pruebas.
+- **R1 y N11:** con una sede de prueba nueva y sin ventas (niveles 0, 1 y 2 reales con 0, 6 y 30 días de ventas) y con una semana sin reserva que sumar.
+- **E4:** con una sede de prueba cuyo historial se recibió el 10/12 y un comprobante del POS posterior. El aviso «No vemos ventas desde el jueves 10» sale con las dos condiciones, y no sale si el POS no tiene ventas nuevas.
+- **E5:** el plan Starter se probó cambiando `empresa.plan_id` en la base: la invitación aparece en las tres pantallas y, al volver a Pro, la pantalla recupera sus datos. Desde «Cambiar plan» el descenso queda programado para el fin del período pagado, y la renovación que lo aplica falló porque el cliente de Stripe de siembra (`cus_local_aurea`) no existe en Stripe; esa parte no se pudo comprobar.
+- **Hallazgo corregido durante las pruebas:** la barra de compra contaba «Sin proveedor registrado» como un proveedor más.
+- Todo lo creado para probar (sedes, usuarios, ventas, comprobantes, la suscripción de ÁUREA) se borró o se restauró al terminar.
