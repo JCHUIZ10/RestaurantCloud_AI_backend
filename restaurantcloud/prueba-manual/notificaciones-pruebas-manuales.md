@@ -122,7 +122,7 @@ Aquí el aviso nace de lo que hace el personal en la aplicación. Necesitas dos 
 | B6 | **Cajero** abre turno y lo cierra contando un efectivo **distinto** al esperado, con un faltante de más de S/ 100 | **Administrador** y **propietario** ven «Cierre de caja con diferencia» (crítico). Con un faltante menor o un sobrante, la alerta es normal (no crítica) | ☐ |
 | B7 | **Cajero** cierra un turno **cuadrado** (contado igual al esperado) | **No** se crea ningún aviso | ☐ |
 | B8 | Un cajero intenta abrir turno cuando hay un turno anterior sin cerrar | El **administrador** recibe «Turno #N pendiente de cierre». Repetir el intento **no** crea un segundo aviso del mismo turno | ✔ |
-| B9 | Anular un comprobante con nota de crédito (administrador o cajero, según la pantalla) | El **administrador** ve «Comprobante anulado» | ☐ |
+| B9 | Anular un comprobante con nota de crédito (administrador o cajero, según la pantalla) | El **administrador** ve «Comprobante anulado» | ✔ |
 
 En todos, el aviso debe aparecer **en pocos segundos** (normalmente entre 1 y 3: el núcleo lo envía por su cola de eventos). Anota cuánto tardó.
 
@@ -141,7 +141,7 @@ Con la campana en el administrador y al menos 3 avisos sin leer (usa el ayudante
 | C7 | Cambiar a «Todas» | Están todos los avisos, los leídos con la palabra «Leída» y sin punto | ✔ |
 | C8 | Volver a abrir el panel (cerrar y abrir) | La tarjeta cuyo detalle se abrió en C4 **ya no está** en «No leídas» | ✔ |
 | C9 | Pulsar «Marcar todas leídas» | La insignia de la campana desaparece y «No leídas» muestra «¡Estás al día!» con una marca verde, el texto «No tienes avisos pendientes…» y el botón «Ver todos los avisos» | ✔ |
-| C10 | Pulsar «Ver todos los avisos» | Cambia a «Todas» con el historial | ☐ |
+| C10 | Pulsar «Ver todos los avisos» | Cambia a «Todas» con el historial | ✔ |
 | C11 | **Muchos avisos:** publicar 25 avisos (repite `publicar producto.agotado …` en un bucle) y abrir «Todas» | Se ven 20 y abajo «Cargar más (5)» | ✔ |
 | C12 | Pulsar «Cargar más (5)» | Se agregan los 5 restantes y el botón desaparece | ✔ |
 | C13 | Como **propietario**, abrir el panel con avisos de cierre de caja | Cada tarjeta lleva una etiqueta con el **nombre de la sede** («ÁUREA Miraflores»). El administrador de sede **no** la ve (solo hay una) | ✔ |
@@ -192,7 +192,7 @@ Dos ventanas lado a lado: **cocina** (KDS) y **mozo**. Mira la hora o cronometra
 | F7 | Inspeccionar la campana (F12 → Elementos) | `aria-label="Notificaciones, N sin leer"`, `aria-expanded` y `aria-keyshortcuts="Alt+N"` | ✔ |
 | F8 | Inspeccionar el aviso flotante crítico y uno normal | El crítico: `role="alert"` y `aria-live="assertive"`. El normal: `role="status"` y `aria-live="polite"` | ✔ |
 | F9 | (Opcional) Con un lector de pantalla | Al llegar un aviso crítico lo lee de inmediato; uno normal, cuando termina lo que estaba leyendo | ☐ |
-| F10 | (Opcional) Activar «Reducir movimiento» en el sistema | No hay animaciones de entrada; los avisos igual aparecen y se retiran | ☐ |
+| F10 | (Opcional) Activar «Reducir movimiento» en el sistema | No hay animaciones de entrada; los avisos igual aparecen y se retiran | ✔ |
 
 ## G. Fallas provocadas
 
@@ -223,7 +223,7 @@ El JWT del canal dura 10 minutos y el servicio cierra el canal 30 segundos antes
 | H1 | Entrar como administrador, abrir F12 → Red (filtro `stream` y `token-servicios`) y dejar la pantalla abierta unos **9 minutos y medio** | La petición `stream` termina sola y aparece **una nueva** `POST …/auth/token-servicios` seguida de **otra** petición `stream` | ✔ |
 | H2 | Mirar el pie del panel (ábrelo después del cambio) | Sigue «En vivo»; no pasó por «Sin conexión en vivo» | ✔ |
 | H3 | Justo después, publicar un aviso | Llega al instante por el canal nuevo | ✔ |
-| H4 | Repetir H1 dos veces más | Se renueva cada ~9,5 minutos, sin acumular conexiones (siempre **una** petición `stream` abierta) | ☐ |
+| H4 | Repetir H1 dos veces más | Se renueva cada ~9,5 minutos, sin acumular conexiones (siempre **una** petición `stream` abierta) | ✔ |
 
 ## I. Seguridad
 
@@ -289,8 +289,8 @@ docker exec restaurantcloudIA_mongo sh -c 'mongosh --quiet -u "$MONGO_INITDB_ROO
 | # | Paso | Debes ver | ✔ |
 |---|---|---|---|
 | M1 | Hacer los cobros, la apertura de mesas y el KDS de siempre (sin mirar la campana) | Funcionan como antes: la etapa no cambió ninguna pantalla de trabajo | ☐ |
-| M2 | Reportes de ventas (`/admin/reportes/ventas`) | Siguen cargando; la nueva ruta de Kong no afectó a las demás | ☐ |
-| M3 | `./scripts/smoke-gateway.sh --rapido` y `./scripts/smoke-analitica.sh --rapido` | «Todo correcto» en los dos. Ojo: el segundo anula un comprobante de prueba, y eso es un aviso real: el administrador verá «Comprobante anulado» por S/ 76.00 (márcalo como leído) | ☐ |
+| M2 | Reportes de ventas (`/admin/reportes/ventas`) | Siguen cargando; la nueva ruta de Kong no afectó a las demás | ✔ |
+| M3 | `./scripts/smoke-gateway.sh --rapido` y `./scripts/smoke-analitica.sh --rapido` | «Todo correcto» en los dos. Ojo: el segundo anula un comprobante de prueba, y eso es un aviso real: el administrador verá «Comprobante anulado» por S/ 76.00 (márcalo como leído) | ✔ |
 | M4 | Mirar la barra lateral del administrador en escritorio | Hay **una sola** campana (la anterior, un desplegable que mostraba «Notificaciones del Local» y «Ir a Bandeja Central de Auditoría», ya no existe) | ✔ |
 
 ## N. Limpieza al terminar
@@ -322,4 +322,4 @@ docker exec restaurantcloudIA_mongo sh -c 'mongosh --quiet -u "$MONGO_INITDB_ROO
 | Navegador y versión | Chromium sin ventana, manejado con Playwright (el que trae el proyecto), a 360, 768, 1280 y 1920 px; más API (curl, por Kong), MongoDB y Docker. Entorno local de desarrollo |
 | Quién probó | Claude (asistente), a pedido del equipo. Sin ojo humano: lo que depende de cómo se ve o se siente (colores, animación, lector de pantalla) solo se midió, no se juzgó |
 | Pruebas con ✘ (número y qué se vio) | Ninguna al cierre. **E5** y **J1** fallaron en la primera pasada y se corrigieron el mismo día, y se repitieron con ✔. E5: al abrir el panel en una segunda pestaña, la lista se recargaba pero el contador seguía en 1; ahora el panel vuelve a pedir el contador al abrirse. J1: en 360 px «Ver detalle», «Marcar leída» y «Todas» medían 36 y 40 px; ahora miden 44 px o más en pantallas angostas (desde 520 px conservan su tamaño) |
-| Observaciones | Por API (primera tanda): B1, B3, B4, B5, B8, G2, G3, E6, I3 a I9 y L1 a L7; en B3 el aviso llegó al mozo en 1 s. En el navegador: A1 a A12 (en A10 la insignia pasa a «9+»; con un aviso crítico es roja y con avisos normales, cobre), C1 a C9 y C11 a C15, D2 a D11, E1 a E4, F1 a F8, G1 (el pie cambia a «Sin conexión en vivo» en 1 s), G4 (vuelve a «En vivo» a los 4 s), G5 («No se pudieron cargar los avisos.» y «Reintentar» a los 3 s), G7, G8, H1 a H3 (el canal se renovó a los 567 s: cierra, `POST token-servicios` y abre otro), I1, I2, J2 a J6, K1 a K6 y M4. Sin errores en la consola, salvo los 502 y 503 esperados al apagar servicios. **D1 sin marcar:** el aviso crítico tiene fondo azul marino con borde y etiqueta rojos, no «rojo oscuro» como dice la guía (el contenido, el rol `alert` y que el mozo no lo vea sí se cumplen). **No se hicieron:** B2, B6, B7 y B9 (cerrar caja estaba bloqueado por 3 mesas con comandas activas; una era de la prueba y las otras dos, `SMKd11a` y `T1`, ya estaban y no se tocaron), C10, F9, F10, G6 (el corte de red de Playwright no cierra un canal ya abierto, no es concluyente), H4 (solo se corrió un ciclo), M1 a M3 y las revisiones humanas de «se entiende» y «llama la atención sin estorbar». B8 se probó con el administrador como quien avisa (la ruta admite cajero y administrador). Los avisos «Turno #1 pendiente de cierre» y otros nacidos de acciones reales no llevan marca y no se borraron; para partir de cero se marcaron como leídos los avisos de los cinco roles |
+| Observaciones | Por API (primera tanda): B1, B3, B4, B5, B8, G2, G3, E6, I3 a I9 y L1 a L7; en B3 el aviso llegó al mozo en 1 s. En el navegador: A1 a A12 (en A10 la insignia pasa a «9+»; con un aviso crítico es roja y con avisos normales, cobre), C1 a C9 y C11 a C15, D2 a D11, E1 a E4, F1 a F8, G1 (el pie cambia a «Sin conexión en vivo» en 1 s), G4 (vuelve a «En vivo» a los 4 s), G5 («No se pudieron cargar los avisos.» y «Reintentar» a los 3 s), G7, G8, H1 a H3 (el canal se renovó a los 567 s: cierra, `POST token-servicios` y abre otro), I1, I2, J2 a J6, K1 a K6 y M4. Sin errores en la consola, salvo los 502 y 503 esperados al apagar servicios. **D1 sin marcar:** el aviso crítico tiene fondo azul marino con borde y etiqueta rojos, no «rojo oscuro» como dice la guía (el contenido, el rol `alert` y que el mozo no lo vea sí se cumplen). **Segunda tanda:** B9 (el smoke de analítica anuló un comprobante y el administrador recibió «Comprobante anulado» por S/ 76.00), C10 (el botón sale con «¡Estás al día!» y lleva a «Todas»), F10 (con `reducedMotion: reduce` la animación queda en 0,01 ms y el aviso igual aparece y se retira), H4 (dos renovaciones, la segunda a los ~1230 s; siempre una sola petición `stream` abierta), M2 (reportes de ventas sin errores) y M3 (`smoke-gateway` 121 y `smoke-analitica` 29 correctas). **No se hicieron:** B2, B6 y B7 (cerrar caja estaba bloqueado por 3 mesas con comandas activas; una era de la prueba y las otras dos, `SMKd11a` y `T1`, ya estaban y no se tocaron), F9 (requiere lector de pantalla), G6 (el corte de red de Playwright no cierra un canal ya abierto, no es concluyente), M1 y las revisiones humanas de «se entiende» y «llama la atención sin estorbar». B8 se probó con el administrador como quien avisa (la ruta admite cajero y administrador). Los avisos «Turno #1 pendiente de cierre» y otros nacidos de acciones reales no llevan marca y no se borraron; para partir de cero se marcaron como leídos los avisos de los cinco roles |
