@@ -210,6 +210,11 @@ export function useNotificaciones(deps: DependenciasNotificaciones = porDefecto)
     if (estado.abierto) void cargarPagina(estado.pestana, 1);
   }, [estado.abierto, estado.pestana, cargarPagina]);
 
+  // Al abrir el panel también se vuelve a pedir el contador: otra pestaña pudo leer avisos sin que el canal lo diga
+  useEffect(() => {
+    if (estado.abierto) void refrescarContador();
+  }, [estado.abierto, refrescarContador]);
+
   const abrir = useCallback((abierto: boolean) => despachar({ tipo: 'abrir', abierto }), []);
   const alternar = useCallback(() => despachar({ tipo: 'abrir', abierto: !ultimo.current.abierto }), []);
   const cambiarPestana = useCallback((pestana: Pestana) => despachar({ tipo: 'pestana', pestana }), []);

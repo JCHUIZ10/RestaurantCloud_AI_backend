@@ -86,12 +86,15 @@ describe('campana flotante de las terminales (mozo, cocina, caja)', () => {
   });
 
   it('aparece cuando llega un aviso por el canal y se oculta al leerlos todos con el panel cerrado', async () => {
-    const { dependencias, canal } = preparar([]);
+    const { dependencias, canal, estado } = preparar([]);
     render(<CampanaNotificaciones variante="flotante" dependencias={dependencias} />);
     await waitFor(() => expect(canal.opciones).not.toBeNull());
     expect(screen.queryByRole('button', { name: /notificaciones/i })).not.toBeInTheDocument();
 
-    await llega(canal, aviso());
+    // El servidor ya lo guardó cuando lo anunció por el canal
+    const nuevo = aviso();
+    estado.bandeja.push(nuevo);
+    await llega(canal, nuevo);
     expect(await screen.findByRole('button', { name: 'Notificaciones, 1 sin leer' })).toBeInTheDocument();
 
     const user = userEvent.setup();
@@ -204,6 +207,22 @@ describe('panel', () => {
     expect(within(panel).queryByText('Ya leído')).not.toBeInTheDocument();
     expect(servicio.listar).toHaveBeenCalledWith({ pagina: 1, porPagina: 20, soloNoLeidas: true });
     expect(panel).toHaveAttribute('aria-modal', 'true');
+  });
+
+  it('al abrir el panel se corrige el contador si otra pestaña ya leyó los avisos', async () => {
+    const { dependencias, servicio, estado } = preparar([aviso({ titulo: 'Plato agotado: Ceviche' })]);
+    render(<CampanaNotificaciones variante="oscura" dependencias={dependencias} />);
+    const campana = await screen.findByRole('button', { name: 'Notificaciones, 1 sin leer' });
+
+    // En otra pestaña se leyó todo; este canal no se entera
+    estado.bandeja = estado.bandeja.map((a) => ({ ...a, leida: true }));
+    const contadores = servicio.contador.mock.calls.length;
+    await userEvent.click(campana);
+
+    const panel = await screen.findByRole('dialog', { name: 'Notificaciones' });
+    expect(await within(panel).findByText('¡Estás al día!')).toBeInTheDocument();
+    expect(servicio.contador.mock.calls.length).toBeGreaterThan(contadores);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Notificaciones' })).toBeInTheDocument());
   });
 
   it('«Todas» trae también los leídos', async () => {

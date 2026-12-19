@@ -76,7 +76,7 @@ const Tarjeta: React.FC<TarjetaProps> = ({ aviso, sede, ahora, onMarcarLeida }) 
             type="button"
             onClick={alternarDetalle}
             aria-expanded={abierta}
-            className="min-h-9 px-1.5 inline-flex items-center gap-1 text-[13px] font-semibold text-tinta-600 underline underline-offset-4 hover:text-aurea-navy"
+            className="min-h-tactil min-[520px]:min-h-9 px-1.5 inline-flex items-center gap-1 text-[13px] font-semibold text-tinta-600 underline underline-offset-4 hover:text-aurea-navy"
           >
             {abierta ? 'Ocultar detalle' : 'Ver detalle'}
             {abierta ? <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" /> : <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />}
@@ -90,7 +90,7 @@ const Tarjeta: React.FC<TarjetaProps> = ({ aviso, sede, ahora, onMarcarLeida }) 
           <button
             type="button"
             onClick={() => onMarcarLeida(aviso.id)}
-            className="min-h-9 px-1.5 text-[13px] font-semibold text-tinta-600 underline underline-offset-4 hover:text-aurea-navy"
+            className="min-h-tactil min-[520px]:min-h-9 px-1.5 text-[13px] font-semibold text-tinta-600 underline underline-offset-4 hover:text-aurea-navy"
           >
             Marcar leída
           </button>
@@ -175,7 +175,7 @@ export const PanelNotificaciones: React.FC<PanelProps> = ({
               <button
                 type="button"
                 onClick={onMarcarTodas}
-                className="min-h-10 px-2.5 inline-flex items-center gap-1.5 rounded-lg border border-tinta-200 text-[13px] font-semibold text-tinta-700 hover:bg-tinta-50"
+                className="min-h-tactil min-[520px]:min-h-10 px-2.5 inline-flex items-center gap-1.5 rounded-lg border border-tinta-200 text-[13px] font-semibold text-tinta-700 hover:bg-tinta-50"
               >
                 <Check className="w-4 h-4" aria-hidden="true" />
                 <span className="hidden min-[520px]:inline">Marcar todas leídas</span>
@@ -220,7 +220,7 @@ export const PanelNotificaciones: React.FC<PanelProps> = ({
               <button
                 type="button"
                 onClick={onReintentar}
-                className="min-h-10 px-3.5 rounded-lg border border-tinta-200 bg-white text-[13px] font-semibold text-tinta-700"
+                className="min-h-tactil min-[520px]:min-h-10 px-3.5 rounded-lg border border-tinta-200 bg-white text-[13px] font-semibold text-tinta-700"
               >
                 Reintentar
               </button>
@@ -244,7 +244,7 @@ export const PanelNotificaciones: React.FC<PanelProps> = ({
                 <button
                   type="button"
                   onClick={() => onPestana('todas')}
-                  className="mt-1 min-h-10 px-3.5 rounded-lg border border-tinta-200 bg-white text-[13px] font-semibold text-tinta-700"
+                  className="mt-1 min-h-tactil min-[520px]:min-h-10 px-3.5 rounded-lg border border-tinta-200 bg-white text-[13px] font-semibold text-tinta-700"
                 >
                   Ver todos los avisos
                 </button>
@@ -260,7 +260,7 @@ export const PanelNotificaciones: React.FC<PanelProps> = ({
                   type="button"
                   onClick={onCargarMas}
                   disabled={lista.cargando}
-                  className="justify-self-center min-h-10 px-3.5 rounded-lg border border-tinta-200 bg-white text-[13px] font-semibold text-tinta-700 disabled:opacity-60"
+                  className="justify-self-center min-h-tactil min-[520px]:min-h-10 px-3.5 rounded-lg border border-tinta-200 bg-white text-[13px] font-semibold text-tinta-700 disabled:opacity-60"
                 >
                   {lista.cargando ? 'Cargando…' : `Cargar más (${Math.min(POR_PAGINA, (lista.total ?? 0) - lista.avisos.length)})`}
                 </button>
