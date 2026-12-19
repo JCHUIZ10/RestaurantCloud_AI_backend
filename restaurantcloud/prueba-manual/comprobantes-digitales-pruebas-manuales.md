@@ -108,20 +108,20 @@ Estas pruebas se hacen en una terminal con acceso a Docker. El objetivo es compr
 
 Simula un MinIO caído hasta agotar los intentos. Dura unos minutos; para acortarlo hay un atajo.
 
-- [ ] **4.1 Provocar el fallo.**
+- [x] **4.1 Provocar el fallo.** *(✅ 2026-12-19: B001-17 cobrado con `minio` detenido; la página pública dijo «generando». Falta ver el modal de Caja con el QR.)*
   1. `docker compose stop minio`
   2. Haz un cobro. El modal de Caja **sigue mostrando** el QR y el enlace: el cobro no depende del PDF.
   3. Abre el enlace. **Debes ver:** «PDF en generación».
-- [ ] **4.2 Se reintenta y se detiene.** Ejecuta `ultimo` cada minuto. **Debes ver:** `evento = fallido` con `intentos = 3`. El scheduler lo reintenta a los 5 minutos y llega a `intentos = 6`. **Atajo** para no esperar los 5 minutos entre rondas:
+- [x] **4.2 Se reintenta y se detiene.** *(✅ `fallido` con 3 intentos a los 90 s; con el atajo llegó a 6 y el comando informó 0 eventos.)* Ejecuta `ultimo` cada minuto. **Debes ver:** `evento = fallido` con `intentos = 3`. El scheduler lo reintenta a los 5 minutos y llega a `intentos = 6`. **Atajo** para no esperar los 5 minutos entre rondas:
 
   ```bash
   docker compose exec -T db psql -U saas_admin -d restaurantcloud_db -c "UPDATE outbox_event SET disponible_desde = now() - interval '1 minute' WHERE estado='fallido' AND tipo_evento='comprobante.digital.solicitado';"
   ```
 
   Con `intentos = 6` el scheduler **ya no lo reenvía**: `docker compose exec api php artisan outbox:despachar-comprobantes` informa 0 eventos.
-- [ ] **4.3 La página lo dice.** Recarga el enlace del comprobante. **Debes ver:** el botón **«PDF no disponible»** deshabilitado y, debajo, el aviso ámbar «El PDF no está disponible por ahora. Este comprobante web es válido…». Los datos fiscales siguen visibles.
+- [~] **4.3 La página lo dice.** *(API ✅: estado público `error`, sin PDF; el endpoint del PDF responde 409. Falta ver el botón «PDF no disponible» y el aviso ámbar.)* Recarga el enlace del comprobante. **Debes ver:** el botón **«PDF no disponible»** deshabilitado y, debajo, el aviso ámbar «El PDF no está disponible por ahora. Este comprobante web es válido…». Los datos fiscales siguen visibles.
 - [ ] **4.4 Una página abierta durante el fallo.** Repite el cobro con `minio` detenido y deja la página abierta sin recargar. **Debes ver:** primero «PDF en generación»; pasado **un minuto** aparece el aviso gris «El PDF está tardando más de lo normal…» y la página **deja de consultar** (en Red ya no salen peticiones).
-- [ ] **4.5 Reproceso manual.** Enciende `minio` (`docker compose start minio`) y reinicia el evento:
+- [x] **4.5 Reproceso manual.** *(✅ con `minio` de nuevo arriba y el evento reiniciado, B001-17 pasó a `procesado`/`pdf 1` en 50 s y su PDF se descarga.)* Enciende `minio` (`docker compose start minio`) y reinicia el evento:
 
   ```bash
   docker compose exec -T db psql -U saas_admin -d restaurantcloud_db -c "UPDATE outbox_event SET estado='pendiente', intentos=0, disponible_desde=now() WHERE estado='fallido' AND tipo_evento='comprobante.digital.solicitado';"
@@ -133,7 +133,7 @@ Simula un MinIO caído hasta agotar los intentos. Dura unos minutos; para acorta
 
 - [x] **5.1 Enlace inexistente.** Abre `/c/00000000-0000-4000-8000-000000000000`. **Debes ver:** el mensaje de comprobante no encontrado, sin errores de pantalla en blanco. *(API ✅: 404 `COMPROBANTE_NO_ENCONTRADO`; falta ver la pantalla.)*
 - [~] **5.2 Enlace mal formado.** Abre `/c/abc`. **Debes ver:** el mismo mensaje. *(API ✅: mismo 404; falta ver la pantalla.)*
-- [ ] **5.3 Comprobante anulado.** Anula un comprobante con nota de crédito y abre su enlace. **Debes ver:** la marca «ANULADO», el aviso con la nota de crédito y el PDF disponible o en generación según el caso.
+- [~] **5.3 Comprobante anulado.** *(API ✅: nota de crédito BC01-7 sobre B001-12; la página de B001-12 pasa a `anulado` con la nota vinculada, y ambos PDF se descargan. Falta ver la marca «ANULADO» y el aviso en pantalla.)* Anula un comprobante con nota de crédito y abre su enlace. **Debes ver:** la marca «ANULADO», el aviso con la nota de crédito y el PDF disponible o en generación según el caso.
 - [~] **5.4 Nota de crédito.** Abre el enlace de la nota de crédito. **Debes ver:** el aviso con el documento que modifica y su propio PDF. *(API ✅: BC01-6 es `nota_credito` y su PDF se descarga; falta ver el aviso en pantalla.)*
 - [x] **5.5 Límite de consultas.** Recarga la página más de 30 veces en un minuto. **Debes ver:** una respuesta «demasiadas solicitudes» (429) y, pasado el minuto, el acceso normal. *(API ✅: 429 a partir de la consulta 27 de 35; el límite saltó antes de 30 porque ya había consultas previas en el minuto.)*
 
@@ -153,15 +153,15 @@ Estas pantallas ya no hacen consultas «a ciegas» cada pocos segundos. Cada pru
 
 ### Registro de ejecución (2026-12-19, por API)
 
-Hecha con `curl` contra `localhost:8080`, sin navegador. Se abrió un turno de caja de prueba (S/ 100) y quedó **abierto**; ciérralo desde Caja antes de la ronda manual si lo necesitas cerrado. Datos creados: comprobantes B001-12 a B001-16 (mesas 01 a 04, todas liberadas al cobrar).
+Hecha con `curl` contra `localhost:8080`, sin navegador. Se abrió un turno de caja de prueba (S/ 100) y quedó **abierto**; ciérralo desde Caja antes de la ronda manual si lo necesitas cerrado. Datos creados: comprobantes B001-12 a B001-17 (mesas 01 a 04, todas liberadas al cobrar) y la nota de crédito BC01-7, que anula B001-12. `minio` quedó encendido.
 
 | Bloque | Estado | Pendiente para una persona |
 |---|---|---|
 | 1 | 1.3 ✅. 1.1 y 1.2 por API | Modal con QR y botones, página abierta en el navegador |
 | 2 | Solo cabeceras de 2.4 | 2.1 a 2.3, 2.5, 2.6 (teléfono, botón que cambia solo, PDF a la vista, pestaña oculta) |
 | 3 | 3.1, 3.2 y 3.3 ✅ | — |
-| 4 | No ejecutado | Todo (requiere parar `minio`) |
-| 5 | 5.1, 5.5 ✅. 5.2 y 5.4 por API | Pantallas, 5.3 (anulado) |
+| 4 | 4.1, 4.2 y 4.5 ✅. 4.3 por API | 4.4 (aviso gris y parada de consultas), 4.3 en pantalla |
+| 5 | 5.1, 5.5 ✅. 5.2, 5.3 y 5.4 por API | Ver las pantallas |
 | 6 | No ejecutado | Todo (pantallas KDS, mozo y Caja) |
 
 Observación: el flujo de cobro por API exige servir todos los ítems antes de cobrar (`PEDIDO_CON_PLATOS_PENDIENTES`), y los de cocina deben pasar por `en_preparacion` y `listo`.
