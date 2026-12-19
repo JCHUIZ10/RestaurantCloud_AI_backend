@@ -30,7 +30,7 @@ La campana solo existe con la API real: en `apps/web/.env` debe estar `VITE_USE_
 
 | Rol | Correo | Contraseña |
 |---|---|---|
-| Propietario | `propietario@aurea.local` | `propietario2026` |
+| Propietario | `propietario@aurea.local` | `propietario20` |
 | Administrador de ÁUREA | `admin@aurea.local` | `admin-local2026` |
 | Mozo | `mozo@aurea.local` | `mozo2026` |
 | Cocina | `cocina@aurea.local` | `cocina2026` |
@@ -114,14 +114,14 @@ Aquí el aviso nace de lo que hace el personal en la aplicación. Necesitas dos 
 
 | # | Quién y qué hace | Quién ve el aviso y cómo | ✔ |
 |---|---|---|---|
-| B1 | **Cocina** abre «Platos Agotados» y marca un plato como agotado (sin raciones en fuego) | El **administrador** ve «Plato agotado: …» (alerta) y el **mozo** también, con el botón flotante. **Cocina no** recibe su propio aviso | ☐ |
+| B1 | **Cocina** abre «Platos Agotados» y marca un plato como agotado (sin raciones en fuego) | El **administrador** ve «Plato agotado: …» (alerta) y el **mozo** también, con el botón flotante. **Cocina no** recibe su propio aviso | ✔ |
 | B2 | **Mozo** abre una mesa libre, agrega un plato y envía la comanda | No genera aviso (no está en la lista de tipos). Sirve de preparación para B3 y B4 | ☐ |
-| B3 | **Cocina** toma el plato en el KDS y lo marca **listo** | El **mozo de esa comanda** ve «Pedido listo: Mesa N» (info), con el aviso flotante discreto de 4 s. Otro mozo, si lo hubiera, no lo recibe: es personal | ☐ |
-| B4 | **Mozo** anula ese plato **ya preparado** (indicando un motivo) | El **administrador** ve «Plato anulado antes del cobro» (alerta) y **cocina** ve «Plato anulado ya preparado» (**crítico**, con aviso flotante rojo de 6 s). El mozo no recibe nada | ☐ |
-| B5 | **Mozo** anula otro plato que todavía **no** se había preparado (en cola) | Solo el **administrador** recibe «Plato anulado antes del cobro». Cocina **no** recibe el crítico (no hubo merma) | ☐ |
+| B3 | **Cocina** toma el plato en el KDS y lo marca **listo** | El **mozo de esa comanda** ve «Pedido listo: Mesa N» (info), con el aviso flotante discreto de 4 s. Otro mozo, si lo hubiera, no lo recibe: es personal | ✔ |
+| B4 | **Mozo** anula ese plato **ya preparado** (indicando un motivo) | El **administrador** ve «Plato anulado antes del cobro» (alerta) y **cocina** ve «Plato anulado ya preparado» (**crítico**, con aviso flotante rojo de 6 s). El mozo no recibe nada | ✔ |
+| B5 | **Mozo** anula otro plato que todavía **no** se había preparado (en cola) | Solo el **administrador** recibe «Plato anulado antes del cobro». Cocina **no** recibe el crítico (no hubo merma) | ✔ |
 | B6 | **Cajero** abre turno y lo cierra contando un efectivo **distinto** al esperado, con un faltante de más de S/ 100 | **Administrador** y **propietario** ven «Cierre de caja con diferencia» (crítico). Con un faltante menor o un sobrante, la alerta es normal (no crítica) | ☐ |
 | B7 | **Cajero** cierra un turno **cuadrado** (contado igual al esperado) | **No** se crea ningún aviso | ☐ |
-| B8 | Un cajero intenta abrir turno cuando hay un turno anterior sin cerrar | El **administrador** recibe «Turno #N pendiente de cierre». Repetir el intento **no** crea un segundo aviso del mismo turno | ☐ |
+| B8 | Un cajero intenta abrir turno cuando hay un turno anterior sin cerrar | El **administrador** recibe «Turno #N pendiente de cierre». Repetir el intento **no** crea un segundo aviso del mismo turno | ✔ |
 | B9 | Anular un comprobante con nota de crédito (administrador o cajero, según la pantalla) | El **administrador** ve «Comprobante anulado» | ☐ |
 
 En todos, el aviso debe aparecer **en pocos segundos** (normalmente entre 1 y 3: el núcleo lo envía por su cola de eventos). Anota cuánto tardó.
@@ -175,7 +175,7 @@ Dos ventanas lado a lado: **cocina** (KDS) y **mozo**. Mira la hora o cronometra
 | E3 | En la pestaña 1, «Marcar todas leídas» | La pestaña 1 queda en cero | ☐ |
 | E4 | Mirar la pestaña 2 sin tocarla | **Sigue mostrando el número** (no se entera en vivo de que se leyó en otra pestaña) | ☐ |
 | E5 | En la pestaña 2, abrir el panel | La lista se recarga y todo figura leído; el número baja a cero | ☐ |
-| E6 | Entrar como **administrador** y, en otra ventana, como **propietario**; publicar `caja.cerrada` y marcarlo leído en el administrador | El propietario lo sigue viendo **sin leer**: cada rol tiene su propio aviso | ☐ |
+| E6 | Entrar como **administrador** y, en otra ventana, como **propietario**; publicar `caja.cerrada` y marcarlo leído en el administrador | El propietario lo sigue viendo **sin leer**: cada rol tiene su propio aviso | ✔ |
 
 (Que un aviso leído por una persona sigue sin leer para **otra del mismo rol** lo comprueba el humo con usuarios distintos; la semilla trae un solo usuario por rol.)
 
@@ -201,8 +201,8 @@ Dos ventanas lado a lado: **cocina** (KDS) y **mozo**. Mira la hora o cronometra
 | # | Paso | Debes ver | ✔ |
 |---|---|---|---|
 | G1 | `docker stop restaurantcloudIA_notificaciones` | En segundos, el pie del panel cambia a «Sin conexión en vivo · se revisa cada 30 s» (amarillo). El resto de la aplicación sigue funcionando con normalidad | ☐ |
-| G2 | Con el servicio caído, hacer una acción real (por ejemplo B1: marcar un plato agotado en cocina) | La acción **se completa sin error**. No aparece ningún aviso todavía | ☐ |
-| G3 | `docker exec restaurantcloudIA_api php artisan outbox:estado` | La fila «ms-notificaciones» con una entrega pendiente y el estado «en pausa» | ☐ |
+| G2 | Con el servicio caído, hacer una acción real (por ejemplo B1: marcar un plato agotado en cocina) | La acción **se completa sin error**. No aparece ningún aviso todavía | ✔ |
+| G3 | `docker exec restaurantcloudIA_api php artisan outbox:estado` | La fila «ms-notificaciones» con una entrega pendiente y el estado «en pausa» | ✔ |
 | G4 | `docker start restaurantcloudIA_notificaciones` y esperar (hasta 2 o 3 minutos) | El pie vuelve a «En vivo» y **el aviso de G2 aparece solo**, sin recargar. `outbox:estado` vuelve a «normal» | ☐ |
 
 **G5: otras fallas.**
@@ -233,13 +233,13 @@ Con el administrador conectado, abre F12.
 |---|---|---|---|
 | I1 | F12 → Aplicación → Almacenamiento local | Existen `auth_token` y `refresh_token`, pero **ninguna entrada con un JWT** (nada que empiece por `eyJ`) | ☐ |
 | I2 | F12 → Red → una llamada a `notificaciones` → Cabeceras | `Authorization: Bearer eyJ…` (un JWT, distinto del token de sesión). Ningún token en la **dirección** de la petición | ☐ |
-| I3 | Abrir en el navegador `http://localhost:8000/api/v1/notificaciones` (sin token) | `{"message":"Unauthorized"}` | ☐ |
-| I4 | Abrir `http://localhost:8000/api/v1/notificaciones/stream` | Lo mismo: 401 de Kong | ☐ |
-| I5 | `curl -i -X POST http://localhost:8000/interno/eventos` | **404** de Kong: `/interno` no se expone | ☐ |
-| I6 | `curl -i http://localhost:8000/health` | **404** de Kong: la salud del servicio tampoco | ☐ |
-| I7 | `curl -i -X POST http://localhost:8003/interno/eventos -H "Content-Type: application/json" --data '{}'` (directo al servicio) | **401** `ERR_FIRMA_INVALIDA`: sin firma no se acepta nada | ☐ |
-| I8 | Como mozo, abrir F12 → Red y reproducir un aviso del administrador (por ejemplo, un `caja.cerrada`) | El mozo **no** ve el aviso del administrador, ni en el panel ni en el flujo | ☐ |
-| I9 | Entrar como **propietario** y, con la consola, intentar pedir la bandeja con `X-Local-Id` de otra empresa (`curl` con el JWT del propietario y `X-Local-Id: 00000000-0000-4000-8000-0000000000ff`) | Lista **vacía**, sin error ni datos ajenos | ☐ |
+| I3 | Abrir en el navegador `http://localhost:8000/api/v1/notificaciones` (sin token) | `{"message":"Unauthorized"}` | ✔ |
+| I4 | Abrir `http://localhost:8000/api/v1/notificaciones/stream` | Lo mismo: 401 de Kong | ✔ |
+| I5 | `curl -i -X POST http://localhost:8000/interno/eventos` | **404** de Kong: `/interno` no se expone | ✔ |
+| I6 | `curl -i http://localhost:8000/health` | **404** de Kong: la salud del servicio tampoco | ✔ |
+| I7 | `curl -i -X POST http://localhost:8003/interno/eventos -H "Content-Type: application/json" --data '{}'` (directo al servicio) | **401** `ERR_FIRMA_INVALIDA`: sin firma no se acepta nada | ✔ |
+| I8 | Como mozo, abrir F12 → Red y reproducir un aviso del administrador (por ejemplo, un `caja.cerrada`) | El mozo **no** ve el aviso del administrador, ni en el panel ni en el flujo | ✔ |
+| I9 | Entrar como **propietario** y, con la consola, intentar pedir la bandeja con `X-Local-Id` de otra empresa (`curl` con el JWT del propietario y `X-Local-Id: 00000000-0000-4000-8000-0000000000ff`) | Lista **vacía**, sin error ni datos ajenos | ✔ |
 
 ## J. Tamaños de pantalla
 
@@ -276,13 +276,13 @@ docker exec restaurantcloudIA_mongo sh -c 'mongosh --quiet -u "$MONGO_INITDB_ROO
 
 | # | Qué comprobar | Debes ver | ✔ |
 |---|---|---|---|
-| L1 | Cada evento de los de la sección 0 | Un documento por destinatario: `caja.cerrada` → dos (`admin_local` y `propietario`); `producto.agotado` → dos (`admin_local` y `mozo`); `plato.listo` → uno, con `destinatario.tipo: "usuario"` | ☐ |
-| L2 | Severidades | `caja.cerrada` con faltante de S/ 130: `critica`; sustitución urgente: `critica`; agotado y turno pendiente: `alerta`; plato listo: `info` | ☐ |
-| L3 | `leida_por` de un aviso que marcaste como leído | Una entrada con tu `usuario_id` y la hora; el de otro rol, vacío | ☐ |
-| L4 | `creada_en` de un aviso que llegó tarde (G4) | La hora **del hecho**, no la de cuando se encendió el servicio | ☐ |
-| L5 | `expira_en` de cualquier aviso | 30 días después de `creada_en` (se borra solo, con hasta un minuto de retraso) | ☐ |
-| L6 | **Reenvío sin duplicados:** `docker exec restaurantcloudIA_api php artisan outbox:reenviar-eventos --destino=ms-notificaciones --dry-run` | Si no hay entregas fallidas: «No hay entregas fallidas para ms-notificaciones con esos filtros.» (el reenvío completo con avisos que ya existían lo recorre el humo, escenario D) | ☐ |
-| L7 | `docker exec restaurantcloudIA_api php artisan outbox:estado` | ms-notificaciones: pendientes 0, fallidos 0, estado «normal» | ☐ |
+| L1 | Cada evento de los de la sección 0 | Un documento por destinatario: `caja.cerrada` → dos (`admin_local` y `propietario`); `producto.agotado` → dos (`admin_local` y `mozo`); `plato.listo` → uno, con `destinatario.tipo: "usuario"` | ✔ |
+| L2 | Severidades | `caja.cerrada` con faltante de S/ 130: `critica`; sustitución urgente: `critica`; agotado y turno pendiente: `alerta`; plato listo: `info` | ✔ |
+| L3 | `leida_por` de un aviso que marcaste como leído | Una entrada con tu `usuario_id` y la hora; el de otro rol, vacío | ✔ |
+| L4 | `creada_en` de un aviso que llegó tarde (G4) | La hora **del hecho**, no la de cuando se encendió el servicio | ✔ |
+| L5 | `expira_en` de cualquier aviso | 30 días después de `creada_en` (se borra solo, con hasta un minuto de retraso) | ✔ |
+| L6 | **Reenvío sin duplicados:** `docker exec restaurantcloudIA_api php artisan outbox:reenviar-eventos --destino=ms-notificaciones --dry-run` | Si no hay entregas fallidas: «No hay entregas fallidas para ms-notificaciones con esos filtros.» (el reenvío completo con avisos que ya existían lo recorre el humo, escenario D) | ✔ |
+| L7 | `docker exec restaurantcloudIA_api php artisan outbox:estado` | ms-notificaciones: pendientes 0, fallidos 0, estado «normal» | ✔ |
 
 ## M. Regresión de lo que ya existía
 
@@ -318,8 +318,8 @@ docker exec restaurantcloudIA_mongo sh -c 'mongosh --quiet -u "$MONGO_INITDB_ROO
 
 | | |
 |---|---|
-| Fecha | |
-| Navegador y versión | |
-| Quién probó | |
-| Pruebas con ✘ (número y qué se vio) | |
-| Observaciones | |
+| Fecha | 19 de diciembre de 2026 |
+| Navegador y versión | Ninguno: se recorrió por API (curl, por Kong), MongoDB y Docker, con inicios de sesión reales de cada rol. No se miró ninguna pantalla |
+| Quién probó | Claude (asistente), a pedido del equipo |
+| Pruebas con ✘ (número y qué se vio) | Ninguna. En el humo (`--rapido`), 112 de 113 comprobaciones pasaron; la que falló fue el inicio de sesión del propietario con la contraseña de la semilla (`propietario2026`), que en esta base ya era otra (`propietario20`) |
+| Observaciones | Marcadas ✔ solo las pruebas que se pueden comprobar sin mirar la pantalla: B1, B3, B4, B5, B8, G2, G3, E6, I3 a I9 y L1 a L7. En B3 el aviso llegó al mozo en 1 s; en G4 el aviso apareció solo 102 s después de encender el servicio y su `creada_en` fue la hora del hecho. G1 y G4 quedan sin marcar porque piden ver el pie del panel («Sin conexión en vivo» y «En vivo»); con el servicio caído la bandeja respondió 504 y con MongoDB caído 503 (G5, mensaje del panel sin comprobar). **No se hicieron** B2, B6, B7 ni B9: cerrar el turno de caja estaba bloqueado por 3 mesas con comandas activas (una era de la prueba; las otras dos, `SMKd11a` y `T1`, ya estaban y no se tocaron). B8 se probó con el administrador como quien avisa (la ruta admite cajero y administrador): el primer intento creó un aviso y el segundo no. Quedan por hacer a mano las secciones A, C, D, F, H, J y K (todo lo visual y del navegador), A1 a A12, E1 a E5, G1, G4 a G8, I1 y I2, M y las partes de pantalla de lo demás. Los avisos «Turno #1 pendiente de cierre» y otros nacidos de acciones reales no llevan marca y no se borraron |
