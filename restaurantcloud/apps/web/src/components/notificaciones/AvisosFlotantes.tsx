@@ -25,14 +25,14 @@ const Aviso: React.FC<{ flotante: Flotante; onCerrar: (id: string) => void }> = 
       data-severidad={aviso.severidad}
       className={cn(
         'pointer-events-auto grid gap-1.5 rounded-2xl px-4 pt-3.5 pb-3 shadow-2xl motion-safe:animate-aviso-entra',
-        critico ? 'bg-aurea-navy text-white border border-estado-error-600' : 'bg-white text-aurea-navy border border-tinta-200',
+        critico ? 'bg-estado-error-900 text-white border border-estado-error-700' : 'bg-white text-aurea-navy border border-tinta-200',
       )}
     >
       <div className="flex items-center gap-2 text-xs">
         <span
           className={cn(
             'px-1.5 py-0.5 rounded-md border text-xs font-bold uppercase tracking-wide',
-            critico ? 'bg-estado-error-600 text-white border-estado-error-600' : 'text-estado-info-700 bg-estado-info-50 border-estado-info-200',
+            critico ? 'bg-white text-estado-error-900 border-white' : 'text-estado-info-700 bg-estado-info-50 border-estado-info-200',
           )}
         >
           {ETIQUETA_SEVERIDAD[aviso.severidad]}
@@ -48,7 +48,7 @@ const Aviso: React.FC<{ flotante: Flotante; onCerrar: (id: string) => void }> = 
         <button
           type="button"
           onClick={() => onCerrar(aviso.id)}
-          className={cn('min-h-10 px-3.5 rounded-lg text-[13px] font-bold', critico ? 'bg-white text-aurea-navy' : 'bg-tinta-100 text-aurea-navy')}
+          className={cn('min-h-10 px-3.5 rounded-lg text-[13px] font-bold', critico ? 'bg-white text-estado-error-900' : 'bg-tinta-100 text-aurea-navy')}
         >
           Entendido
         </button>
