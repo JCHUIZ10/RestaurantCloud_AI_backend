@@ -95,18 +95,18 @@ Usa una ventana de incógnito por rol, o cierra sesión entre una prueba y otra.
 
 | # | Paso | Debes ver | ✔ |
 |---|---|---|---|
-| A1 | Entrar como **administrador** | Una campana en la cabecera de la barra lateral, junto al nombre «RestaurantCloud», **sin número** (no hay avisos) | ☐ |
-| A2 | Entrar como **propietario** | La misma campana en la cabecera de su barra lateral, sin número | ☐ |
-| A3 | Entrar como **mozo** | **No** se ve ninguna campana: sin avisos sin leer, el botón flotante no ocupa sitio | ☐ |
-| A4 | Entrar como **cocina** | Lo mismo: ninguna campana en la pantalla del KDS | ☐ |
-| A5 | Entrar como **cajero** | Lo mismo en la pantalla de caja | ☐ |
-| A6 | Entrar como **administrador SaaS** (`admin@restaurantcloud.pe`) | **Ninguna** campana: no tiene empresa ni sede. En F12 → Red no aparece ninguna llamada a `notificaciones` | ☐ |
-| A7 | Como mozo, publicar el aviso `plato.listo` (ayudante) y mirar la pantalla | **Sin recargar**, el botón redondo aparece abajo a la derecha con la insignia «1» y entra con una animación breve. Arriba a la derecha flota un aviso discreto «Pedido listo: Mesa 4» | ☐ |
-| A8 | Como administrador, publicar `producto.agotado` | La insignia de la campana muestra «1» (no hace falta recargar) | ☐ |
-| A9 | Con el administrador, publicar `caja.cerrada` (crítico) | La insignia pasa a «2» y se ve **roja** (con un aviso crítico pendiente); con solo avisos normales es **cobre** | ☐ |
-| A10 | Publicar 8 avisos más (repite el comando) | La insignia muestra «9+» al pasar de 9 | ☐ |
-| A11 | Como administrador en **tableta (768 px)** y en **teléfono (360 px)** | La campana pasa a la **barra superior**, a la derecha, y no aparece repetida en la barra lateral. En F12 → Red hay **una sola** conexión `stream` | ☐ |
-| A12 | Como propietario, entrar a la administración de una de sus sedes | La campana sigue en la cabecera de la barra lateral, siempre visible | ☐ |
+| A1 | Entrar como **administrador** | Una campana en la cabecera de la barra lateral, junto al nombre «RestaurantCloud», **sin número** (no hay avisos) | ✔ |
+| A2 | Entrar como **propietario** | La misma campana en la cabecera de su barra lateral, sin número | ✔ |
+| A3 | Entrar como **mozo** | **No** se ve ninguna campana: sin avisos sin leer, el botón flotante no ocupa sitio | ✔ |
+| A4 | Entrar como **cocina** | Lo mismo: ninguna campana en la pantalla del KDS | ✔ |
+| A5 | Entrar como **cajero** | Lo mismo en la pantalla de caja | ✔ |
+| A6 | Entrar como **administrador SaaS** (`admin@restaurantcloud.pe`) | **Ninguna** campana: no tiene empresa ni sede. En F12 → Red no aparece ninguna llamada a `notificaciones` | ✔ |
+| A7 | Como mozo, publicar el aviso `plato.listo` (ayudante) y mirar la pantalla | **Sin recargar**, el botón redondo aparece abajo a la derecha con la insignia «1» y entra con una animación breve. Arriba a la derecha flota un aviso discreto «Pedido listo: Mesa 4» | ✔ |
+| A8 | Como administrador, publicar `producto.agotado` | La insignia de la campana muestra «1» (no hace falta recargar) | ✔ |
+| A9 | Con el administrador, publicar `caja.cerrada` (crítico) | La insignia pasa a «2» y se ve **roja** (con un aviso crítico pendiente); con solo avisos normales es **cobre** | ✔ |
+| A10 | Publicar 8 avisos más (repite el comando) | La insignia muestra «9+» al pasar de 9 | ✔ |
+| A11 | Como administrador en **tableta (768 px)** y en **teléfono (360 px)** | La campana pasa a la **barra superior**, a la derecha, y no aparece repetida en la barra lateral. En F12 → Red hay **una sola** conexión `stream` | ✔ |
+| A12 | Como propietario, entrar a la administración de una de sus sedes | La campana sigue en la cabecera de la barra lateral, siempre visible | ✔ |
 
 ## B. Avisos de acciones reales (sin el ayudante)
 
@@ -132,21 +132,21 @@ Con la campana en el administrador y al menos 3 avisos sin leer (usa el ayudante
 
 | # | Paso | Debes ver | ✔ |
 |---|---|---|---|
-| C1 | Pulsar la campana | Se abre un panel a la derecha de **440 px** sobre la pantalla, con un fondo azul oscuro semitransparente. Título «Notificaciones» con el número de avisos sin leer. La pantalla de atrás no cambia ni cambia de ruta | ☐ |
-| C2 | Mirar las pestañas | «No leídas (N)» activa y «Todas». En «Todas» el número aparece al cargarse | ☐ |
-| C3 | Mirar una tarjeta | Punto azul oscuro (sin leer), etiqueta «Crítica», «Alerta» o «Info», cuánto hace («Ahora», «Hace 5 min»), título en negrita, mensaje y los botones «Ver detalle» y «Marcar leída». Los críticos sin leer tienen un fondo rosado suave | ☐ |
-| C4 | Pulsar «Ver detalle» en un cierre de caja | Se despliega una tabla con el turno, cajero, esperado, contado, «Faltante de S/ 130.00» y la hora. El botón pasa a «Ocultar detalle». **La tarjeta ya figura leída** (sin punto) pero **no desaparece** de «No leídas» | ☐ |
-| C5 | Pulsar «Ocultar detalle» | Se pliega la tabla | ☐ |
-| C6 | Pulsar «Marcar leída» en otra tarjeta | Sale de «No leídas», el número del panel y el de la campana bajan en 1 | ☐ |
-| C7 | Cambiar a «Todas» | Están todos los avisos, los leídos con la palabra «Leída» y sin punto | ☐ |
-| C8 | Volver a abrir el panel (cerrar y abrir) | La tarjeta cuyo detalle se abrió en C4 **ya no está** en «No leídas» | ☐ |
-| C9 | Pulsar «Marcar todas leídas» | La insignia de la campana desaparece y «No leídas» muestra «¡Estás al día!» con una marca verde, el texto «No tienes avisos pendientes…» y el botón «Ver todos los avisos» | ☐ |
+| C1 | Pulsar la campana | Se abre un panel a la derecha de **440 px** sobre la pantalla, con un fondo azul oscuro semitransparente. Título «Notificaciones» con el número de avisos sin leer. La pantalla de atrás no cambia ni cambia de ruta | ✔ |
+| C2 | Mirar las pestañas | «No leídas (N)» activa y «Todas». En «Todas» el número aparece al cargarse | ✔ |
+| C3 | Mirar una tarjeta | Punto azul oscuro (sin leer), etiqueta «Crítica», «Alerta» o «Info», cuánto hace («Ahora», «Hace 5 min»), título en negrita, mensaje y los botones «Ver detalle» y «Marcar leída». Los críticos sin leer tienen un fondo rosado suave | ✔ |
+| C4 | Pulsar «Ver detalle» en un cierre de caja | Se despliega una tabla con el turno, cajero, esperado, contado, «Faltante de S/ 130.00» y la hora. El botón pasa a «Ocultar detalle». **La tarjeta ya figura leída** (sin punto) pero **no desaparece** de «No leídas» | ✔ |
+| C5 | Pulsar «Ocultar detalle» | Se pliega la tabla | ✔ |
+| C6 | Pulsar «Marcar leída» en otra tarjeta | Sale de «No leídas», el número del panel y el de la campana bajan en 1 | ✔ |
+| C7 | Cambiar a «Todas» | Están todos los avisos, los leídos con la palabra «Leída» y sin punto | ✔ |
+| C8 | Volver a abrir el panel (cerrar y abrir) | La tarjeta cuyo detalle se abrió en C4 **ya no está** en «No leídas» | ✔ |
+| C9 | Pulsar «Marcar todas leídas» | La insignia de la campana desaparece y «No leídas» muestra «¡Estás al día!» con una marca verde, el texto «No tienes avisos pendientes…» y el botón «Ver todos los avisos» | ✔ |
 | C10 | Pulsar «Ver todos los avisos» | Cambia a «Todas» con el historial | ☐ |
-| C11 | **Muchos avisos:** publicar 25 avisos (repite `publicar producto.agotado …` en un bucle) y abrir «Todas» | Se ven 20 y abajo «Cargar más (5)» | ☐ |
-| C12 | Pulsar «Cargar más (5)» | Se agregan los 5 restantes y el botón desaparece | ☐ |
-| C13 | Como **propietario**, abrir el panel con avisos de cierre de caja | Cada tarjeta lleva una etiqueta con el **nombre de la sede** («ÁUREA Miraflores»). El administrador de sede **no** la ve (solo hay una) | ☐ |
-| C14 | Pie del panel | «En vivo» con un punto verde y los atajos «Esc cierra · Alt+N» | ☐ |
-| C15 | Mirar el texto de todos los avisos | Nombran a **personal** («Carlos Huamán anuló…»), **nunca a un cliente** | ☐ |
+| C11 | **Muchos avisos:** publicar 25 avisos (repite `publicar producto.agotado …` en un bucle) y abrir «Todas» | Se ven 20 y abajo «Cargar más (5)» | ✔ |
+| C12 | Pulsar «Cargar más (5)» | Se agregan los 5 restantes y el botón desaparece | ✔ |
+| C13 | Como **propietario**, abrir el panel con avisos de cierre de caja | Cada tarjeta lleva una etiqueta con el **nombre de la sede** («ÁUREA Miraflores»). El administrador de sede **no** la ve (solo hay una) | ✔ |
+| C14 | Pie del panel | «En vivo» con un punto verde y los atajos «Esc cierra · Alt+N» | ✔ |
+| C15 | Mirar el texto de todos los avisos | Nombran a **personal** («Carlos Huamán anuló…»), **nunca a un cliente** | ✔ |
 
 ## D. Tiempo real y avisos flotantes
 
@@ -155,26 +155,26 @@ Dos ventanas lado a lado: **cocina** (KDS) y **mozo**. Mira la hora o cronometra
 | # | Paso | Debes ver | ✔ |
 |---|---|---|---|
 | D1 | Con ambas ventanas abiertas, publicar `pedido.item_sustituido` | En **cocina**, en el mismo instante, un aviso flotante **rojo oscuro** arriba a la derecha con la etiqueta «Crítica», el título «Sustitución urgente: Mesa 4» y el botón «Entendido». El mozo no ve nada | ☐ |
-| D2 | Mirar la barra bajo el texto del aviso crítico | Una barra cobre que se encoge hasta desaparecer en **unos 6 segundos**; al terminar, el aviso se va solo | ☐ |
-| D3 | Publicar otro y pulsar «Entendido» antes de que termine | Se cierra al instante | ☐ |
-| D4 | Publicar `plato.listo` (para el mozo) | En **mozo**, un aviso **blanco** más discreto («Pedido listo: Mesa 4») que dura **unos 4 segundos**. El botón redondo aparece abajo a la derecha | ☐ |
-| D5 | Publicar 4 avisos seguidos | Nunca hay más de **3** avisos flotantes a la vez; los más antiguos se retiran | ☐ |
-| D6 | Con un aviso flotante visible, estar escribiendo en un campo de la pantalla (o con un botón enfocado) | El aviso **no roba el foco**: sigues escribiendo; no bloquea los botones de abajo | ☐ |
-| D7 | Con el panel **abierto**, publicar un aviso normal (alerta o info) | Aparece en la lista, **sin** aviso flotante | ☐ |
-| D8 | Con el panel abierto, publicar un aviso **crítico** | Aparece en la lista **y** además flota (los críticos siempre se anuncian) | ☐ |
-| D9 | Cronometrar la llegada de una acción real (B3 o B4) | Entre 1 y 3 segundos desde que se pulsa el botón hasta que aparece el aviso | ☐ |
-| D10 | F12 → Red, filtrar `stream` | Una petición `…/notificaciones/stream` que **no termina** (queda «pendiente») con estado 200 y tipo `fetch`. Si el navegador muestra la pestaña «Respuesta» de una petición en curso, se leen `event: conectado` y, al llegar un aviso, `event: aviso` (si no la muestra, no importa: lo prueban las demás) | ☐ |
-| D11 | Esperar más de 25 segundos sin hacer nada | En la respuesta del stream aparecen líneas `: latido` cada ~25 s (mantiene viva la conexión) | ☐ |
+| D2 | Mirar la barra bajo el texto del aviso crítico | Una barra cobre que se encoge hasta desaparecer en **unos 6 segundos**; al terminar, el aviso se va solo | ✔ |
+| D3 | Publicar otro y pulsar «Entendido» antes de que termine | Se cierra al instante | ✔ |
+| D4 | Publicar `plato.listo` (para el mozo) | En **mozo**, un aviso **blanco** más discreto («Pedido listo: Mesa 4») que dura **unos 4 segundos**. El botón redondo aparece abajo a la derecha | ✔ |
+| D5 | Publicar 4 avisos seguidos | Nunca hay más de **3** avisos flotantes a la vez; los más antiguos se retiran | ✔ |
+| D6 | Con un aviso flotante visible, estar escribiendo en un campo de la pantalla (o con un botón enfocado) | El aviso **no roba el foco**: sigues escribiendo; no bloquea los botones de abajo | ✔ |
+| D7 | Con el panel **abierto**, publicar un aviso normal (alerta o info) | Aparece en la lista, **sin** aviso flotante | ✔ |
+| D8 | Con el panel abierto, publicar un aviso **crítico** | Aparece en la lista **y** además flota (los críticos siempre se anuncian) | ✔ |
+| D9 | Cronometrar la llegada de una acción real (B3 o B4) | Entre 1 y 3 segundos desde que se pulsa el botón hasta que aparece el aviso | ✔ |
+| D10 | F12 → Red, filtrar `stream` | Una petición `…/notificaciones/stream` que **no termina** (queda «pendiente») con estado 200 y tipo `fetch`. Si el navegador muestra la pestaña «Respuesta» de una petición en curso, se leen `event: conectado` y, al llegar un aviso, `event: aviso` (si no la muestra, no importa: lo prueban las demás) | ✔ |
+| D11 | Esperar más de 25 segundos sin hacer nada | En la respuesta del stream aparecen líneas `: latido` cada ~25 s (mantiene viva la conexión) | ✔ |
 
 ## E. Marcar como leído: por persona
 
 | # | Paso | Debes ver | ✔ |
 |---|---|---|---|
-| E1 | Abrir la pantalla del administrador en **dos pestañas** (mismo usuario) | Las dos muestran la misma insignia | ☐ |
-| E2 | Publicar un aviso | Llega a las **dos** pestañas | ☐ |
-| E3 | En la pestaña 1, «Marcar todas leídas» | La pestaña 1 queda en cero | ☐ |
-| E4 | Mirar la pestaña 2 sin tocarla | **Sigue mostrando el número** (no se entera en vivo de que se leyó en otra pestaña) | ☐ |
-| E5 | En la pestaña 2, abrir el panel | La lista se recarga y todo figura leído; el número baja a cero | ☐ |
+| E1 | Abrir la pantalla del administrador en **dos pestañas** (mismo usuario) | Las dos muestran la misma insignia | ✔ |
+| E2 | Publicar un aviso | Llega a las **dos** pestañas | ✔ |
+| E3 | En la pestaña 1, «Marcar todas leídas» | La pestaña 1 queda en cero | ✔ |
+| E4 | Mirar la pestaña 2 sin tocarla | **Sigue mostrando el número** (no se entera en vivo de que se leyó en otra pestaña) | ✔ |
+| E5 | En la pestaña 2, abrir el panel | La lista se recarga y todo figura leído; el número baja a cero | ✔ |
 | E6 | Entrar como **administrador** y, en otra ventana, como **propietario**; publicar `caja.cerrada` y marcarlo leído en el administrador | El propietario lo sigue viendo **sin leer**: cada rol tiene su propio aviso | ✔ |
 
 (Que un aviso leído por una persona sigue sin leer para **otra del mismo rol** lo comprueba el humo con usuarios distintos; la semilla trae un solo usuario por rol.)
@@ -183,14 +183,14 @@ Dos ventanas lado a lado: **cocina** (KDS) y **mozo**. Mira la hora o cronometra
 
 | # | Paso | Debes ver | ✔ |
 |---|---|---|---|
-| F1 | Pulsar `Alt+N` en cualquier pantalla de trabajo | Se abre el panel. Con el botón flotante **oculto** (mozo sin avisos), también se abre | ☐ |
-| F2 | Pulsar `Alt+N` otra vez | Se cierra | ☐ |
-| F3 | Abrir con la campana y pulsar `Esc` | Se cierra y el **foco vuelve a la campana** (anillo cobre visible) | ☐ |
-| F4 | Con el panel abierto, el foco inicial | Está en el título «Notificaciones» (no hay anillo, pero el siguiente `Tab` va al primer botón) | ☐ |
-| F5 | Recorrer el panel con `Tab` hasta el final y seguir | El foco **da la vuelta** dentro del panel; no se va a la pantalla de atrás. `Mayús+Tab` hace lo mismo hacia atrás | ☐ |
-| F6 | Hacer clic en el fondo oscuro fuera del panel | Se cierra | ☐ |
-| F7 | Inspeccionar la campana (F12 → Elementos) | `aria-label="Notificaciones, N sin leer"`, `aria-expanded` y `aria-keyshortcuts="Alt+N"` | ☐ |
-| F8 | Inspeccionar el aviso flotante crítico y uno normal | El crítico: `role="alert"` y `aria-live="assertive"`. El normal: `role="status"` y `aria-live="polite"` | ☐ |
+| F1 | Pulsar `Alt+N` en cualquier pantalla de trabajo | Se abre el panel. Con el botón flotante **oculto** (mozo sin avisos), también se abre | ✔ |
+| F2 | Pulsar `Alt+N` otra vez | Se cierra | ✔ |
+| F3 | Abrir con la campana y pulsar `Esc` | Se cierra y el **foco vuelve a la campana** (anillo cobre visible) | ✔ |
+| F4 | Con el panel abierto, el foco inicial | Está en el título «Notificaciones» (no hay anillo, pero el siguiente `Tab` va al primer botón) | ✔ |
+| F5 | Recorrer el panel con `Tab` hasta el final y seguir | El foco **da la vuelta** dentro del panel; no se va a la pantalla de atrás. `Mayús+Tab` hace lo mismo hacia atrás | ✔ |
+| F6 | Hacer clic en el fondo oscuro fuera del panel | Se cierra | ✔ |
+| F7 | Inspeccionar la campana (F12 → Elementos) | `aria-label="Notificaciones, N sin leer"`, `aria-expanded` y `aria-keyshortcuts="Alt+N"` | ✔ |
+| F8 | Inspeccionar el aviso flotante crítico y uno normal | El crítico: `role="alert"` y `aria-live="assertive"`. El normal: `role="status"` y `aria-live="polite"` | ✔ |
 | F9 | (Opcional) Con un lector de pantalla | Al llegar un aviso crítico lo lee de inmediato; uno normal, cuando termina lo que estaba leyendo | ☐ |
 | F10 | (Opcional) Activar «Reducir movimiento» en el sistema | No hay animaciones de entrada; los avisos igual aparecen y se retiran | ☐ |
 
@@ -200,19 +200,19 @@ Dos ventanas lado a lado: **cocina** (KDS) y **mozo**. Mira la hora o cronometra
 
 | # | Paso | Debes ver | ✔ |
 |---|---|---|---|
-| G1 | `docker stop restaurantcloudIA_notificaciones` | En segundos, el pie del panel cambia a «Sin conexión en vivo · se revisa cada 30 s» (amarillo). El resto de la aplicación sigue funcionando con normalidad | ☐ |
+| G1 | `docker stop restaurantcloudIA_notificaciones` | En segundos, el pie del panel cambia a «Sin conexión en vivo · se revisa cada 30 s» (amarillo). El resto de la aplicación sigue funcionando con normalidad | ✔ |
 | G2 | Con el servicio caído, hacer una acción real (por ejemplo B1: marcar un plato agotado en cocina) | La acción **se completa sin error**. No aparece ningún aviso todavía | ✔ |
 | G3 | `docker exec restaurantcloudIA_api php artisan outbox:estado` | La fila «ms-notificaciones» con una entrega pendiente y el estado «en pausa» | ✔ |
-| G4 | `docker start restaurantcloudIA_notificaciones` y esperar (hasta 2 o 3 minutos) | El pie vuelve a «En vivo» y **el aviso de G2 aparece solo**, sin recargar. `outbox:estado` vuelve a «normal» | ☐ |
+| G4 | `docker start restaurantcloudIA_notificaciones` y esperar (hasta 2 o 3 minutos) | El pie vuelve a «En vivo» y **el aviso de G2 aparece solo**, sin recargar. `outbox:estado` vuelve a «normal» | ✔ |
 
 **G5: otras fallas.**
 
 | # | Paso | Debes ver | ✔ |
 |---|---|---|---|
-| G5 | Detener MongoDB (`docker stop restaurantcloudIA_mongo`) y abrir el panel | Mensaje «No se pudieron cargar los avisos.» con el botón «Reintentar». Al encender MongoDB y pulsar «Reintentar», los avisos vuelven | ☐ |
+| G5 | Detener MongoDB (`docker stop restaurantcloudIA_mongo`) y abrir el panel | Mensaje «No se pudieron cargar los avisos.» con el botón «Reintentar». Al encender MongoDB y pulsar «Reintentar», los avisos vuelven | ✔ |
 | G6 | **Sin conexión de red:** en F12 → Red, poner «Sin conexión» un minuto y volver a «En línea» (el navegador puede tardar unos segundos en notar el corte) | El pie pasa a «Sin conexión en vivo…» y luego, al volver la red, a «En vivo». Lo que se publicó mientras tanto aparece al reconectar | ☐ |
-| G7 | **Sesión vencida:** borrar `auth_token` y `refresh_token` del almacenamiento local y recargar | Te lleva al inicio de sesión; sin sesión no hay campana ni canal abierto (en F12 → Red no queda ninguna petición `stream`) | ☐ |
-| G8 | Cerrar sesión con el panel abierto | Te lleva al inicio de sesión; en F12 → Red **desaparece** la petición `stream` (el canal se cierra) | ☐ |
+| G7 | **Sesión vencida:** borrar `auth_token` y `refresh_token` del almacenamiento local y recargar | Te lleva al inicio de sesión; sin sesión no hay campana ni canal abierto (en F12 → Red no queda ninguna petición `stream`) | ✔ |
+| G8 | Cerrar sesión con el panel abierto | Te lleva al inicio de sesión; en F12 → Red **desaparece** la petición `stream` (el canal se cierra) | ✔ |
 
 ## H. Renovación del token del canal
 
@@ -220,9 +220,9 @@ El JWT del canal dura 10 minutos y el servicio cierra el canal 30 segundos antes
 
 | # | Paso | Debes ver | ✔ |
 |---|---|---|---|
-| H1 | Entrar como administrador, abrir F12 → Red (filtro `stream` y `token-servicios`) y dejar la pantalla abierta unos **9 minutos y medio** | La petición `stream` termina sola y aparece **una nueva** `POST …/auth/token-servicios` seguida de **otra** petición `stream` | ☐ |
-| H2 | Mirar el pie del panel (ábrelo después del cambio) | Sigue «En vivo»; no pasó por «Sin conexión en vivo» | ☐ |
-| H3 | Justo después, publicar un aviso | Llega al instante por el canal nuevo | ☐ |
+| H1 | Entrar como administrador, abrir F12 → Red (filtro `stream` y `token-servicios`) y dejar la pantalla abierta unos **9 minutos y medio** | La petición `stream` termina sola y aparece **una nueva** `POST …/auth/token-servicios` seguida de **otra** petición `stream` | ✔ |
+| H2 | Mirar el pie del panel (ábrelo después del cambio) | Sigue «En vivo»; no pasó por «Sin conexión en vivo» | ✔ |
+| H3 | Justo después, publicar un aviso | Llega al instante por el canal nuevo | ✔ |
 | H4 | Repetir H1 dos veces más | Se renueva cada ~9,5 minutos, sin acumular conexiones (siempre **una** petición `stream` abierta) | ☐ |
 
 ## I. Seguridad
@@ -231,8 +231,8 @@ Con el administrador conectado, abre F12.
 
 | # | Paso | Debes ver | ✔ |
 |---|---|---|---|
-| I1 | F12 → Aplicación → Almacenamiento local | Existen `auth_token` y `refresh_token`, pero **ninguna entrada con un JWT** (nada que empiece por `eyJ`) | ☐ |
-| I2 | F12 → Red → una llamada a `notificaciones` → Cabeceras | `Authorization: Bearer eyJ…` (un JWT, distinto del token de sesión). Ningún token en la **dirección** de la petición | ☐ |
+| I1 | F12 → Aplicación → Almacenamiento local | Existen `auth_token` y `refresh_token`, pero **ninguna entrada con un JWT** (nada que empiece por `eyJ`) | ✔ |
+| I2 | F12 → Red → una llamada a `notificaciones` → Cabeceras | `Authorization: Bearer eyJ…` (un JWT, distinto del token de sesión). Ningún token en la **dirección** de la petición | ✔ |
 | I3 | Abrir en el navegador `http://localhost:8000/api/v1/notificaciones` (sin token) | `{"message":"Unauthorized"}` | ✔ |
 | I4 | Abrir `http://localhost:8000/api/v1/notificaciones/stream` | Lo mismo: 401 de Kong | ✔ |
 | I5 | `curl -i -X POST http://localhost:8000/interno/eventos` | **404** de Kong: `/interno` no se expone | ✔ |
@@ -247,23 +247,23 @@ Repite A1, A7, C1, C4 y D1 en cada tamaño.
 
 | # | Tamaño | Debes ver | ✔ |
 |---|---|---|---|
-| J1 | **360 px** (móvil) | Sin desplazamiento horizontal de la página. El panel ocupa **todo el ancho**; el botón «Marcar todas leídas» se acorta a «Todas». Los botones miden al menos 44 px de alto. El botón flotante queda abajo a la derecha, **sin tapar** el contenido esencial. Los avisos flotantes caben con 8 px de margen | ☐ |
-| J2 | **768 px** (tableta) | Panel de 440 px a la derecha. La campana del administrador está en la barra superior | ☐ |
-| J3 | **1280 px** (escritorio) | Panel de 440 px a la derecha; la campana del administrador en la barra lateral | ☐ |
-| J4 | **1920 px o más** | El panel sigue siendo de 440 px (no se estira); el texto no se agranda | ☐ |
-| J5 | Girar el dispositivo (o redimensionar) con el panel abierto | El panel se adapta sin cerrarse ni cortarse | ☐ |
-| J6 | En la cocina, con el KDS oscuro | El botón flotante es **cobre** (no azul oscuro, que no se vería) y la insignia contrasta con el fondo | ☐ |
+| J1 | **360 px** (móvil) | Sin desplazamiento horizontal de la página. El panel ocupa **todo el ancho**; el botón «Marcar todas leídas» se acorta a «Todas». Los botones miden al menos 44 px de alto. El botón flotante queda abajo a la derecha, **sin tapar** el contenido esencial. Los avisos flotantes caben con 8 px de margen | ✔ |
+| J2 | **768 px** (tableta) | Panel de 440 px a la derecha. La campana del administrador está en la barra superior | ✔ |
+| J3 | **1280 px** (escritorio) | Panel de 440 px a la derecha; la campana del administrador en la barra lateral | ✔ |
+| J4 | **1920 px o más** | El panel sigue siendo de 440 px (no se estira); el texto no se agranda | ✔ |
+| J5 | Girar el dispositivo (o redimensionar) con el panel abierto | El panel se adapta sin cerrarse ni cortarse | ✔ |
+| J6 | En la cocina, con el KDS oscuro | El botón flotante es **cobre** (no azul oscuro, que no se vería) y la insignia contrasta con el fondo | ✔ |
 
 ## K. Lenguaje y presentación (revisión transversal)
 
 | # | Qué revisar | ✔ |
 |---|---|---|
-| K1 | Ninguna pantalla muestra palabras técnicas: JWT, SSE, Kong, token, ERR_…, outbox, evento | ☐ |
-| K2 | Los montos van en soles con coma de miles y dos decimales en el detalle (`S/ 1,250.00`); los mensajes del aviso usan `S/ 1250.00` (así los envía el servicio) | ☐ |
-| K3 | Sin emojis; los iconos acompañan siempre a un texto | ☐ |
-| K4 | Los textos de los botones son verbos claros: «Marcar leída», «Marcar todas leídas», «Ver detalle», «Entendido», «Reintentar» | ☐ |
-| K5 | Ningún aviso lleva un enlace ni cambia de pantalla al pulsarlo: se lee y se gestiona **en el mismo panel** (sin perder una comanda a medio escribir) | ☐ |
-| K6 | Consola de F12 sin errores rojos durante todo el recorrido | ☐ |
+| K1 | Ninguna pantalla muestra palabras técnicas: JWT, SSE, Kong, token, ERR_…, outbox, evento | ✔ |
+| K2 | Los montos van en soles con coma de miles y dos decimales en el detalle (`S/ 1,250.00`); los mensajes del aviso usan `S/ 1250.00` (así los envía el servicio) | ✔ |
+| K3 | Sin emojis; los iconos acompañan siempre a un texto | ✔ |
+| K4 | Los textos de los botones son verbos claros: «Marcar leída», «Marcar todas leídas», «Ver detalle», «Entendido», «Reintentar» | ✔ |
+| K5 | Ningún aviso lleva un enlace ni cambia de pantalla al pulsarlo: se lee y se gestiona **en el mismo panel** (sin perder una comanda a medio escribir) | ✔ |
+| K6 | Consola de F12 sin errores rojos durante todo el recorrido | ✔ |
 
 ## L. Datos guardados (para quien quiera mirar por dentro)
 
@@ -291,7 +291,7 @@ docker exec restaurantcloudIA_mongo sh -c 'mongosh --quiet -u "$MONGO_INITDB_ROO
 | M1 | Hacer los cobros, la apertura de mesas y el KDS de siempre (sin mirar la campana) | Funcionan como antes: la etapa no cambió ninguna pantalla de trabajo | ☐ |
 | M2 | Reportes de ventas (`/admin/reportes/ventas`) | Siguen cargando; la nueva ruta de Kong no afectó a las demás | ☐ |
 | M3 | `./scripts/smoke-gateway.sh --rapido` y `./scripts/smoke-analitica.sh --rapido` | «Todo correcto» en los dos. Ojo: el segundo anula un comprobante de prueba, y eso es un aviso real: el administrador verá «Comprobante anulado» por S/ 76.00 (márcalo como leído) | ☐ |
-| M4 | Mirar la barra lateral del administrador en escritorio | Hay **una sola** campana (la anterior, un desplegable que mostraba «Notificaciones del Local» y «Ir a Bandeja Central de Auditoría», ya no existe) | ☐ |
+| M4 | Mirar la barra lateral del administrador en escritorio | Hay **una sola** campana (la anterior, un desplegable que mostraba «Notificaciones del Local» y «Ir a Bandeja Central de Auditoría», ya no existe) | ✔ |
 
 ## N. Limpieza al terminar
 
@@ -319,7 +319,7 @@ docker exec restaurantcloudIA_mongo sh -c 'mongosh --quiet -u "$MONGO_INITDB_ROO
 | | |
 |---|---|
 | Fecha | 19 de diciembre de 2026 |
-| Navegador y versión | Ninguno: se recorrió por API (curl, por Kong), MongoDB y Docker, con inicios de sesión reales de cada rol. No se miró ninguna pantalla |
-| Quién probó | Claude (asistente), a pedido del equipo |
-| Pruebas con ✘ (número y qué se vio) | Ninguna. En el humo (`--rapido`), 112 de 113 comprobaciones pasaron; la que falló fue el inicio de sesión del propietario con la contraseña de la semilla (`propietario2026`), que en esta base ya era otra (`propietario20`) |
-| Observaciones | Marcadas ✔ solo las pruebas que se pueden comprobar sin mirar la pantalla: B1, B3, B4, B5, B8, G2, G3, E6, I3 a I9 y L1 a L7. En B3 el aviso llegó al mozo en 1 s; en G4 el aviso apareció solo 102 s después de encender el servicio y su `creada_en` fue la hora del hecho. G1 y G4 quedan sin marcar porque piden ver el pie del panel («Sin conexión en vivo» y «En vivo»); con el servicio caído la bandeja respondió 504 y con MongoDB caído 503 (G5, mensaje del panel sin comprobar). **No se hicieron** B2, B6, B7 ni B9: cerrar el turno de caja estaba bloqueado por 3 mesas con comandas activas (una era de la prueba; las otras dos, `SMKd11a` y `T1`, ya estaban y no se tocaron). B8 se probó con el administrador como quien avisa (la ruta admite cajero y administrador): el primer intento creó un aviso y el segundo no. Quedan por hacer a mano las secciones A, C, D, F, H, J y K (todo lo visual y del navegador), A1 a A12, E1 a E5, G1, G4 a G8, I1 y I2, M y las partes de pantalla de lo demás. Los avisos «Turno #1 pendiente de cierre» y otros nacidos de acciones reales no llevan marca y no se borraron |
+| Navegador y versión | Chromium sin ventana, manejado con Playwright (el que trae el proyecto), a 360, 768, 1280 y 1920 px; más API (curl, por Kong), MongoDB y Docker. Entorno local de desarrollo |
+| Quién probó | Claude (asistente), a pedido del equipo. Sin ojo humano: lo que depende de cómo se ve o se siente (colores, animación, lector de pantalla) solo se midió, no se juzgó |
+| Pruebas con ✘ (número y qué se vio) | Ninguna al cierre. **E5** y **J1** fallaron en la primera pasada y se corrigieron el mismo día, y se repitieron con ✔. E5: al abrir el panel en una segunda pestaña, la lista se recargaba pero el contador seguía en 1; ahora el panel vuelve a pedir el contador al abrirse. J1: en 360 px «Ver detalle», «Marcar leída» y «Todas» medían 36 y 40 px; ahora miden 44 px o más en pantallas angostas (desde 520 px conservan su tamaño) |
+| Observaciones | Por API (primera tanda): B1, B3, B4, B5, B8, G2, G3, E6, I3 a I9 y L1 a L7; en B3 el aviso llegó al mozo en 1 s. En el navegador: A1 a A12 (en A10 la insignia pasa a «9+»; con un aviso crítico es roja y con avisos normales, cobre), C1 a C9 y C11 a C15, D2 a D11, E1 a E4, F1 a F8, G1 (el pie cambia a «Sin conexión en vivo» en 1 s), G4 (vuelve a «En vivo» a los 4 s), G5 («No se pudieron cargar los avisos.» y «Reintentar» a los 3 s), G7, G8, H1 a H3 (el canal se renovó a los 567 s: cierra, `POST token-servicios` y abre otro), I1, I2, J2 a J6, K1 a K6 y M4. Sin errores en la consola, salvo los 502 y 503 esperados al apagar servicios. **D1 sin marcar:** el aviso crítico tiene fondo azul marino con borde y etiqueta rojos, no «rojo oscuro» como dice la guía (el contenido, el rol `alert` y que el mozo no lo vea sí se cumplen). **No se hicieron:** B2, B6, B7 y B9 (cerrar caja estaba bloqueado por 3 mesas con comandas activas; una era de la prueba y las otras dos, `SMKd11a` y `T1`, ya estaban y no se tocaron), C10, F9, F10, G6 (el corte de red de Playwright no cierra un canal ya abierto, no es concluyente), H4 (solo se corrió un ciclo), M1 a M3 y las revisiones humanas de «se entiende» y «llama la atención sin estorbar». B8 se probó con el administrador como quien avisa (la ruta admite cajero y administrador). Los avisos «Turno #1 pendiente de cierre» y otros nacidos de acciones reales no llevan marca y no se borraron; para partir de cero se marcaron como leídos los avisos de los cinco roles |
