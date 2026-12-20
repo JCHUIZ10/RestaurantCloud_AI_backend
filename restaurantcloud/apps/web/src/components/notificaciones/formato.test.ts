@@ -100,6 +100,19 @@ describe('detalleDeAviso', () => {
     expect(f['Listo a las']).toBe('13:42');
   });
 
+  it('plato deshecho: platos devueltos al fuego y quién los devolvió', () => {
+    const f = filas('plato.deshecho', {
+      mesa_numero: '4',
+      items: [{ producto_nombre: 'Lomo saltado', cantidad: 2 }],
+      deshecho_por_nombre: 'Rosa Quispe',
+      fecha: '2026-11-22T13:43:00-05:00',
+    });
+    expect(f['Mesa']).toBe('4');
+    expect(f['Platos']).toBe('2 × Lomo saltado');
+    expect(f['Devuelto por']).toBe('Rosa Quispe');
+    expect(f['Hora']).toBe('13:43');
+  });
+
   it('sustitución: antes y ahora', () => {
     const f = filas('pedido.item_sustituido', {
       mesa_numero: '4',

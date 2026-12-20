@@ -38,6 +38,18 @@ const motivoLegible = (v: unknown): string | null => {
   return t ? (MOTIVOS[t] ?? t.replaceAll('_', ' ')) : null;
 };
 
+/** «2 × Lomo · 1 × Ají» a partir de la lista de platos del aviso; `null` si no hay ninguno legible. */
+const platosDe = (items: unknown): string | null => {
+  const platos = (Array.isArray(items) ? items : [])
+    .map((i) => {
+      const it = i as Record<string, unknown>;
+      const nombre = texto(it.producto_nombre);
+      return nombre ? `${numero(it.cantidad) ?? 1} × ${nombre}` : null;
+    })
+    .filter((x): x is string => x !== null);
+  return platos.length ? platos.join(' · ') : null;
+};
+
 /**
  * Filas del detalle desplegable de un aviso, a partir de los identificadores y montos que trae `datos`.
  * Solo se muestran los campos presentes; un tipo desconocido no tiene detalle (el mensaje ya lo dice todo).
@@ -84,18 +96,17 @@ export function detalleDeAviso(aviso: Pick<AvisoDTO, 'tipo' | 'datos'>): FilaDet
         ['Hora', horaDeIso(d.fecha)],
       );
       break;
-    case 'plato.listo': {
-      const items = Array.isArray(d.items) ? d.items : [];
-      const platos = items
-        .map((i) => {
-          const it = i as Record<string, unknown>;
-          const nombre = texto(it.producto_nombre);
-          return nombre ? `${numero(it.cantidad) ?? 1} × ${nombre}` : null;
-        })
-        .filter((x): x is string => x !== null);
-      filas.push(['Mesa', texto(d.mesa_numero)], ['Platos', platos.length ? platos.join(' · ') : null], ['Listo a las', horaDeIso(d.fecha)]);
+    case 'plato.listo':
+      filas.push(['Mesa', texto(d.mesa_numero)], ['Platos', platosDe(d.items)], ['Listo a las', horaDeIso(d.fecha)]);
       break;
-    }
+    case 'plato.deshecho':
+      filas.push(
+        ['Mesa', texto(d.mesa_numero)],
+        ['Platos', platosDe(d.items)],
+        ['Devuelto por', texto(d.deshecho_por_nombre)],
+        ['Hora', horaDeIso(d.fecha)],
+      );
+      break;
     case 'caja.turno_previo_pendiente':
       filas.push(
         ['Turno', numero(d.turno_correlativo) === null ? null : `#${String(numero(d.turno_correlativo)).padStart(3, '0')}`],
