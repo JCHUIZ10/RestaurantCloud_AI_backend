@@ -178,4 +178,9 @@ Marca aquí el resultado de la ronda:
 | 5. Casos de borde | ☐ Correcto ☐ Con fallos | |
 | 6. Consulta periódica | ☐ Correcto ☐ Con fallos | |
 
-Antes de pasar a producción, además: `APP_URL` debe ser la **URL pública de la API**, porque el enlace de descarga del PDF se construye a partir de ella. Comprueba que el enlace del paso 2.3 abre desde el teléfono con datos móviles, no solo desde la red local.
+Antes de pasar a producción, además:
+
+- **No hace falta tocar código.** El enlace de descarga del PDF se arma con el dominio y el protocolo con que llega la petición, no con `APP_URL` (comprobado el 2026-12-19: con `Host: api.ejemplo.pe` y `X-Forwarded-Proto: https` devuelve `https://api.ejemplo.pe/…/pdf`). La API confía en los proxies (`trustProxies('*')`).
+- **Verifica el protocolo.** En producción la petición pasa por Caddy y luego por Kong. Kong no tiene `trusted_ips` configurado, así que podría reescribir `X-Forwarded-Proto` como `http` y el enlace saldría con `http://`. Si pasa, hay que configurar `KONG_TRUSTED_IPS` con la red de Caddy.
+- **Prueba final (abierta):** cobra una vez en producción, abre el enlace del QR desde el teléfono **con datos móviles**, pulsa «Descargar» y comprueba que el PDF baja y que su dirección empieza con `https://` y con tu dominio.
+- `APP_URL` conviene dejarlo con el dominio público de todos modos, para los correos y otras rutas que se generan fuera de una petición.
