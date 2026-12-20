@@ -31,3 +31,7 @@ doc-2u/evidencias/
 
 # Maquetas interinas de diseño UI
 implementacion/design-ui/propuestas/
+
+# Python compilado
+__pycache__/
+*.pyc
