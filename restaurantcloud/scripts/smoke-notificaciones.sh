@@ -2,8 +2,9 @@
 # Prueba de humo de ms-notificaciones: acción real del núcleo -> outbox -> worker -> MongoDB -> bandeja y SSE por Kong.
 #
 # Hace lo que haría el personal del restaurante, contra el Compose en marcha, y comprueba cada eslabón: que un plato
-# marcado como agotado y un plato anulado ya preparado lleguen como aviso al rol correcto, que la bandeja los muestre a
-# través de Kong, que un flujo SSE abierto los reciba al instante, que reenviar un evento no duplique el aviso, que
+# marcado como agotado, un plato anulado ya preparado y un plato listo que cocina deshace lleguen como aviso a quien
+# corresponde, que la bandeja los muestre a través
+# de Kong, que un flujo SSE abierto los reciba al instante, que reenviar un evento no duplique el aviso, que
 # empresa, sede, rol y usuario no se mezclen, que un token o una firma fuera de regla se rechacen (sabiendo QUIÉN los
 # rechazó: Kong o el servicio), que /interno no se vea desde fuera y que, si ms-notificaciones cae, el núcleo siga
 # operando y los avisos lleguen solos al encenderla.
@@ -390,6 +391,7 @@ entrega_entregada() { [ -n "$1" ] && [ "$(estado_de_entrega "$1")" = entregado ]
 entrega_con_fallo() { [ -n "$1" ] && [ "$(sql "select coalesce(intentos, 0) >= 1 from outbox_entrega where evento_id = '$1' and destino = 'ms-notificaciones'")" = t ]; }
 tabla_de_entrega() { sql_tabla "select e.tipo_evento, oe.destino, oe.estado, oe.intentos, oe.fallos_receptor, oe.motivo_fallo, oe.reenvios, oe.entregado_en from outbox_entrega oe join outbox_event e on e.id = oe.evento_id where e.id = '$1'"; }
 evento_de_producto() { sql "select id from outbox_event where tipo_evento = 'producto.agotado' and agregado_id = '$1' order by created_at desc limit 1"; }
+evento_de_plato() { sql "select id from outbox_event where tipo_evento = '$1' and payload::text like '%$2%' order by created_at desc limit 1"; } # tipo, id del plato
 evento_de_anulacion() { sql "select id from outbox_event where tipo_evento = 'pedido.anulado' and payload::text like '%$1%' order by created_at desc limit 1"; }
 
 # Avisos que tiene MongoDB de un evento: «rol:severidad» separados por coma, en orden.
@@ -623,6 +625,61 @@ afirmar "El propietario no ve la anulación" 0 "$(cuantos "$BANDEJA" pedido.anul
 
 kong GET "$R_TOTAL" "${JWT_REAL[cocina]}" ""
 afirmar "El contador de cocina sube en 1 con el aviso crítico" "$((BASE_COCINA + 1))" "$(php_eval "$HTTP_BODY" 'return $d["datos"]["total"] ?? "?";')"
+
+# ------------------------------------------------------------------ B2. deshacer un plato listo
+
+titulo "B2. Cocina marca un plato listo, lo deshace y el mozo de la comanda se entera"
+
+# Un plato en el fuego y de la misma comanda, cuyo mozo es el de la prueba (el aviso es personal).
+ITEM_DESHACER=$(nuevo_item en_preparacion)
+
+INICIO_B2=$(ahora)
+kong PATCH "/api/v1/cocina/items/$ITEM_DESHACER/estado" "$SESION_COCINA" "" -H 'Content-Type: application/json' --data-binary '{"estado":"listo"}'
+guardar "B2-listo-respuesta.json" "$HTTP_BODY"
+afirmar "PATCH .../cocina/items/{id}/estado (cocina, por Kong) responde 200" 200 "$HTTP_CODE"
+
+EVENTO_LISTO=$(evento_de_plato plato.listo "$ITEM_DESHACER")
+if [ -z "$EVENTO_LISTO" ]; then
+    mal "El núcleo no publicó plato.listo"
+else
+    ok "El núcleo publicó plato.listo ($EVENTO_LISTO)"
+    esperar_hasta 90 entrega_entregada "$EVENTO_LISTO" && ok "plato.listo se entregó a ms-notificaciones" || mal "plato.listo no se entregó en 90 s (estado: $(estado_de_entrega "$EVENTO_LISTO"))"
+fi
+pedir_bandeja "${JWT_REAL[mozo]}"
+afirmar "El mozo ve «Pedido listo» como info" 1 "$(cuantos "$BANDEJA" plato.listo info)"
+
+kong POST "/api/v1/cocina/items/$ITEM_DESHACER/deshacer" "$SESION_COCINA" "" -H 'Content-Type: application/json' --data-binary '{}'
+guardar "B2-deshacer-respuesta.json" "$HTTP_BODY"
+afirmar "POST .../cocina/items/{id}/deshacer (cocina, por Kong) responde 200" 200 "$HTTP_CODE"
+afirmar "El plato volvió al fuego en el núcleo" en_preparacion "$(sql "select estado from pedido_item where id = '$ITEM_DESHACER'")"
+
+EVENTO_DESHECHO=$(evento_de_plato plato.deshecho "$ITEM_DESHACER")
+if [ -z "$EVENTO_DESHECHO" ]; then
+    mal "El núcleo no publicó plato.deshecho"
+else
+    ok "El núcleo publicó plato.deshecho ($EVENTO_DESHECHO)"
+    if esperar_hasta 90 entrega_entregada "$EVENTO_DESHECHO"; then
+        ok "plato.deshecho se entregó a ms-notificaciones en $(($(ahora) - INICIO_B2)) s desde el «listo»"
+    else
+        mal "plato.deshecho no se entregó en 90 s (estado: $(estado_de_entrega "$EVENTO_DESHECHO"))"
+    fi
+    afirmar "MongoDB guardó un solo aviso, personal para el mozo de la comanda y de alerta" "usuario:$MOZO:alerta" \
+        "$(mongo "print(db.notificaciones.find({evento_id: '$EVENTO_DESHECHO'}).toArray().map(d => d.destinatario.tipo + ':' + d.destinatario.usuario_id + ':' + d.severidad).join(','))" | tr -d '\r')"
+    guardar "B2-outbox_entrega.txt" "$(tabla_de_entrega "$EVENTO_DESHECHO")"
+fi
+
+pedir_bandeja "${JWT_REAL[mozo]}"
+afirmar "El mozo ve «Plato devuelto a cocina» como alerta" 1 "$(cuantos "$BANDEJA" plato.deshecho alerta)"
+afirmar "El aviso «Pedido listo» anterior sigue en su bandeja" 1 "$(cuantos "$BANDEJA" plato.listo info)"
+guardar_json "B2-bandeja-mozo.json" "$BANDEJA"
+pedir_bandeja "${JWT_REAL[cocina]}"
+afirmar "Cocina no recibe el aviso: lo hizo ella" 0 "$(cuantos "$BANDEJA" plato.deshecho)"
+pedir_bandeja "${JWT_REAL[admin]}"
+afirmar "El administrador tampoco: es un aviso personal del mozo" 0 "$(cuantos "$BANDEJA" plato.deshecho)"
+
+kong POST "/api/v1/cocina/items/$ITEM_DESHACER/deshacer" "$SESION_COCINA" "" -H 'Content-Type: application/json' --data-binary '{}'
+afirmar "Un segundo Deshacer sobre el mismo plato se rechaza (422)" 422 "$HTTP_CODE"
+afirmar "El Deshacer rechazado no publica otro plato.deshecho" 1 "$(sql "select count(*) from outbox_event where tipo_evento = 'plato.deshecho' and payload::text like '%$ITEM_DESHACER%'")"
 
 # ------------------------------------------------------------------ C. tiempo real
 

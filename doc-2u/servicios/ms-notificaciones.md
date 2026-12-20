@@ -2,7 +2,7 @@
 
 Estructura y reglas comunes: [README.md](README.md).
 
-**Estado:** implementada y probada (etapa 7 cerrada). Pruebas: `services/notificaciones` (231, contra MongoDB real) y `restaurantcloud/scripts/smoke-notificaciones.sh` (129 comprobaciones de punta a punta: acciones reales del núcleo, bandeja y SSE por Kong, reenvío sin duplicados, aislamiento, tokens y firmas fuera de regla y caída del servicio).
+**Estado:** implementada y probada (etapa 7 cerrada). Pruebas: `services/notificaciones` (231, contra MongoDB real) y `restaurantcloud/scripts/smoke-notificaciones.sh` (144 comprobaciones de punta a punta: acciones reales del núcleo, bandeja y SSE por Kong, reenvío sin duplicados, aislamiento, tokens y firmas fuera de regla y caída del servicio).
 
 ## 1. Identificación
 
