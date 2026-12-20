@@ -4,7 +4,6 @@ Documentos de trabajo **ya implementado** que esperan una prueba manual antes de
 
 | Documento | Qué falta probar | Guía de prueba |
 |---|---|---|
-| [PLAN_PENDIENTE_COMPROBANTES_MINIO_03B.md](PLAN_PENDIENTE_COMPROBANTES_MINIO_03B.md) | Página pública, descarga del PDF, recuperación y fallo permanente | Pruebas concluidas (la guía se eliminó; su registro está en el historial de git) |
 | [PLAN_PENDIENTE_PERSONAL_4B.md](PLAN_PENDIENTE_PERSONAL_4B.md) | Desactivar con y sin mesas, bloqueo por caja abierta, cierre de sesión del desactivado y reactivación | [personal-desactivacion-pruebas-manuales.md](../../restaurantcloud/prueba-manual/personal-desactivacion-pruebas-manuales.md) |
 
 ## Cómo se depura esta carpeta
