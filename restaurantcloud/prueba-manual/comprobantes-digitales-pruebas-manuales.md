@@ -7,8 +7,8 @@ Lista para recorrer a mano lo que cambió al cerrar CU-CAJA-03B: del cobro en Ca
 Qué ya está probado y qué añade esta lista:
 
 - **Ya probado por código:**
-  - 37 pruebas del núcleo Laravel: descarga del PDF, estado `error`, tope de intentos, despacho del scheduler y cobro fiscal, con MinIO real.
-  - 245 pruebas del frontend, incluidas las 4 de la página pública y las 7 del hook `usePollingSeguro`.
+  - 88 pruebas del núcleo Laravel en los 6 archivos de comprobantes y outbox (ejecutadas el 2026-12-19): descarga del PDF, estado `error`, tope de intentos, despacho del scheduler y cobro fiscal, con MinIO real.
+  - 347 pruebas del frontend (ejecutadas el 2026-12-19), incluidas las 4 de la página pública y las 7 del hook `usePollingSeguro`.
   - **Recuperación comprobada de punta a punta con Docker:** con el worker detenido y el trabajo perdido en Redis, el scheduler lo reenvía y el PDF aparece. Con un fallo permanente, el evento se detiene en 6 intentos y la página pública informa `error`.
 - **Lo que esta lista añade:** lo que solo ve una persona (si el aviso se entiende, si el botón cambia a tiempo, si el PDF se ve bien en el teléfono), el navegador real, la cámara escaneando el QR y las acciones hechas desde la aplicación.
 
@@ -78,12 +78,12 @@ ultimo() {
 
 Haz esta prueba justo después del cobro, desde el teléfono o con el navegador en modo móvil (ancho menor a 768 px).
 
-- [ ] **2.1 Escanear el QR.** Escanea el QR del modal con el teléfono (o abre el enlace de inmediato). **Debes ver:** el ticket con los datos fiscales y, según el momento, el botón **«PDF en generación»** deshabilitado.
-- [ ] **2.2 Se actualiza sola.** No recargues la página. **Debes ver:** en unos segundos el botón cambia a **«Descargar Comprobante PDF Oficial»** y se habilita. En escritorio dice **«Descargar PDF Oficial»**.
-- [ ] **2.3 Descarga.** Pulsa el botón. **Debes ver:** el PDF se abre en una pestaña nueva, con el nombre `BOLETA-B001-…pdf` o el que corresponda. Compara con la página: emisor, cliente, serie y número, ítems, cantidades, precios, IGV, total y medio de pago deben **coincidir**. Que el diseño sea distinto es normal.
-- [~] **2.4 El PDF no deja rastro.** En las herramientas del navegador (pestaña Red), la respuesta del PDF trae `Cache-Control: private, no-store` y la URL **no contiene** rutas internas de MinIO (`privado/empresas/…`). *(API ✅: `Cache-Control: no-store, private`, `application/pdf`, `nosniff`, PDF válido; falta mirar la URL en la pestaña Red del navegador.)*
-- [ ] **2.5 Pestaña oculta.** Con el botón aún en «generando» (haz un cobro nuevo), cambia a otra pestaña durante 10 segundos. **Debes ver:** en Red no salen consultas mientras la pestaña está oculta; al volver, hay una consulta inmediata.
-- [ ] **2.6 Escritorio.** Abre el enlace en una ventana ancha. **Debes ver:** la hoja A4 y, a la derecha, el panel «Descargar & Archivar» con el mismo comportamiento.
+- [~] **2.1 Escanear el QR.** *(Navegador automatizado ✅ 2026-12-19, móvil emulado 390 px: datos fiscales y botón deshabilitado. Falta escanear con la cámara de un teléfono real.)* Escanea el QR del modal con el teléfono (o abre el enlace de inmediato). **Debes ver:** el ticket con los datos fiscales y, según el momento, el botón deshabilitado: **«Preparando el PDF…»** en móvil y **«PDF en generación»** en escritorio.
+- [x] **2.2 Se actualiza sola.** *(Navegador ✅: el botón se habilitó solo 15 s después de arrancar el worker, sin recargar.)* No recargues la página. **Debes ver:** en unos segundos el botón cambia a **«Descargar PDF»** y se habilita. En escritorio dice **«Descargar PDF Oficial»**.
+- [~] **2.3 Descarga.** *(Navegador ✅: el clic pide `/pdf` y responde 200 `application/pdf`, `inline; filename=BOLETA-B001-00000018.pdf`, en móvil y escritorio. Falta abrir el PDF y comparar su contenido con la página.)* Pulsa el botón. **Debes ver:** el PDF se abre en una pestaña nueva, con el nombre `BOLETA-B001-…pdf` o el que corresponda. Compara con la página: emisor, cliente, serie y número, ítems, cantidades, precios, IGV, total y medio de pago deben **coincidir**. Que el diseño sea distinto es normal.
+- [x] **2.4 El PDF no deja rastro.** En las herramientas del navegador (pestaña Red), la respuesta del PDF trae `Cache-Control: private, no-store` y la URL **no contiene** rutas internas de MinIO (`privado/empresas/…`). *(API ✅: `Cache-Control: no-store, private`, `application/pdf`, `nosniff`, PDF válido; navegador ✅: `Cache-Control: no-store, private` y la URL del PDF es `/api/v1/public/comprobantes/{token}/pdf`, sin rutas de MinIO.)*
+- [x] **2.5 Pestaña oculta.** *(Navegador ✅ con visibilidad emulada: 0 consultas durante 10 s oculta y 1 inmediata al volver.)* Con el botón aún en «generando» (haz un cobro nuevo), cambia a otra pestaña durante 10 segundos. **Debes ver:** en Red no salen consultas mientras la pestaña está oculta; al volver, hay una consulta inmediata.
+- [~] **2.6 Escritorio.** *(Navegador ✅: aparece el panel «Descargar & Archivar» y el botón se comporta igual. Falta mirar a ojo la hoja A4.)* Abre el enlace en una ventana ancha. **Debes ver:** la hoja A4 y, a la derecha, el panel «Descargar & Archivar» con el mismo comportamiento.
 
 ## 3. Recuperación cuando la cola falla
 
@@ -119,8 +119,8 @@ Simula un MinIO caído hasta agotar los intentos. Dura unos minutos; para acorta
   ```
 
   Con `intentos = 6` el scheduler **ya no lo reenvía**: `docker compose exec api php artisan outbox:despachar-comprobantes` informa 0 eventos.
-- [~] **4.3 La página lo dice.** *(API ✅: estado público `error`, sin PDF; el endpoint del PDF responde 409. Falta ver el botón «PDF no disponible» y el aviso ámbar.)* Recarga el enlace del comprobante. **Debes ver:** el botón **«PDF no disponible»** deshabilitado y, debajo, el aviso ámbar «El PDF no está disponible por ahora. Este comprobante web es válido…». Los datos fiscales siguen visibles.
-- [ ] **4.4 Una página abierta durante el fallo.** Repite el cobro con `minio` detenido y deja la página abierta sin recargar. **Debes ver:** primero «PDF en generación»; pasado **un minuto** aparece el aviso gris «El PDF está tardando más de lo normal…» y la página **deja de consultar** (en Red ya no salen peticiones).
+- [x] **4.3 La página lo dice.** *(✅ API: estado `error` y PDF 409. Navegador: botón «PDF no disponible» deshabilitado, aviso ámbar «El PDF no está disponible por ahora. Este comprobante es válido: guarda el enlace…» y datos fiscales visibles. El evento se forzó a `fallido` con 6 intentos por SQL.)* Recarga el enlace del comprobante. **Debes ver:** el botón **«PDF no disponible»** deshabilitado y, debajo, el aviso ámbar «El PDF no está disponible por ahora. Este comprobante web es válido…». Los datos fiscales siguen visibles.
+- [x] **4.4 Una página abierta durante el fallo.** *(Navegador ✅: a ~50 s sin aviso, a ~75 s aparece «El PDF está tardando más de lo normal…» y en los 20 s siguientes hay 0 consultas. Se hizo con el worker detenido, no con `minio`; para la página es lo mismo.)* Repite el cobro con `minio` detenido y deja la página abierta sin recargar. **Debes ver:** primero «PDF en generación»; pasado **un minuto** aparece el aviso gris «El PDF está tardando más de lo normal…» y la página **deja de consultar** (en Red ya no salen peticiones).
 - [x] **4.5 Reproceso manual.** *(✅ con `minio` de nuevo arriba y el evento reiniciado, B001-17 pasó a `procesado`/`pdf 1` en 50 s y su PDF se descarga.)* Enciende `minio` (`docker compose start minio`) y reinicia el evento:
 
   ```bash
@@ -131,10 +131,11 @@ Simula un MinIO caído hasta agotar los intentos. Dura unos minutos; para acorta
 
 ## 5. Casos de borde de la página pública
 
-- [x] **5.1 Enlace inexistente.** Abre `/c/00000000-0000-4000-8000-000000000000`. **Debes ver:** el mensaje de comprobante no encontrado, sin errores de pantalla en blanco. *(API ✅: 404 `COMPROBANTE_NO_ENCONTRADO`; falta ver la pantalla.)*
-- [~] **5.2 Enlace mal formado.** Abre `/c/abc`. **Debes ver:** el mismo mensaje. *(API ✅: mismo 404; falta ver la pantalla.)*
-- [~] **5.3 Comprobante anulado.** *(API ✅: nota de crédito BC01-7 sobre B001-12; la página de B001-12 pasa a `anulado` con la nota vinculada, y ambos PDF se descargan. Falta ver la marca «ANULADO» y el aviso en pantalla.)* Anula un comprobante con nota de crédito y abre su enlace. **Debes ver:** la marca «ANULADO», el aviso con la nota de crédito y el PDF disponible o en generación según el caso.
-- [~] **5.4 Nota de crédito.** Abre el enlace de la nota de crédito. **Debes ver:** el aviso con el documento que modifica y su propio PDF. *(API ✅: BC01-6 es `nota_credito` y su PDF se descarga; falta ver el aviso en pantalla.)*
+- [x] **5.1 Enlace inexistente.** Abre `/c/00000000-0000-4000-8000-000000000000`. **Debes ver:** «No encontramos un comprobante con ese código…», con el campo de búsqueda y la ayuda de dónde está el código, sin pantalla en blanco. *(✅ 2026-12-19, navegador. Se corrigió antes el mensaje, que decía «Ocurrió un error».)*
+- [x] **5.2 Enlace mal formado.** Abre `/c/abc`. **Debes ver:** el mismo mensaje. *(✅ navegador.)*
+- [x] **5.2b Buscar desde «Consultar Comprobante».** Abre `/comprobante`. **Debes ver:** el campo con el ejemplo `4a08fba5-…` y la ayuda «Es la parte final del enlace que aparece bajo el QR de tu ticket». Pega solo el código, o el enlace completo `…/c/{código}`, y pulsa buscar. **Debes ver:** el comprobante en ambos casos. Escribir `B001-18` **no** funciona, y es a propósito: la serie y el número son consecutivos y permitirían recorrer los comprobantes de otros clientes. *(✅ navegador, 2026-12-19.)*
+- [x] **5.3 Comprobante anulado.** *(✅ nota de crédito BC01-7 sobre B001-12. Navegador: la página muestra «ANULADO», menciona BC01-7 y el PDF está disponible.)* Anula un comprobante con nota de crédito y abre su enlace. **Debes ver:** la marca «ANULADO», el aviso con la nota de crédito y el PDF disponible o en generación según el caso.
+- [x] **5.4 Nota de crédito.** Abre el enlace de la nota de crédito. **Debes ver:** el aviso con el documento que modifica y su propio PDF. *(✅ BC01-7 en navegador: sin marca «ANULADO», menciona el documento que modifica (B001-12) y tiene su propio PDF.)*
 - [x] **5.5 Límite de consultas.** Recarga la página más de 30 veces en un minuto. **Debes ver:** una respuesta «demasiadas solicitudes» (429) y, pasado el minuto, el acceso normal. *(API ✅: 429 a partir de la consulta 27 de 35; el límite saltó antes de 30 porque ya había consultas previas en el minuto.)*
 
 ## 6. Consulta periódica segura en KDS, mozo y Caja
@@ -153,15 +154,15 @@ Estas pantallas ya no hacen consultas «a ciegas» cada pocos segundos. Cada pru
 
 ### Registro de ejecución (2026-12-19, por API)
 
-Hecha con `curl` contra `localhost:8080`, sin navegador. Se abrió un turno de caja de prueba (S/ 100) y quedó **abierto**; ciérralo desde Caja antes de la ronda manual si lo necesitas cerrado. Datos creados: comprobantes B001-12 a B001-17 (mesas 01 a 04, todas liberadas al cobrar) y la nota de crédito BC01-7, que anula B001-12. `minio` quedó encendido.
+Hecha con `curl` contra `localhost:8080` y con Chromium automatizado (Playwright) sobre `localhost:5173`; la visibilidad de la pestaña se emuló por código. Se abrió un turno de caja de prueba (S/ 100) y quedó **abierto**; ciérralo desde Caja antes de la ronda manual si lo necesitas cerrado. Datos creados: comprobantes B001-12 a B001-20 (mesas 01 a 04, todas liberadas al cobrar) y la nota de crédito BC01-7, que anula B001-12. `minio` quedó encendido.
 
 | Bloque | Estado | Pendiente para una persona |
 |---|---|---|
-| 1 | 1.3 ✅. 1.1 y 1.2 por API | Modal con QR y botones, página abierta en el navegador |
-| 2 | Solo cabeceras de 2.4 | 2.1 a 2.3, 2.5, 2.6 (teléfono, botón que cambia solo, PDF a la vista, pestaña oculta) |
+| 1 | 1.3 ✅. 1.1 y 1.2 por API y navegador | Modal con QR y botones, página abierta en el navegador |
+| 2 | 2.2, 2.4 y 2.5 ✅. 2.1, 2.3 y 2.6 en navegador | Escanear el QR con el teléfono, abrir el PDF y comparar su contenido, ver la hoja A4 |
 | 3 | 3.1, 3.2 y 3.3 ✅ | — |
-| 4 | 4.1, 4.2 y 4.5 ✅. 4.3 por API | 4.4 (aviso gris y parada de consultas), 4.3 en pantalla |
-| 5 | 5.1, 5.5 ✅. 5.2, 5.3 y 5.4 por API | Ver las pantallas |
+| 4 | 4.1 a 4.5 ✅ | Ver el modal de Caja con el QR (4.1) |
+| 5 | 5.1 a 5.5 ✅, más 5.2b (buscador) | — |
 | 6 | No ejecutado | Todo (pantallas KDS, mozo y Caja) |
 
 Observación: el flujo de cobro por API exige servir todos los ítems antes de cobrar (`PEDIDO_CON_PLATOS_PENDIENTES`), y los de cocina deben pasar por `en_preparacion` y `listo`.
