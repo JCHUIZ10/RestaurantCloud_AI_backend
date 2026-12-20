@@ -495,7 +495,7 @@ export const CocinaKdsPage: React.FC = () => {
             onClick={refrescar}
             className="px-2 py-0.5 rounded bg-amber-600 text-slate-950 font-bold hover:bg-amber-500"
           >
-            Reconectar Ahora
+            Reintentar ahora
           </button>
         </div>
       )}
