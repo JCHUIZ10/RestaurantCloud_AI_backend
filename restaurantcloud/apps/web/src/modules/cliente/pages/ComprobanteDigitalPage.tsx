@@ -64,10 +64,14 @@ export const ComprobanteDigitalPage: React.FC = () => {
           );
         }
       })
-      .catch(() => {
+      .catch((error: { response?: { status?: number } }) => {
         if (isMounted) {
           setComprobante(null);
-          setErrorMensaje('Ocurrió un error al cargar el comprobante electrónico.');
+          setErrorMensaje(
+            error?.response?.status === 404
+              ? null
+              : 'Ocurrió un error al cargar el comprobante electrónico.'
+          );
         }
       })
       .finally(() => {
@@ -191,7 +195,7 @@ export const ComprobanteDigitalPage: React.FC = () => {
     return (
       <div className="w-full py-10 px-4 sm:px-6 relative">
         <ComprobanteZeroDeadEnd
-          onBuscarCodigo={(codigo) => navigate(ROUTES.COMPROBANTE_DIRECTO(codigo))}
+          onBuscarCodigo={(codigo) => navigate(ROUTES.COMPROBANTE_DIRECTO(encodeURIComponent(codigo)))}
           mensajeError={errorMensaje}
           modoInicial={!tokenParam}
         />

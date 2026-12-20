@@ -3,6 +3,8 @@ import { motion } from 'framer-motion';
 import { Search, ShieldAlert, MessageCircle, Utensils } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ROUTES } from '@/router/routes.constants';
+import { IS_REAL_API } from '@/services/serviceAdapter';
+import { extraerCodigoComprobante } from '../utils/extraerCodigoComprobante';
 
 interface ComprobanteZeroDeadEndProps {
   onBuscarCodigo: (codigo: string) => void;
@@ -19,8 +21,9 @@ export const ComprobanteZeroDeadEnd: React.FC<ComprobanteZeroDeadEndProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (codigoInput.trim()) {
-      onBuscarCodigo(codigoInput.trim());
+    const codigo = extraerCodigoComprobante(codigoInput);
+    if (codigo) {
+      onBuscarCodigo(codigo);
     }
   };
 
@@ -42,9 +45,9 @@ export const ComprobanteZeroDeadEnd: React.FC<ComprobanteZeroDeadEndProps> = ({
         </h2>
         <p className="font-sans text-xs sm:text-sm text-aurea-navy/70 leading-relaxed max-w-sm mx-auto">
           {modoInicial
-            ? 'Ingresa el código o serie-número recibido en tu consumo para consultar y descargar tu boleta o factura:'
+            ? 'Ingresa el código de tu comprobante o pega el enlace de tu ticket para consultar y descargar tu boleta o factura:'
             : mensajeError ||
-              'No encontramos un comprobante con el enlace suministrado. Si cuentas con el código de tu ticket, ingrésalo a continuación:'}
+              'No encontramos un comprobante con ese código. Revisa que esté completo o pega el enlace de tu ticket:'}
         </p>
       </div>
 
@@ -55,7 +58,8 @@ export const ComprobanteZeroDeadEnd: React.FC<ComprobanteZeroDeadEndProps> = ({
             type="text"
             value={codigoInput}
             onChange={(e) => setCodigoInput(e.target.value)}
-            placeholder="Ej: B001-0012894 o token-boleta-demo"
+            placeholder={IS_REAL_API ? 'Ej: 4a08fba5-485e-4f15-84a8-d821dc91d497' : 'Ej: B001-0012894 o token-boleta-demo'}
+            aria-label="Código del comprobante"
             className="w-full pl-4 pr-11 py-3 rounded-xl bg-[#FFF9F0]/60 border-2 border-aurea-copper/25 text-sm font-mono text-aurea-navy placeholder:text-aurea-navy/40 focus:outline-none focus:border-aurea-copper focus:ring-2 focus:ring-aurea-copper/20 transition-all text-center"
           />
           <button
@@ -67,9 +71,14 @@ export const ComprobanteZeroDeadEnd: React.FC<ComprobanteZeroDeadEndProps> = ({
           </button>
         </div>
 
-        <p className="text-[11px] text-aurea-navy/50 font-sans">
-          Prueba con los demos: <span className="font-mono font-bold text-aurea-copper">B001-0012894</span> o <span className="font-mono font-bold text-aurea-copper">F001-0004521</span>
+        <p className="text-[11px] text-aurea-navy/50 font-sans leading-relaxed">
+          ¿Dónde está el código? Es la parte final del enlace que aparece bajo el QR de tu ticket (lo que va después de <span className="font-mono">/c/</span>). También puedes pegar el enlace completo.
         </p>
+        {!IS_REAL_API && (
+          <p className="text-[11px] text-aurea-navy/50 font-sans">
+            Prueba con los demos: <span className="font-mono font-bold text-aurea-copper">B001-0012894</span> o <span className="font-mono font-bold text-aurea-copper">F001-0004521</span>
+          </p>
+        )}
       </form>
 
       {/* Nota de Privacidad y Anti-Scraping */}

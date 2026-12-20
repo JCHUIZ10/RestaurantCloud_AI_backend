@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { ComprobantePublicoDTO } from '@/types/comprobante';
 
@@ -109,5 +109,48 @@ describe('ComprobanteDigitalPage: estado del PDF', () => {
 
     await avanzar(15_000);
     expect(api.apiGet).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ComprobanteDigitalPage: código no encontrado', () => {
+  beforeEach(() => {
+    api.apiGet.mockReset();
+  });
+
+  function montarEn(ruta: string) {
+    return render(
+      <MemoryRouter initialEntries={[ruta]}>
+        <Routes>
+          <Route path="/c/:token" element={<ComprobanteDigitalPage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+  }
+
+  it('con un 404 explica que no hay comprobante con ese código, sin hablar de error', async () => {
+    api.apiGet.mockRejectedValue({ response: { status: 404 } });
+    montarEn('/c/00000000-0000-4000-8000-000000000000');
+
+    expect(await screen.findByText(/No encontramos un comprobante con ese código/i)).toBeTruthy();
+    expect(screen.queryByText(/Ocurrió un error/i)).toBeNull();
+  });
+
+  it('con una falla distinta de 404 avisa que ocurrió un error', async () => {
+    api.apiGet.mockRejectedValue({ response: { status: 500 } });
+    montarEn(`/c/${TOKEN}`);
+
+    expect(await screen.findByText(/Ocurrió un error al cargar el comprobante/i)).toBeTruthy();
+  });
+
+  it('al pegar el enlace completo consulta solo el código', async () => {
+    api.apiGet.mockRejectedValueOnce({ response: { status: 404 } });
+    api.apiGet.mockResolvedValue(comprobanteCon(disponible));
+    montarEn('/c/abc');
+
+    const campo = await screen.findByLabelText('Código del comprobante');
+    fireEvent.change(campo, { target: { value: `https://app.restaurante.pe/c/${TOKEN}` } });
+    fireEvent.click(screen.getByLabelText('Buscar comprobante'));
+
+    await waitFor(() => expect(api.apiGet).toHaveBeenLastCalledWith(`/public/comprobantes/${TOKEN}`));
   });
 });
