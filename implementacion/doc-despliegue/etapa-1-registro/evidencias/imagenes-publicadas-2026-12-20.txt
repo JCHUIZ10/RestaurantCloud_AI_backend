@@ -1,0 +1,22 @@
+﻿Artifact Registry rc-registro (southamerica-west1) - 20/12/2026 - etiqueta v3.0.0-ed8ff77
+
+Imagen | etiqueta | digest
+api | v3.0.0-ed8ff77 | sha256:04cb0b221b448ea52a7716fe6c0d9109e175a0a26a90aec1c94eaa380268a0af
+web | v3.0.0-ed8ff77 | sha256:ba6859135615c5250f4fa4f10a326f12c189c5fd2a4403aa88a1ade5b45c1226
+analitica | v3.0.0-ed8ff77 | sha256:67cfbf54ac062fb48ba4aa998ee7dccb7376e54f76e398da68f81854814ba46c
+pronostico | v3.0.0-ed8ff77 | sha256:0e5680dfded29f314ce37a0d757e36ed67c1947db0450f12d30acb1bd958b6fd
+notificaciones | v3.0.0-ed8ff77 | sha256:29524b49846f5a51110cd8189035fb40321e9ef4d870231604db6b6196f56091
+
+== gcloud artifacts docker images list (solo las etiquetadas)
+southamerica-west1-docker.pkg.dev/eloquent-optics-510915-b3/rc-registro/analitica	v3.0.0-ed8ff77	2026-12-20 23:22
+southamerica-west1-docker.pkg.dev/eloquent-optics-510915-b3/rc-registro/api	v3.0.0-ed8ff77	2026-12-20 23:21
+southamerica-west1-docker.pkg.dev/eloquent-optics-510915-b3/rc-registro/notificaciones	v3.0.0-ed8ff77	2026-12-20 23:23
+southamerica-west1-docker.pkg.dev/eloquent-optics-510915-b3/rc-registro/pronostico	v3.0.0-ed8ff77	2026-12-20 23:23
+southamerica-west1-docker.pkg.dev/eloquent-optics-510915-b3/rc-registro/web	v3.0.0-ed8ff77	2026-12-20 23:22
+
+== Repositorio
+REPOSITORY: rc-registro
+FORMAT: DOCKER
+TAMANO: 435.1 MiB
+LABELS: app=restaurantcloud,etapa=1
+

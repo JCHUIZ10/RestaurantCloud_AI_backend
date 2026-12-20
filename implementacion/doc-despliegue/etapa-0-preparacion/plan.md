@@ -2,7 +2,7 @@
 
 **Estado:** propuesta, pendiente de aprobación del grupo · **Fecha:** 20/12/2026 · **Rama:** `betta`
 **Viene de:** [00-analisis-etapas.md](../00-analisis-etapas.md) · **Alimenta:** P1 a P7, informe 7.5 y 11.2
-**Acuerdos aprobados:** [acuerdos.md](acuerdos.md) — A-01 (D7 y D8: archivos y frontend en AWS), A-02 (D9: dominio propio) y A-03 (D6: bases de datos en la VM), todos del 20/12/2026.
+**Acuerdos aprobados:** [acuerdos.md](acuerdos.md) — A-01 (D7 y D8: archivos y frontend en AWS), A-02 (D9: dominio propio), A-03 (D6: bases de datos en la VM), A-04 (D3: regiones), A-05 (D4: red) y A-06 (D1 y D2: proyecto y créditos de prueba), todos del 20/12/2026.
 
 En esta etapa no se despliega nada. Se toman las decisiones que **cuestan caro cambiar después** y se deja listo lo que necesitan las etapas siguientes: cuentas, proyecto, red, nombres, presupuesto y herramientas.
 
@@ -38,43 +38,129 @@ En esta etapa no se despliega nada. Se toman las decisiones que **cuestan caro c
 
 ### D1. Cuentas y facturación
 
-- **GCP:** hay una cuenta en uso (el bucket `rc-modelos-demo-aurea` existe). Falta confirmar qué cuenta de facturación se usa: prueba gratuita de USD 300, créditos educativos del docente o tarjeta propia.
+- **GCP (confirmado el 20/12/2026):** se usa la **prueba gratuita** de la cuenta `escorpioyvirgo18@gmail.com`, con **US$200 de crédito** y **9 días restantes** (hasta el 29/12/2026). La cuenta de facturación `01FA29-09F7A7-969B3B` factura en **soles (PEN)**.
+  - Un presupuesto con alertas no consume ni quita créditos; solo avisa. Los créditos terminan por tiempo (29/12) o por gasto.
+  - Al terminar la prueba los recursos se detienen. Seguir exige pasar a cuenta de pago (con tarjeta) o aceptar que se pierdan. Hay que decidirlo antes del 29/12 y, mientras tanto, **grabar la evidencia** (A-06).
 - **AWS:** las cuentas nuevas entran al plan gratuito, con hasta USD 200 de crédito durante un máximo de 6 meses. Al terminar ese plazo la cuenta se cierra si no se pasa a pago. Para una entrega de fin de año alcanza, pero hay que saberlo.
 - **Propuesta:** una sola persona es dueña de la facturación en cada nube, y el resto del grupo entra con roles limitados (D11).
 
 ### D2. Proyecto de GCP
 
-- **Propuesta:** un **proyecto nuevo y exclusivo** para la Unidad III, por ejemplo `restaurantcloud-u3-<sufijo>`. El ID no se puede cambiar.
-- **Por qué:**
-  - la facturación del proyecto es justo la tabla de costos del capítulo XI, sin mezclas;
-  - al final se puede apagar entero.
-- El bucket de demostración actual puede quedarse donde está; ya no se usará en producción (D7).
+- **Decisión (cambió el 20/12/2026):** se **reutiliza** el proyecto existente `eloquent-optics-510915-b3` (nombre `AplicacionesNube2026`, creado el 07/10/2026), porque es el que tiene la facturación de la prueba gratuita. Ver A-06.
+- **Inventario antes de usarlo:** estaba casi limpio. Sin VMs, clústeres, Cloud Run ni repositorios de imágenes; solo dos buckets de App Engine (`appspot.com`, EE. UU.) y las cuentas de servicio por defecto. Había una red `vpc1` (2 subredes, 1 regla de firewall, sin instancias) y un presupuesto de S/ 40; **ambos se borraron** a pedido del grupo. Queda la red `default`, que no se usa.
+- **Costo de esta decisión:** el proyecto no es exclusivo, así que la tabla de costos del capítulo XI se filtra por etiquetas (`app=restaurantcloud`, D12) y no por proyecto.
+- El bucket de demostración actual (`rc-modelos-demo-aurea`) puede quedarse donde está; ya no se usará en producción (D7).
 
 ### D3. Regiones
 
-Es la decisión más difícil de revertir.
+Es la decisión más difícil de revertir. Se tomó con una medición propia, no con suposiciones: [evidencias/latencia-regiones-2026-12-20.md](evidencias/latencia-regiones-2026-12-20.md) (20/12/2026, dos corridas, script reproducible).
 
-| Opción | GCP | AWS | A favor | En contra |
-|---|---|---|---|---|
-| **A. Santiago** (recomendada si la medición la confirma) | `southamerica-west1` | `sa-east-1` (São Paulo) para S3 | Probablemente la menor latencia desde Lima; datos en Sudamérica | e2-medium ~43 % más cara que en Iowa |
-| B. São Paulo | `southamerica-east1` | `sa-east-1` | Ambas nubes en la misma ciudad | Precio parecido a Santiago; posiblemente más lejos de Lima |
-| C. EE. UU. | `us-central1` | `us-east-1` | La más barata y con todos los servicios | Más latencia para usuarios en Perú, que es justo lo que mide el artículo |
+**Latencia de red medida desde Perú** (mediana de la primera corrida, un viaje de ida y vuelta):
 
-- **Propuesta:**
-  1. Medir antes de decidir (10 minutos): latencia desde Lima a cada región con `gcping.com` (GCP) y `cloudping.info` (AWS), con capturas. Esa medición **justifica la región en el informe**.
-  2. Si Santiago gana, elegir la opción A.
-- **Comprobación obligatoria en la región elegida:** que estén Cloud Run, Artifact Registry, GKE Autopilot y Direct VPC egress.
-- **Referencia de precios** (agregador externo, verificar en la calculadora oficial): e2-medium ~USD 35/mes en Santiago frente a ~USD 24/mes en Iowa.
+| GCP | ms | AWS | ms |
+|---|---|---|---|
+| **southamerica-west1 (Santiago)** | **~70** | **sa-east-1 (São Paulo)** | **~102** |
+| southamerica-east1 (São Paulo) | ~107–119 | us-east-1 (Virginia del Norte) | ~102 |
+| us-east1 / us-east4 | ~141–156 | us-east-2 (Ohio) | ~118 |
+| us-central1 (Iowa) | ~160–167 | mx-central-1 (Querétaro) | ~134 |
+| northamerica-south1 (Querétaro) | ~181–182 | us-west-2 (Oregón) | ~174 |
+
+**Propuesta para GCP: `southamerica-west1` (Santiago), zona `southamerica-west1-a`.**
+
+- **Latencia:** ~55 % menor que en Iowa (70 frente a 160 ms por viaje). Una primera petición HTTPS hace 2 o 3 viajes, así que la diferencia para el usuario es de unos 200–300 ms. El artículo mide justamente tiempos de respuesta en la nube.
+- **Costo:** la e2-medium cuesta ~USD 35 al mes en Santiago frente a ~USD 24 en Iowa (agregador externo; se verifica en la calculadora oficial). Son ~USD 11 al mes más, que se aceptan a cambio de la latencia.
+- **Servicios (verificado el 20/12/2026 en la documentación oficial de Google):**
+  - **Confirmado:** `e2-medium` está en las tres zonas de Santiago, y Cloud Run está disponible, pero con **precios de nivel 2** (más altos que los de Iowa). Con escala a cero el efecto es pequeño y se registra en 11.1.
+  - **Confirmado con `gcloud` (20/12/2026, [salida](evidencias/verificar-region-2026-12-20.txt)):** `e2-medium` en las zonas -a, -b y -c, Artifact Registry, Cloud Run y la API de GKE (versiones y canales) en Santiago.
+  - **Direct VPC egress confirmado** el 20/12/2026 con un despliegue de prueba en Cloud Run (sección 6, paso 5).
+  - **Pendiente:** GKE Autopilot. Ni la documentación ni la API lo listan por región; se confirma al crear el clúster de la etapa 2. Detalle y plan alternativo en el acuerdo A-04.
+
+**Propuesta para AWS: `sa-east-1` (São Paulo) para los buckets de S3.**
+
+- **Latencia:** desde Perú, São Paulo y Virginia empatan (~102 ms). El desempate es la distancia a la VM: el núcleo sube los archivos a S3 desde Santiago, y São Paulo está en el mismo continente.
+- **Ubicación de los datos:** archivos y bases quedan en Sudamérica, lo que simplifica la explicación sobre datos personales (Ley N.° 29733) en 9.5.
+- **Costo:** el almacenamiento en São Paulo es más caro por GB, pero el volumen de la demostración es de megabytes; la diferencia es de centavos.
+- **CloudFront no tiene región:** sirve la SPA desde los puntos de presencia más cercanos al usuario.
+- **Excepción obligatoria:** el certificado de AWS Certificate Manager para CloudFront **debe crearse en `us-east-1`**, porque CloudFront solo acepta certificados de esa región. No es una elección del grupo y se documenta así.
+
+| Opción | GCP | AWS (S3) | Resultado |
+|---|---|---|---|
+| **A. Santiago + São Paulo** | `southamerica-west1` | `sa-east-1` | **Propuesta** |
+| B. São Paulo en ambas | `southamerica-east1` | `sa-east-1` | ~40–50 ms más de latencia que Santiago, con precio parecido |
+| C. EE. UU. | `us-central1` | `us-east-1` | La más barata, pero más del doble de latencia desde Perú |
 
 ### D4. Red
 
-- **VPC propia `rc-vpc`** en modo personalizado, con una subred `rc-subred-<región>` de rango `10.10.0.0/24`. No se usa la red `default`, que trae reglas amplias (SSH abierto a internet); una red propia permite documentar cada regla en 9.5.
-- **IP externa estática reservada** para la VM. Si la IP cambiara al reiniciar, se romperían el DNS y el certificado.
-- **Firewall mínimo:**
-  - `80/443` desde internet, solo hacia la VM (por etiqueta de red);
-  - **SSH solo por IAP** (rango `35.235.240.0/20`). La VM no expone el puerto 22 a internet y no hay llaves SSH que repartir; se entra con `gcloud compute ssh --tunnel-through-iap`;
-  - desde la subred hacia la VM, solo los puertos que Cloud Run necesita (base de pronóstico y ms-analítica), detallados en P3.
-- **Cloud Run usará Direct VPC egress** sobre la misma subred, con salida solo a IPs privadas. Es la opción que recomienda Google: no requiere conector y no tiene costo de cómputo propio.
+**Criterio:** los rangos de direcciones y las subredes no se pueden cambiar sin recrear lo que cuelga de ellos. Por eso se reserva desde ahora el espacio de **todas** las etapas, incluido el laboratorio GKE, aunque algunas subredes se creen más adelante.
+
+#### VPC y plan de direcciones
+
+- **VPC propia `rc-vpc`** en modo personalizado. No se usa la red `default`: trae una subred en cada región y reglas amplias, como SSH abierto a todo internet. Con una red propia cada regla es intencional y se puede documentar en 9.5.
+- **Plan de direcciones** (todo en `southamerica-west1`):
+
+| Rango | Nombre | Uso | Se crea en |
+|---|---|---|---|
+| `10.10.0.0/24` | `rc-subred-vm` | La VM de producción (y otras VMs, si hicieran falta) | Etapa 0 |
+| `10.10.1.0/26` | `rc-subred-run` | Salida de Cloud Run hacia la VPC (Direct VPC egress) | Etapa 0 |
+| `10.10.16.0/20` | `rc-subred-gke` | Nodos del laboratorio GKE | Etapa 2 (reservado) |
+| `10.20.0.0/16` | Rango secundario de `rc-subred-gke` | Pods del laboratorio | Etapa 2 (reservado) |
+| `10.30.0.0/20` | Rango secundario de `rc-subred-gke` | Servicios del laboratorio | Etapa 2 (reservado) |
+
+- **Por qué estos tamaños:**
+  - **Subred de Cloud Run:** Google exige que la subred de Direct VPC egress sea como mínimo `/26`, y cada instancia ocupa 4 direcciones. Una `/26` (64 direcciones) alcanza para 16 instancias, muy por encima del máximo que se configurará para ms-pronóstico.
+  - **Subred propia para Cloud Run:** permite que el firewall diga exactamente «solo Cloud Run puede llegar a la base de pronóstico», en lugar de abrirlo a toda la red.
+  - **Sin choques con Docker:** ningún rango coincide con las redes internas de Docker en la VM (`172.17.0.0/16` y las de Compose, en `172.x`).
+
+#### Direcciones públicas
+
+- **IP externa estática** regional (`rc-ip-api`) para la VM, en el nivel de red **Premium** (el predeterminado):
+  - **Estática:** si la IP cambiara al reiniciar la VM, se romperían el DNS de `api.<dominio>` y el certificado.
+  - **Premium:** el tráfico entra a la red de Google en el punto más cercano al usuario y viaja por la red de Google hasta Santiago. El nivel Standard es más barato en tráfico de salida, pero viaja por internet público. Con el volumen de la demostración, la diferencia de costo es mínima.
+- **Sin Cloud NAT:**
+  - la VM tiene IP pública propia;
+  - Cloud Run sale a internet por su camino normal (ver más abajo).
+  - Google advierte que Direct VPC egress combinado con Cloud NAT puede sumar 30 segundos o más al arranque en frío.
+
+#### Reglas de firewall
+
+Todo lo que no está permitido queda bloqueado por la regla implícita de la VPC (denegar entrada).
+
+| Regla | Dirección | Origen | Destino (etiqueta de red) | Puertos | Para qué |
+|---|---|---|---|---|---|
+| `rc-permitir-web` | Entrada | `0.0.0.0/0` | `rc-web` (la VM) | TCP 80, TCP 443, UDP 443 | HTTP (redirige a HTTPS), HTTPS y HTTP/3 de Caddy |
+| `rc-permitir-ssh-iap` | Entrada | `35.235.240.0/20` (IAP de Google) | `rc-ssh` (la VM) | TCP 22 | Administración por túnel IAP |
+| `rc-permitir-run-a-datos` | Entrada | `10.10.1.0/26` (`rc-subred-run`) | `rc-datos` (la VM) | TCP 5434 y TCP 8001 | Cloud Run hacia `db-pronostico` y ms-analítica |
+
+- **SSH solo por IAP:**
+  - el puerto 22 no está abierto a internet;
+  - el acceso se controla con IAM (rol `iap.tunnelResourceAccessor`) y queda registrado;
+  - se entra con `gcloud compute ssh rc-vm-prod --tunnel-through-iap`, sin llaves que repartir.
+- **Puertos 5434 y 8001:** en la VM, Docker solo los publica en la IP **interna** (`10.10.0.x`), nunca en la pública (cambio de código de la etapa 3). La regla de firewall es una segunda barrera.
+- **Registro de reglas:** se activa el registro en `rc-permitir-run-a-datos` y `rc-permitir-ssh-iap`. Sirve de evidencia para seguridad y observabilidad, y no afecta las reglas web, que generarían mucho volumen.
+
+#### Cloud Run en la red
+
+- **Direct VPC egress** sobre `rc-subred-run`, con `--vpc-egress=private-ranges-only`:
+  - solo el tráfico hacia direcciones privadas (la VM) pasa por la VPC;
+  - el resto (el bucket del modelo, otras APIs de Google) sale por el camino normal de Cloud Run.
+- **Arranque:** Google advierte que la conexión a la VPC puede demorar el arranque de una instancia nueva y recomienda una **sonda de arranque HTTP**. Se configura sobre `/health` de ms-pronóstico. El efecto en el arranque en frío se mide en la etapa 6.
+- **Cambiar la subred** de Cloud Run exige un despliegue nuevo, pero no recrear el servicio.
+- **Quién puede llamar a Cloud Run** (entrada abierta protegida por el secreto HMAC que ya usa el servicio, o entrada solo interna) no depende del plan de direcciones. Se decide y se prueba en P3.
+
+#### AWS
+
+S3 y CloudFront son servicios sin VPC, así que en AWS no hay red que diseñar. La seguridad se hace con políticas:
+- el bucket de archivos bloquea el acceso público;
+- el bucket de la SPA solo acepta lecturas de CloudFront (Origin Access Control).
+
+#### DNS
+
+Se usa el DNS del registrador donde se compre el dominio. Basta con:
+- un registro `A` de `api.` hacia la IP estática;
+- un registro `A` de `app.` en la etapa 3, que en la etapa 4 pasa a ser un `CNAME` hacia CloudFront;
+- los `CNAME` de validación del certificado de AWS.
+
+No se agrega Cloud DNS ni Route 53: serían una pieza más sin beneficio para este alcance. Si el registrador no permite registros `CNAME` en subdominios, se revisa al comprar.
 
 ### D5. Máquina virtual
 
@@ -165,7 +251,7 @@ La opción 2 de D8 pide separar desde ya el frontend y la API en dos nombres. As
 
 ### D12. Convenciones de nombres, versiones y etiquetas
 
-- **Prefijo de recursos:** `rc-`. Por ejemplo `rc-vm-prod`, `rc-vpc`, `rc-subred-<región>` y `rc-registro` (repositorio de Artifact Registry).
+- **Prefijo de recursos:** `rc-`. Por ejemplo `rc-vm-prod`, `rc-vpc`, `rc-subred-vm`, `rc-subred-run`, `rc-ip-api` y `rc-registro` (repositorio de Artifact Registry).
 - **Etiquetas en cada recurso de GCP:** `app=restaurantcloud`, `entorno=prod|lab` y `etapa=e1…e7`.
   - **Por qué:** el informe de facturación se puede filtrar por etiqueta. Así el capítulo XI muestra el costo de cada etapa, y en particular el del laboratorio GKE, sin estimarlo a mano.
 - **Versión de las imágenes:** `v3.0.0-<commit7>` para la entrega de la Unidad III, con el tag de git `v3.0.0` en el mismo commit.
@@ -188,7 +274,8 @@ Estimación mensual en la región de Santiago con la arquitectura propuesta. Son
 | Dominio | ~USD 10–15 al año |
 | **Total** | **~USD 50–60 al mes**, sobre todo la VM |
 
-- **Presupuesto en GCP:** USD 60 al mes, con alertas al 50, 90 y 100 % al correo del dueño.
+- **Presupuesto en GCP (creado el 20/12/2026):** `rc-presupuesto-mensual`, **S/ 220 al mes** (≈ US$60, porque la cuenta factura en soles; USD no fue aceptado), alcance solo el proyecto, alertas al 50, 80 y 100 %. Solo avisa: no limita el gasto. El presupuesto anterior `Presupuesto-UNS-GB` (S/ 40) se eliminó.
+- **Tiempo, no dinero, es el límite real:** la prueba termina el 29/12/2026 (A-06). Los US$200 alcanzan para lo planeado.
 - **En AWS:** alerta de presupuesto equivalente.
 - **Ahorro posible:** apagar la VM cuando no se use. Entonces solo se paga disco e IP, pero las URLs dejan de responder. Se decide según cuándo deban estar disponibles para el docente.
 
@@ -248,15 +335,15 @@ Se ejecutan en las etapas indicadas; aquí solo se registran para que nada sorpr
 
 Una vez aprobado este plan:
 
-1. [ ] Medir latencias desde Lima (GCP y AWS) y guardar capturas → fijar regiones (D3).
-2. [ ] Instalar `gcloud`, `gke-gcloud-auth-plugin` y AWS CLI (D14).
-3. [ ] Crear el proyecto de GCP, vincular la facturación y crear el presupuesto con alertas (D2, D13).
-4. [ ] Habilitar las APIs: Compute, Artifact Registry, Cloud Run, Secret Manager, IAM, Logging, Monitoring, Container (GKE) e IAP.
-5. [ ] Crear la red `rc-vpc`, la subred, la IP estática y las reglas de firewall (D4).
-6. [ ] Crear las cuentas de servicio y asignar los roles; agregar a los integrantes (D11).
+1. [x] Medir latencias desde Perú hacia GCP y AWS (20/12/2026, [evidencia](evidencias/latencia-regiones-2026-12-20.md)) → regiones propuestas en D3, pendientes de aprobación.
+2. [~] Instalar `gcloud`, `gke-gcloud-auth-plugin` y AWS CLI (D14). **`gcloud` 596.0.1 instalado y con sesión iniciada (20/12/2026).** Faltan el complemento de GKE y AWS CLI.
+3. [x] Proyecto y facturación: se reutiliza `eloquent-optics-510915-b3` (D2, A-06). Presupuesto `rc-presupuesto-mensual` de S/ 220 creado (D13).
+4. [x] APIs habilitadas el 20/12/2026: Budget, Cloud Run, Kubernetes Engine, Secret Manager y Resource Manager, además de las que ya estaban (Compute, Artifact Registry, IAM, Logging, Monitoring, IAP). `evidencias/verificar-region.sh` ejecutado, con la salida en [verificar-region-2026-12-20.txt](evidencias/verificar-region-2026-12-20.txt) (D3, A-04). Valores por defecto de `gcloud`: región, zona, `artifacts/location` y `run/region` en Santiago.
+5. [~] **Red creada el 20/12/2026** (`rc-vpc`, `rc-subred-vm`, `rc-subred-run`, IP `rc-ip-api` = 34.176.79.211 y las tres reglas, con registro en SSH y datos). **Prueba de Direct VPC egress superada y servicio borrado ([evidencia](evidencias/prueba-direct-vpc-egress-2026-12-20.txt)).** Texto original: crear la red `rc-vpc`, las subredes `rc-subred-vm` y `rc-subred-run`, la IP estática `rc-ip-api` y las tres reglas de firewall (D4). `rc-subred-gke` queda reservada para la etapa 2. **Prueba de Direct VPC egress:** desplegar en Cloud Run la imagen de ejemplo `us-docker.pkg.dev/cloudrun/container/hello` con `--network=rc-vpc --subnet=rc-subred-run --vpc-egress=private-ranges-only`, comprobar que arranca y borrarla. No cuesta (escala a cero) y confirma el requisito antes de depender de él.
+6. [~] Cuenta `rc-vm-prod` creada el 20/12/2026 con tres roles mínimos ([evidencia](evidencias/cuenta-servicio-rc-vm-prod-2026-12-20.txt)). Faltan la cuenta de Cloud Run (se crea en la etapa 3, con lectura del bucket del modelo), la del bucket de respaldos y agregar a los integrantes (D11).
 7. [ ] Crear los buckets de modelos (y subir el modelo vigente) y de respaldos (D7).
 8. [ ] Crear o confirmar la cuenta de AWS, la alerta de presupuesto, el bucket de archivos con acceso público bloqueado y el usuario `rc-app-s3` (D7, D11).
-9. [ ] Comprar el dominio, o confirmar la alternativa sin dominio (D9).
+9. [~] Dominio comprado: **`aurea.it.com`** (A-02). Falta confirmar que el DNS público lo refleje y qué registros permite el registrador.
 10. [ ] Escribir `cierre.md` con lo hecho, las capturas y el costo inicial.
 
 Los recursos que cobran por existir (la VM y el clúster GKE) **no** se crean en esta etapa.
@@ -270,7 +357,7 @@ Los recursos que cobran por existir (la VM y el clúster GKE) **no** se crean en
 
 ## 8. Preguntas para el grupo
 
-1. **Facturación:** ¿con qué cuenta se paga GCP (prueba gratuita, créditos educativos o tarjeta)? ¿Hay cuenta de AWS o se crea una?
+1. **Facturación:** GCP está respondido (prueba gratuita, US$200, hasta el 29/12). Falta: ¿hay cuenta de AWS o se crea una? ¿El grupo pasará a cuenta de pago después del 29/12 o se graba la evidencia y se deja caducar?
 2. **Dominio:** ¿se compra uno, o se usa la alternativa sin dominio?
 3. **AWS:** ¿están de acuerdo con la opción 2 de D8 (archivos y frontend en AWS)?
 4. **Disponibilidad:** ¿la aplicación debe estar encendida todo el tiempo hasta la sustentación, o se puede apagar la VM fuera de las pruebas?

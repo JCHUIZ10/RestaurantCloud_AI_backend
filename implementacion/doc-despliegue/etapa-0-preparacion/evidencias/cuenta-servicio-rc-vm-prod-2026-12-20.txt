@@ -1,0 +1,11 @@
+Cuenta de servicio de la VM - 20/12/2026
+Proyecto: eloquent-optics-510915-b3
+Cuenta:   rc-vm-prod@eloquent-optics-510915-b3.iam.gserviceaccount.com
+Uso:      identidad de la VM rc-vm-prod (etapa 3). Sin claves descargadas.
+
+Roles asignados a nivel de proyecto (permisos minimos):
+  roles/artifactregistry.reader   descargar imagenes de rc-registro
+  roles/logging.logWriter         enviar logs a Cloud Logging
+  roles/monitoring.metricWriter   enviar metricas a Cloud Monitoring
+
+Nota: el ID rc-vm no es valido (minimo 6 caracteres), por eso se usa rc-vm-prod.

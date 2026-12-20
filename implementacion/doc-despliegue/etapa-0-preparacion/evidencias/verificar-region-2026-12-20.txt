@@ -1,0 +1,51 @@
+Proyecto: eloquent-optics-510915-b3 · Región: southamerica-west1 · Zona: southamerica-west1-a · 2026-12-20 23:08 UTC
+gcloud: Google Cloud SDK 596.0.1
+
+== 1. Compute Engine: tipo e2-medium en southamerica-west1-a
+NAME: e2-medium
+ZONE: southamerica-west1-a
+CPUS: 2
+MEMORY_GB: 4.00
+
+== 2. Compute Engine: zonas de la región
+NAME: southamerica-west1-a
+STATUS: UP
+
+NAME: southamerica-west1-b
+STATUS: UP
+
+NAME: southamerica-west1-c
+STATUS: UP
+
+== 3. Artifact Registry: la región figura entre las ubicaciones
+LOCATIONS: southamerica-west1
+
+== 4. Cloud Run: la región figura entre las ubicaciones
+NAME: southamerica-west1
+
+== 5. GKE: configuración disponible en la región (versiones y canales)
+Fetching server config for southamerica-west1
+channels:
+- channel: EXTENDED
+  defaultVersion: 1.36.6-gke.1146000
+  upgradeTargetVersion: 1.32.13-gke.3169000
+  validVersions:
+  - 1.37.2-gke.1803000
+  - 1.37.1-gke.1552001
+  - 1.36.6-gke.1258000
+  - 1.36.6-gke.1146000
+  - 1.35.10-gke.1204000
+  - 1.35.10-gke.1122000
+  - 1.34.13-gke.1125000
+  - 1.34.13-gke.1051000
+  - 1.33.13-gke.2792000
+  - 1.33.13-gke.2735000
+  - 1.33.13-gke.2551000
+  - 1.33.13-gke.2480000
+  - 1.32.13-gke.3519000
+  - 1.32.13-gke.3447000
+  - 1.32.13-gke.3254000
+
+Pendiente de comprobar aparte:
+ - GKE Autopilot: se confirma de forma definitiva al crear el clúster de la etapa 2.
+ - Direct VPC egress: se confirma con el despliegue de prueba del paso 5 de la lista de ejecución del plan P0.

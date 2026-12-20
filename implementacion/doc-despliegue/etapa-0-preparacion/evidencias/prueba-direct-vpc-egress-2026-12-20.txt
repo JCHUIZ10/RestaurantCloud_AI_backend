@@ -1,0 +1,19 @@
+﻿Prueba de Direct VPC egress en Cloud Run, region southamerica-west1 - 20/12/2026
+Servicio: rc-prueba-vpc, imagen us-docker.pkg.dev/cloudrun/container/hello
+
+== Configuracion de red de la revision
+spec:
+  template:
+    metadata:
+      annotations:
+        autoscaling.knative.dev/maxScale: '1'
+        run.googleapis.com/client-name: gcloud
+        run.googleapis.com/client-version: 596.0.1
+        run.googleapis.com/network-interfaces: '[{"network":"rc-vpc","subnetwork":"rc-subred-run"}]'
+        run.googleapis.com/startup-cpu-boost: 'true'
+        run.googleapis.com/vpc-access-egress: private-ranges-only
+status:
+  latestReadyRevisionName: rc-prueba-vpc-00001-5ts
+
+== Respuesta HTTP
+codigo=200 tiempo=0.884498s
