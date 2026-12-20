@@ -74,6 +74,19 @@ describe('evento nuevo', () => {
     expect(aviso!['destinatario']).toEqual({ tipo: 'usuario', rol: null, usuario_id: MOZO });
   });
 
+  it('guarda el aviso personal de plato.deshecho para el mozo y no repite si el evento llega dos veces', async () => {
+    const evento = sobre('plato.deshecho', e.PLATO_DESHECHO);
+    expect((await enviarEvento(evento)).statusCode).toBe(202);
+    expect((await enviarEvento(evento)).statusCode).toBe(200);
+    const guardados = await avisos.find({ evento_id: evento.id }).toArray();
+    expect(guardados).toHaveLength(1);
+    expect(guardados[0]).toMatchObject({
+      tipo: 'plato.deshecho',
+      severidad: 'alerta',
+      destinatario: { tipo: 'usuario', rol: null, usuario_id: MOZO },
+    });
+  });
+
   it('normaliza a minúsculas los uuid del sobre, para que el filtro de la bandeja no dependa de cómo llegaron', async () => {
     const evento = sobre('comprobante.anulado', e.COMPROBANTE_ANULADO, {
       empresa_id: EMPRESA.toUpperCase().replace('00000000-0000-4000-8000', 'ABCDEF00-0000-4000-8000'),

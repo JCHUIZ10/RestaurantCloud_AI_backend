@@ -13,6 +13,7 @@ import type {
   ComprobanteAnulado,
   PedidoAnulado,
   PedidoItemSustituido,
+  PlatoDeshecho,
   PlatoListo,
   ProductoAgotado,
   TipoEvento,
@@ -181,10 +182,15 @@ function productoAgotado(d: ProductoAgotado): AvisoNuevo[] {
   ];
 }
 
+/** «2 × Lomo, 1 × Ají», con un máximo de platos nombrados y «y N más» para el resto. */
+function listaDePlatos(items: { producto_nombre: string; cantidad: number }[]): string {
+  const nombrados = items.slice(0, MAX_PLATOS_EN_MENSAJE).map((i) => `${i.cantidad} × ${i.producto_nombre}`);
+  const resto = items.length - nombrados.length;
+  return resto > 0 ? `${nombrados.join(', ')} y ${resto} más` : nombrados.join(', ');
+}
+
 function platoListo(d: PlatoListo): AvisoNuevo[] {
-  const nombrados = d.items.slice(0, MAX_PLATOS_EN_MENSAJE).map((i) => `${i.cantidad} × ${i.producto_nombre}`);
-  const resto = d.items.length - nombrados.length;
-  const lista = resto > 0 ? `${nombrados.join(', ')} y ${resto} más` : nombrados.join(', ');
+  const lista = listaDePlatos(d.items);
   return [
     aviso(aUsuario(d.mozo_id), 'info', `Pedido listo: Mesa ${d.mesa_numero}`, `Listo para llevar: ${lista}.`, {
       pedido_id: d.pedido_id,
@@ -192,6 +198,25 @@ function platoListo(d: PlatoListo): AvisoNuevo[] {
       items: d.items,
       fecha: d.fecha,
     }),
+  ];
+}
+
+function platoDeshecho(d: PlatoDeshecho): AvisoNuevo[] {
+  // El aviso de «listo» anterior sigue en la bandeja: este texto debe bastarse solo.
+  return [
+    aviso(
+      aUsuario(d.mozo_id),
+      'alerta',
+      `Plato devuelto a cocina: Mesa ${d.mesa_numero}`,
+      `Cocina regresó al fuego: ${listaDePlatos(d.items)}. Ya no está listo para recoger.`,
+      {
+        pedido_id: d.pedido_id,
+        mesa_numero: d.mesa_numero,
+        items: d.items,
+        deshecho_por_nombre: d.deshecho_por_nombre,
+        fecha: d.fecha,
+      },
+    ),
   ];
 }
 
@@ -256,6 +281,7 @@ const REGLAS: { [T in TipoEvento]: (datos: never) => AvisoNuevo[] } = {
   'pedido.item_sustituido': pedidoItemSustituido,
   'producto.agotado': productoAgotado,
   'plato.listo': platoListo,
+  'plato.deshecho': platoDeshecho,
   'caja.turno_previo_pendiente': cajaTurnoPrevioPendiente,
   'caja.cerrada': cajaCerrada,
 };

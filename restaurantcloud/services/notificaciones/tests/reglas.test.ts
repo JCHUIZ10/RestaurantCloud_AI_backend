@@ -139,6 +139,31 @@ describe('plato.listo', () => {
   });
 });
 
+describe('plato.deshecho', () => {
+  it('es un aviso personal de alerta para el mozo de la comanda, que se entiende solo', () => {
+    const avisos = avisosDe('plato.deshecho', e.PLATO_DESHECHO);
+    expect(destinos(avisos)).toEqual([`usuario:${MOZO}`]);
+    expect(avisos[0]).toMatchObject({
+      severidad: 'alerta',
+      titulo: 'Plato devuelto a cocina: Mesa 4',
+      mensaje: 'Cocina regresó al fuego: 2 × Lomo saltado. Ya no está listo para recoger.',
+    });
+    expect(avisos[0]!.datos['deshecho_por_nombre']).toBe('Rosa Quispe');
+  });
+
+  it('nombra hasta 5 platos y resume el resto', () => {
+    const items = Array.from({ length: 7 }, (_, i) => ({
+      pedido_item_id: `5a6b7c8d-9e0f-4a1b-8c2d-3e4f5a6b7c8${i}`,
+      producto_nombre: `Plato ${i + 1}`,
+      cantidad: 1,
+    }));
+    const [aviso] = avisosDe('plato.deshecho', { ...e.PLATO_DESHECHO, items });
+    expect(aviso!.mensaje).toBe(
+      'Cocina regresó al fuego: 1 × Plato 1, 1 × Plato 2, 1 × Plato 3, 1 × Plato 4, 1 × Plato 5 y 2 más. Ya no está listo para recoger.',
+    );
+  });
+});
+
 describe('caja.turno_previo_pendiente', () => {
   it('avisa al administrador con el turno en tres cifras', () => {
     const avisos = avisosDe('caja.turno_previo_pendiente', e.CAJA_TURNO_PREVIO_PENDIENTE);

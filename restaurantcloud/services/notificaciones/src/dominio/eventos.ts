@@ -166,6 +166,38 @@ const PLATO_LISTO: Esquema = {
   fecha: { tipo: 'instante' },
 };
 
+// ---- plato.deshecho ----
+
+export interface PlatoDeshecho {
+  pedido_id: string;
+  mesa_numero: string;
+  mozo_id: string;
+  mozo_nombre: string | null;
+  items: { pedido_item_id: string; producto_nombre: string; cantidad: number }[];
+  deshecho_por_nombre: string | null;
+  fecha: string;
+}
+
+const PLATO_DESHECHO: Esquema = {
+  pedido_id: { tipo: 'uuid' },
+  mesa_numero: { tipo: 'texto' },
+  // El destinatario: sin mozo no hay a quién avisar, así que es obligatorio.
+  mozo_id: { tipo: 'uuid' },
+  mozo_nombre: { tipo: 'texto', nulo: true },
+  items: {
+    tipo: {
+      lista: {
+        pedido_item_id: { tipo: 'uuid' },
+        producto_nombre: { tipo: 'texto' },
+        cantidad: { tipo: 'entero' },
+      },
+      minimo: 1,
+    },
+  },
+  deshecho_por_nombre: { tipo: 'texto', nulo: true },
+  fecha: { tipo: 'instante' },
+};
+
 // ---- caja.turno_previo_pendiente ----
 
 export interface CajaTurnoPrevioPendiente {
@@ -225,6 +257,7 @@ export const ESQUEMAS_V1 = {
   'pedido.item_sustituido': PEDIDO_ITEM_SUSTITUIDO,
   'producto.agotado': PRODUCTO_AGOTADO,
   'plato.listo': PLATO_LISTO,
+  'plato.deshecho': PLATO_DESHECHO,
   'caja.turno_previo_pendiente': CAJA_TURNO_PREVIO_PENDIENTE,
   'caja.cerrada': CAJA_CERRADA,
 } as const satisfies Record<string, Esquema>;

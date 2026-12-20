@@ -71,6 +71,11 @@ export const PLATO_LISTO = {
   fecha: '2026-11-16T21:40:10-05:00',
 };
 
+export const PLATO_DESHECHO = {
+  ...PLATO_LISTO,
+  deshecho_por_nombre: 'Rosa Quispe',
+};
+
 export const CAJA_TURNO_PREVIO_PENDIENTE = {
   caja_id: '8c9d0e1f-2a3b-4c4d-8e5f-6a7b8c9d0e1f',
   turno_correlativo: 7,
@@ -101,6 +106,7 @@ export const EJEMPLOS: Record<string, Record<string, unknown>> = {
   'pedido.item_sustituido': PEDIDO_ITEM_SUSTITUIDO,
   'producto.agotado': PRODUCTO_AGOTADO,
   'plato.listo': PLATO_LISTO,
+  'plato.deshecho': PLATO_DESHECHO,
   'caja.turno_previo_pendiente': CAJA_TURNO_PREVIO_PENDIENTE,
   'caja.cerrada': CAJA_CERRADA,
 };
