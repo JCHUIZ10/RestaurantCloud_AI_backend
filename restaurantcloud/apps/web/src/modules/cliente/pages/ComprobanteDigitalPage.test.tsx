@@ -149,8 +149,32 @@ describe('ComprobanteDigitalPage: código no encontrado', () => {
 
     const campo = await screen.findByLabelText('Código del comprobante');
     fireEvent.change(campo, { target: { value: `https://app.restaurante.pe/c/${TOKEN}` } });
-    fireEvent.click(screen.getByLabelText('Buscar comprobante'));
+    fireEvent.click(screen.getByRole('button', { name: /consultar comprobante/i }));
 
     await waitFor(() => expect(api.apiGet).toHaveBeenLastCalledWith(`/public/comprobantes/${TOKEN}`));
+  });
+
+  it('si escriben la serie y el número de la boleta explica qué código se necesita y no consulta', async () => {
+    api.apiGet.mockRejectedValue({ response: { status: 404 } });
+    montarEn('/c/abc');
+    await screen.findByLabelText('Código del comprobante');
+    api.apiGet.mockClear();
+
+    fireEvent.change(screen.getByLabelText('Código del comprobante'), { target: { value: 'B001-18' } });
+    expect(screen.getByText(/parece el número de tu boleta/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /consultar comprobante/i }));
+    await act(async () => {});
+    expect(api.apiGet).not.toHaveBeenCalled();
+  });
+
+  it('con el campo vacío pide escribir o pegar el código', async () => {
+    api.apiGet.mockRejectedValue({ response: { status: 404 } });
+    montarEn('/c/abc');
+    await screen.findByLabelText('Código del comprobante');
+
+    fireEvent.click(screen.getByRole('button', { name: /consultar comprobante/i }));
+
+    expect(await screen.findByText(/Escribe o pega el código/i)).toBeTruthy();
   });
 });
