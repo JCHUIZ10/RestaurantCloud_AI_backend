@@ -38,12 +38,29 @@ import { CajaCerradaBloqueoView } from '@/components/feedback/CajaCerradaBloqueo
 import { BannerSinConexion } from '@/components/feedback/BannerSinConexion';
 import { usePollingSeguro } from '@/shared/hooks/usePollingSeguro';
 
+const CLAVE_PISO_ACTIVO = 'mozo_piso_activo';
+
 export const MozoMesasPage: React.FC = () => {
   const [cargando, setCargando] = useState(true);
   // La primera carga del plano falló y todavía no hay datos que mostrar
   const [errorCarga, setErrorCarga] = useState(false);
   const [planoData, setPlanoData] = useState<PlanoCompletoMozoDTO | null>(null);
-  const [pisoActivoId, setPisoActivoId] = useState('piso-01-salon');
+  // El ambiente elegido se recuerda al ir a la comanda y volver: el estado local se pierde al desmontar la página.
+  // Si el ambiente guardado ya no existe, `cargarPlano` cae al que indique el servidor.
+  const [pisoActivoId, setPisoActivoId] = useState(() => {
+    try {
+      return sessionStorage.getItem(CLAVE_PISO_ACTIVO) || 'piso-01-salon';
+    } catch {
+      return 'piso-01-salon';
+    }
+  });
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(CLAVE_PISO_ACTIVO, pisoActivoId);
+    } catch {
+      /* almacenamiento no disponible: se pierde la preferencia, nada más */
+    }
+  }, [pisoActivoId]);
   const [filtroActivo, setFiltroActivo] = useState<FiltroMesaTipo>('todas');
 
   // Estado para el Quick-Drawer
