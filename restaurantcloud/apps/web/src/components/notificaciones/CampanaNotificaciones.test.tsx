@@ -176,6 +176,21 @@ describe('avisos flotantes', () => {
     expect(screen.queryByText('Pedido listo: Mesa 2')).not.toBeInTheDocument();
   });
 
+  it('el aviso flotante lleva el color de su severidad: ámbar para alerta, azul para info, y sigue siendo discreto', async () => {
+    const { dependencias, canal } = preparar([]);
+    render(<CampanaNotificaciones variante="oscura" dependencias={dependencias} />);
+    await waitFor(() => expect(canal.opciones).not.toBeNull());
+    await llega(canal, aviso({ severidad: 'alerta', titulo: 'Plato devuelto a cocina: Mesa 1' }));
+    await llega(canal, aviso({ severidad: 'info', titulo: 'Pedido listo: Mesa 2' }));
+
+    const delTitulo = (t: string) => screen.getByText(t).closest('[data-severidad]')!;
+    expect(delTitulo('Plato devuelto a cocina: Mesa 1')).toHaveClass('bg-estado-alerta-50', 'border-l-estado-alerta-500');
+    expect(delTitulo('Pedido listo: Mesa 2')).toHaveClass('bg-sky-50', 'border-l-sky-500');
+    // Ninguno de los dos es crítico: se anuncian con cortesía
+    expect(delTitulo('Plato devuelto a cocina: Mesa 1')).toHaveAttribute('role', 'status');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('«Entendido» lo cierra al instante', async () => {
     const { dependencias, canal } = preparar([]);
     render(<CampanaNotificaciones variante="oscura" dependencias={dependencias} />);
@@ -223,6 +238,35 @@ describe('panel', () => {
     expect(await within(panel).findByText('¡Estás al día!')).toBeInTheDocument();
     expect(servicio.contador.mock.calls.length).toBeGreaterThan(contadores);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Notificaciones' })).toBeInTheDocument());
+  });
+
+  it('cada severidad tiene su color en la bandeja: rojo, ámbar y azul, y las leídas vuelven al blanco', async () => {
+    const { dependencias } = preparar([
+      aviso({ severidad: 'critica', titulo: 'Crítico' }),
+      aviso({ severidad: 'alerta', titulo: 'De alerta' }),
+      aviso({ severidad: 'info', titulo: 'Informativo' }),
+    ]);
+    render(<CampanaNotificaciones variante="oscura" dependencias={dependencias} />);
+    await userEvent.click(screen.getByRole('button', { name: /notificaciones/i }));
+    const panel = await screen.findByRole('dialog', { name: 'Notificaciones' });
+    const tarjeta = async (titulo: string) => (await within(panel).findByText(titulo)).closest('article')!;
+
+    expect(await tarjeta('Crítico')).toHaveClass('bg-estado-error-50', 'border-l-estado-error-600');
+    expect(await tarjeta('De alerta')).toHaveClass('bg-estado-alerta-50', 'border-l-estado-alerta-500');
+    expect(await tarjeta('Informativo')).toHaveClass('bg-sky-50', 'border-l-sky-500');
+    // La etiqueta con texto se conserva: el color no es lo único que informa
+    expect(within(await tarjeta('De alerta')).getByText('Alerta')).toBeInTheDocument();
+  });
+
+  it('una tarjeta leída vuelve al fondo blanco y conserva la franja de su severidad', async () => {
+    const { dependencias } = preparar([aviso({ severidad: 'alerta', leida: true, titulo: 'Ya leída de alerta' })]);
+    render(<CampanaNotificaciones variante="oscura" dependencias={dependencias} />);
+    await userEvent.click(screen.getByRole('button', { name: /notificaciones/i }));
+    const panel = await screen.findByRole('dialog', { name: 'Notificaciones' });
+    await userEvent.click(await within(panel).findByRole('tab', { name: /todas/i }));
+    const leida = (await within(panel).findByText('Ya leída de alerta')).closest('article')!;
+    expect(leida).toHaveClass('bg-white', 'border-l-estado-alerta-500');
+    expect(leida).not.toHaveClass('bg-estado-alerta-50');
   });
 
   it('«Todas» trae también los leídos', async () => {

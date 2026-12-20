@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown, ChevronUp, X } from 'lucide-react';
 import { cn } from '@/shared/utils';
 import type { AvisoDTO } from '@/types/notificaciones';
-import { detalleDeAviso, ETIQUETA_SEVERIDAD, haceCuanto } from './formato';
+import { detalleDeAviso, ESTILO_SEVERIDAD, ETIQUETA_SEVERIDAD, FONDO_SIN_LEER, FRANJA_SEVERIDAD, haceCuanto } from './formato';
 import { POR_PAGINA, type EstadoNotificaciones, type Pestana } from './useNotificaciones';
 
 interface PanelProps {
@@ -16,12 +16,6 @@ interface PanelProps {
   onCargarMas: () => void;
   onReintentar: () => void;
 }
-
-const ESTILO_SEVERIDAD = {
-  critica: 'text-estado-error-700 bg-estado-error-50 border-estado-error-200',
-  alerta: 'text-estado-alerta-700 bg-estado-alerta-50 border-estado-alerta-200',
-  info: 'text-estado-info-700 bg-estado-info-50 border-estado-info-200',
-} as const;
 
 interface TarjetaProps {
   aviso: AvisoDTO;
@@ -43,9 +37,9 @@ const Tarjeta: React.FC<TarjetaProps> = ({ aviso, sede, ahora, onMarcarLeida }) 
     <article
       aria-labelledby={`aviso-${aviso.id}`}
       className={cn(
-        'rounded-xl border bg-white px-3.5 py-3 grid gap-1.5',
-        aviso.leida ? 'border-tinta-200' : 'border-tinta-300 shadow-sm',
-        !aviso.leida && aviso.severidad === 'critica' && 'border-estado-error-200 bg-gradient-to-b from-estado-error-50 to-white',
+        'rounded-xl border border-l-4 px-3.5 py-3 grid gap-1.5',
+        aviso.leida ? 'bg-white border-tinta-200' : cn(FONDO_SIN_LEER[aviso.severidad], 'shadow-sm'),
+        FRANJA_SEVERIDAD[aviso.severidad],
       )}
     >
       <div className="flex flex-wrap items-center gap-1.5">

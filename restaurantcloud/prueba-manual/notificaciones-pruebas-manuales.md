@@ -158,7 +158,7 @@ Dos ventanas lado a lado: **cocina** (KDS) y **mozo**. Mira la hora o cronometra
 | D1 | Con ambas ventanas abiertas, publicar `pedido.item_sustituido` | En **cocina**, en el mismo instante, un aviso flotante **rojo oscuro** arriba a la derecha con la etiqueta «Crítica», el título «Sustitución urgente: Mesa 4» y el botón «Entendido». El mozo no ve nada | ✔ |
 | D2 | Mirar la barra bajo el texto del aviso crítico | Una barra cobre que se encoge hasta desaparecer en **unos 6 segundos**; al terminar, el aviso se va solo | ✔ |
 | D3 | Publicar otro y pulsar «Entendido» antes de que termine | Se cierra al instante | ✔ |
-| D4 | Publicar `plato.listo` (para el mozo) | En **mozo**, un aviso **blanco** más discreto («Pedido listo: Mesa 4») que dura **unos 4 segundos**. El botón redondo aparece abajo a la derecha | ✔ |
+| D4 | Publicar `plato.listo` (para el mozo) | En **mozo**, un aviso **azul claro** con franja azul, más discreto que el crítico («Pedido listo: Mesa 4») que dura **unos 4 segundos**. El botón redondo aparece abajo a la derecha | ✔ |
 | D5 | Publicar 4 avisos seguidos | Nunca hay más de **3** avisos flotantes a la vez; los más antiguos se retiran | ✔ |
 | D6 | Con un aviso flotante visible, estar escribiendo en un campo de la pantalla (o con un botón enfocado) | El aviso **no roba el foco**: sigues escribiendo; no bloquea los botones de abajo | ✔ |
 | D7 | Con el panel **abierto**, publicar un aviso normal (alerta o info) | Aparece en la lista, **sin** aviso flotante | ✔ |

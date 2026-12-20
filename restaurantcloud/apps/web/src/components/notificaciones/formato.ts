@@ -132,4 +132,28 @@ export function detalleDeAviso(aviso: Pick<AvisoDTO, 'tipo' | 'datos'>): FilaDet
   return filas.filter((f): f is FilaDetalle => f[1] !== null);
 }
 
+/**
+ * Un color por severidad, el mismo en la bandeja y en el aviso flotante: rojo (crítica), ámbar (alerta) y azul (info).
+ * La etiqueta con texto se conserva: el color no es lo único que informa.
+ */
+export const ESTILO_SEVERIDAD = {
+  critica: 'text-estado-error-700 bg-estado-error-50 border-estado-error-200',
+  alerta: 'text-estado-alerta-800 bg-estado-alerta-50 border-estado-alerta-300',
+  info: 'text-sky-800 bg-sky-50 border-sky-200',
+} as const;
+
+/** Franja lateral de la tarjeta de la bandeja. */
+export const FRANJA_SEVERIDAD = {
+  critica: 'border-l-estado-error-600',
+  alerta: 'border-l-estado-alerta-500',
+  info: 'border-l-sky-500',
+} as const;
+
+/** Fondo y borde de una tarjeta sin leer; las leídas vuelven al blanco y conservan la franja. */
+export const FONDO_SIN_LEER = {
+  critica: 'bg-estado-error-50 border-estado-error-200',
+  alerta: 'bg-estado-alerta-50 border-estado-alerta-200',
+  info: 'bg-sky-50 border-sky-200',
+} as const;
+
 export const ETIQUETA_SEVERIDAD = { critica: 'Crítica', alerta: 'Alerta', info: 'Info' } as const;
