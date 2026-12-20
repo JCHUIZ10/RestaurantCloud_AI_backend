@@ -65,11 +65,20 @@ export const ComprobanteZeroDeadEnd: React.FC<ComprobanteZeroDeadEndProps> = ({
     }
   };
 
+  const notaPrivacidad = (
+    <div className="flex items-start gap-2.5 text-left text-xs font-sans">
+      <ShieldAlert className="w-4 h-4 text-aurea-copper shrink-0 mt-0.5" />
+      <p className="text-[12px] text-aurea-navy/65 leading-relaxed">
+        <span className="font-semibold text-aurea-navy">Por tu privacidad,</span> el comprobante solo se consulta con su código único. No se puede buscar por nombre, DNI, RUC ni por el número de la boleta.
+      </p>
+    </div>
+  );
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
-      className="w-full max-w-lg mx-auto bg-white rounded-3xl p-5 sm:p-8 border-2 border-aurea-copper/25 shadow-xl space-y-5"
+      className="w-full max-w-lg md:max-w-4xl mx-auto bg-white rounded-3xl p-5 sm:p-8 md:p-10 border-2 border-aurea-copper/25 shadow-xl space-y-5 md:space-y-8"
     >
       {/* Encabezado */}
       <div className="text-center space-y-2">
@@ -84,6 +93,9 @@ export const ComprobanteZeroDeadEnd: React.FC<ComprobanteZeroDeadEndProps> = ({
         </p>
       </div>
 
+      {/* Móvil: una columna (formulario, guía, privacidad). Desde tablet: formulario a la izquierda y guía a la derecha. */}
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-x-10 md:gap-y-6 md:items-start">
+      <div className="space-y-5 md:col-start-1 md:row-start-1">
       {/* Resultado de una búsqueda fallida: separado de las instrucciones para que se note */}
       {!modoInicial && (
         <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-left">
@@ -144,9 +156,11 @@ export const ComprobanteZeroDeadEnd: React.FC<ComprobanteZeroDeadEndProps> = ({
           </p>
         )}
       </form>
+      <div className="hidden md:block">{notaPrivacidad}</div>
+      </div>
 
       {/* Dónde está el código */}
-      <section aria-labelledby="donde-codigo" className="rounded-2xl bg-[#FFF9F0] border border-aurea-copper/20 p-4 space-y-4">
+      <section aria-labelledby="donde-codigo" className="rounded-2xl bg-[#FFF9F0] border border-aurea-copper/20 p-4 md:p-5 space-y-4 md:col-start-2 md:row-start-1">
         <h3 id="donde-codigo" className="font-serif text-lg text-aurea-navy font-bold">
           ¿Dónde está mi código?
         </h3>
@@ -183,12 +197,9 @@ export const ComprobanteZeroDeadEnd: React.FC<ComprobanteZeroDeadEndProps> = ({
         </ol>
       </section>
 
-      {/* Nota de privacidad */}
-      <div className="flex items-start gap-2.5 text-left text-xs font-sans">
-        <ShieldAlert className="w-4 h-4 text-aurea-copper shrink-0 mt-0.5" />
-        <p className="text-[12px] text-aurea-navy/65 leading-relaxed">
-          <span className="font-semibold text-aurea-navy">Por tu privacidad,</span> el comprobante solo se consulta con su código único. No se puede buscar por nombre, DNI, RUC ni por el número de la boleta.
-        </p>
+      {/* Nota de privacidad: en móvil va tras la guía */}
+      <div className="md:hidden">{notaPrivacidad}</div>
+
       </div>
 
       {/* Alternativas y contacto */}
