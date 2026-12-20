@@ -142,19 +142,19 @@ Simula un MinIO caído hasta agotar los intentos. Dura unos minutos; para acorta
 
 Estas pantallas ya no hacen consultas «a ciegas» cada pocos segundos. Cada prueba confirma una mejora concreta.
 
-- [ ] **6.1 Sin respuestas viejas (KDS y mozo).** Con KDS y mozo abiertos en dos ventanas, marca un plato como **listo** en el KDS y, sin esperar, **sírvelo** en la pantalla del mozo. **Debes ver:** el plato **no reaparece** como pendiente en ninguna de las dos al llegar el siguiente ciclo.
-- [ ] **6.2 Deshacer sin parpadeo.** En el KDS marca listo y pulsa «Deshacer». **Debes ver:** la tarjeta vuelve a «en preparación» y **se queda ahí**, sin saltar de un estado a otro.
-- [ ] **6.3 Red lenta.** En las herramientas del navegador activa «Slow 3G». **Debes ver:** en Red **no se acumulan** peticiones: la siguiente sale cuando termina la anterior.
-- [ ] **6.4 Sin conexión.** Detén la API (`docker compose stop api`). **Debes ver:** en unos 10 segundos aparece el aviso **«Sin conexión con el servidor · reintentando»** en KDS, mozo y Caja (en el KDS, el indicador pasa a «Reconectando»). Con `docker compose start api` el aviso **desaparece solo** y los datos se actualizan.
-- [ ] **6.5 Reintentar ahora.** Con el aviso visible pulsa «Reintentar ahora». **Debes ver:** una consulta inmediata, sin esperar al ciclo.
-- [ ] **6.6 Pestaña oculta.** En el mozo, cambia de pestaña durante 15 segundos. **Debes ver:** sin consultas mientras está oculta y una consulta al volver.
-- [ ] **6.7 Textos honestos.** En el KDS sin comandas, el mensaje dice «aparecerán aquí automáticamente». En el bloqueo por caja cerrada, el pie dice «Se desbloqueará automáticamente al aperturar caja». Ninguno promete «tiempo real».
+- [x] **6.1 Sin respuestas viejas (KDS y mozo).** *(Navegador ✅ 2026-12-19: el KDS marcó «Listo en Pase» y el mozo pulsó «Retirar y servir» de inmediato. Durante 14 s el mozo pasó de pendiente a «ya no pendiente» sin volver atrás, y el KDS no volvió a mostrarlo en cola ni en preparación.)* Con KDS y mozo abiertos en dos ventanas, marca un plato como **listo** en el KDS y, sin esperar, **sírvelo** en la pantalla del mozo. **Debes ver:** el plato **no reaparece** como pendiente en ninguna de las dos al llegar el siguiente ciclo.
+- [x] **6.2 Deshacer sin parpadeo.** *(Navegador ✅: en dos rondas, tras «Deshacer» la tarjeta quedó en «Listo en Pase» (en preparación) durante 13 s, unos 4 ciclos, sin cambiar de estado.)* En el KDS marca listo y pulsa «Deshacer». **Debes ver:** la tarjeta vuelve a «en preparación» y **se queda ahí**, sin saltar de un estado a otro.
+- [x] **6.3 Red lenta.** *(Navegador ✅ con cada consulta demorada 6 s, más que el ciclo: en KDS y mozo hubo como máximo 1 consulta simultánea y 4 en 32 s.)* En las herramientas del navegador activa «Slow 3G». **Debes ver:** en Red **no se acumulan** peticiones: la siguiente sale cuando termina la anterior.
+- [x] **6.4 Sin conexión.** *(Navegador ✅. Con la caída simulada en el navegador el aviso salió a los 9 a 11 s en KDS, mozo y Caja, el KDS pasó a «Reconectando» y todo volvió solo en 1 a 3 s. **Con la API detenida de verdad** salió a los 26 a 36 s, porque Kong tarda 10 s en responder 504 a cada consulta; es el tiempo normal en este entorno con Kong, no un fallo.)* Detén la API (`docker compose stop api`). **Debes ver:** en unos 10 segundos aparece el aviso **«Sin conexión con el servidor · reintentando»** en KDS, mozo y Caja (en el KDS, el indicador pasa a «Reconectando»). Con `docker compose start api` el aviso **desaparece solo** y los datos se actualizan.
+- [x] **6.5 Reintentar ahora.** *(Navegador ✅: la consulta sale 12 a 43 ms después del clic en las tres pantallas. En el KDS el botón se llama «Reconectar Ahora». Si hay una consulta en curso, el botón no hace nada hasta que termine; con la API caída y Kong puede ser hasta 10 s.)* Con el aviso visible pulsa «Reintentar ahora». **Debes ver:** una consulta inmediata, sin esperar al ciclo.
+- [x] **6.6 Pestaña oculta.** *(Navegador ✅ con visibilidad emulada: 0 consultas durante 15 s oculta y 1 al volver.)* En el mozo, cambia de pestaña durante 15 segundos. **Debes ver:** sin consultas mientras está oculta y una consulta al volver.
+- [x] **6.7 Textos honestos.** *(Navegador ✅: el KDS vacío dice «…aparecerán aquí automáticamente» y el bloqueo por caja cerrada, en KDS y mozo, dice «Se desbloqueará automáticamente al aperturar caja». Ninguno dice «tiempo real».)* En el KDS sin comandas, el mensaje dice «aparecerán aquí automáticamente». En el bloqueo por caja cerrada, el pie dice «Se desbloqueará automáticamente al aperturar caja». Ninguno promete «tiempo real».
 
 ## 7. Cierre
 
 ### Registro de ejecución (2026-12-19, por API)
 
-Hecha con `curl` contra `localhost:8080` y con Chromium automatizado (Playwright) sobre `localhost:5173`; la visibilidad de la pestaña se emuló por código. Se abrió un turno de caja de prueba (S/ 100) y quedó **abierto**; ciérralo desde Caja antes de la ronda manual si lo necesitas cerrado. Datos creados: comprobantes B001-12 a B001-20 (mesas 01 a 04, todas liberadas al cobrar) y la nota de crédito BC01-7, que anula B001-12. `minio` quedó encendido.
+Hecha con `curl` contra `localhost:8080` y con Chromium automatizado (Playwright) sobre `localhost:5173`; la visibilidad de la pestaña se emuló por código. Se abrió un turno de caja de prueba (S/ 100) y se **cerró al terminar** (la caja quedó como estaba al empezar): para cobrar en la ronda manual hay que abrirla desde Caja. Datos creados: comprobantes B001-12 a B001-25 (mesas 01 a 04, todas liberadas al cobrar) y la nota de crédito BC01-7, que anula B001-12. `minio` quedó encendido.
 
 | Bloque | Estado | Pendiente para una persona |
 |---|---|---|
@@ -163,7 +163,7 @@ Hecha con `curl` contra `localhost:8080` y con Chromium automatizado (Playwright
 | 3 | 3.1, 3.2 y 3.3 ✅ | — |
 | 4 | 4.1 a 4.5 ✅ | Ver el modal de Caja con el QR (4.1) |
 | 5 | 5.1 a 5.5 ✅, más 5.2b (buscador) | — |
-| 6 | No ejecutado | Todo (pantallas KDS, mozo y Caja) |
+| 6 | 6.1 a 6.7 ✅ en navegador | Ver las pantallas con tus propios ojos, sobre todo 6.4 (aviso) y 6.7 (textos) |
 
 Observación: el flujo de cobro por API exige servir todos los ítems antes de cobrar (`PEDIDO_CON_PLATOS_PENDIENTES`), y los de cocina deben pasar por `en_preparacion` y `listo`.
 
