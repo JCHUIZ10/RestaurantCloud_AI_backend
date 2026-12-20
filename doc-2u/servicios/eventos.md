@@ -11,6 +11,7 @@ Sobre, reglas de entrega y plantilla: [README.md](README.md), sección 4.
 | `pedido.anulado` | núcleo | ✔ | ✔ | Se anula un ítem o una comanda |
 | `pedido.item_sustituido` | núcleo | | ✔ | El mozo sustituye un plato por quiebre de cocina |
 | `plato.listo` | núcleo | | ✔ | Cocina marca platos de una comanda como listos |
+| `plato.deshecho` | núcleo | | ✔ | Cocina deshace el «listo» de un plato (Deshacer del KDS) |
 | `producto.agotado` | núcleo | | ✔ | Cocina marca un producto como agotado |
 | `caja.turno_previo_pendiente` | núcleo | | ✔ | Un cajero no puede abrir turno porque el anterior sigue abierto |
 | `caja.cerrada` | núcleo | | ✔ | Se cierra un turno de caja **con diferencia** en el arqueo |
@@ -21,7 +22,7 @@ La lista es la propuesta inicial. Un evento se agrega solo cuando algún servici
 
 ## Detalle
 
-Están detallados los tres eventos que alimentan a ms-analítica y, a través de ella, a la IA, y los cinco que alimentan a ms-notificaciones. A quién avisa cada uno y con qué texto está en la [ficha de ms-notificaciones](ms-notificaciones.md), sección 4.
+Están detallados los tres eventos que alimentan a ms-analítica y, a través de ella, a la IA, y los seis que alimentan a ms-notificaciones. A quién avisa cada uno y con qué texto está en la [ficha de ms-notificaciones](ms-notificaciones.md), sección 4.
 
 **Datos comunes de los eventos para ms-notificaciones**
 
@@ -237,7 +238,7 @@ Reactivar el producto no emite evento.
 
 ### plato.listo (v1)
 
-**Cuándo se emite:** cuando cocina marca como listos uno o varios platos de una comanda. **Un evento por comanda y por acción de cocina**, no por ítem: marcar un ítem (`cambiarEstadoItem`), despachar la comanda completa (`despacharPedido`) o listar una tanda (`marcarListoTanda`, que reparte por FIFO y puede tocar varias comandas, una por comanda) generan cada uno su evento. Deshacer el marcado no emite nada.
+**Cuándo se emite:** cuando cocina marca como listos uno o varios platos de una comanda. **Un evento por comanda y por acción de cocina**, no por ítem: marcar un ítem (`cambiarEstadoItem`), despachar la comanda completa (`despacharPedido`) o listar una tanda (`marcarListoTanda`, que reparte por FIFO y puede tocar varias comandas, una por comanda) generan cada uno su evento. Deshacer el marcado emite [`plato.deshecho`](#platodeshecho-v1).
 **Emisor:** núcleo. **Receptores:** ms-notificaciones.
 
 **Datos**
@@ -256,6 +257,29 @@ Reactivar el producto no emite evento.
 **Qué hace cada receptor**
 
 - **ms-notificaciones:** avisa **solo al mozo de la comanda** (aviso personal). Si el mozo no está conectado, lo verá en su bandeja al entrar.
+
+### plato.deshecho (v1)
+
+**Cuándo se emite:** cuando cocina pulsa **Deshacer** sobre un plato marcado como listo (`CocinaController::deshacerItem`), en la misma transacción que lo devuelve a `en_preparacion` y restituye sus existencias. Solo es posible dentro de los 30 s siguientes al «listo» y mientras el mozo no lo haya retirado del pase; un Deshacer rechazado (ventana vencida, plato ya servido, plato que no estaba listo) no emite nada. **Un evento por acción de Deshacer**, que hoy afecta a un solo ítem; cada ciclo listo → deshacer → listo → deshacer produce su propio evento con su propio `id`.
+**Emisor:** núcleo. **Receptores:** ms-notificaciones.
+
+**Datos**
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `pedido_id` | uuid | Comanda |
+| `mesa_numero` | texto | Mesa, como la ve el personal |
+| `mozo_id`, `mozo_nombre` | uuid, texto | Mozo de la comanda: el destinatario. Una comanda sin mozo no emite el evento |
+| `items[]` | lista | Platos devueltos al fuego en esta acción |
+| `items[].pedido_item_id` | uuid | Ítem |
+| `items[].producto_nombre` | texto | Plato |
+| `items[].cantidad` | entero | Unidades devueltas |
+| `deshecho_por_nombre` | texto o `null` | Usuario de cocina que pulsó Deshacer |
+| `fecha` | fecha y hora | Momento del Deshacer |
+
+**Qué hace cada receptor**
+
+- **ms-notificaciones:** avisa **solo al mozo de la comanda** (aviso personal, severidad `alerta`) de que el plato volvió al fuego. El aviso de «listo» que ya recibió **no se retira ni se modifica**: por eso el texto del aviso nuevo se entiende por sí solo.
 
 ### caja.turno_previo_pendiente (v1)
 

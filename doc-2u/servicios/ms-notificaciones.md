@@ -2,7 +2,7 @@
 
 Estructura y reglas comunes: [README.md](README.md).
 
-**Estado:** implementada y probada (etapa 7 cerrada). Pruebas: `services/notificaciones` (226, contra MongoDB real) y `restaurantcloud/scripts/smoke-notificaciones.sh` (129 comprobaciones de punta a punta: acciones reales del núcleo, bandeja y SSE por Kong, reenvío sin duplicados, aislamiento, tokens y firmas fuera de regla y caída del servicio).
+**Estado:** implementada y probada (etapa 7 cerrada). Pruebas: `services/notificaciones` (231, contra MongoDB real) y `restaurantcloud/scripts/smoke-notificaciones.sh` (129 comprobaciones de punta a punta: acciones reales del núcleo, bandeja y SSE por Kong, reenvío sin duplicados, aislamiento, tokens y firmas fuera de regla y caída del servicio).
 
 ## 1. Identificación
 
@@ -216,6 +216,7 @@ Consume todos los eventos marcados para ms-notificaciones en el [catálogo](even
 | `pedido.item_sustituido` | rol `cocina` | `critica` | Sustitución urgente: Mesa `{mesa_numero}` | `{producto_original_nombre}` fue sustituido por `{producto_nuevo_nombre}` (`{cantidad}` ×). Prioridad en cocina. |
 | `producto.agotado` | roles `admin_local` y `mozo` | `alerta` | Plato agotado: `{producto_nombre}` | `{marcado_por_nombre}` marcó el plato como agotado en cocina. No ofrecerlo. Si `causa` es `resolucion_fuego`, el texto agrega el motivo. |
 | `plato.listo` | **usuario** `mozo_id` | `info` | Pedido listo: Mesa `{mesa_numero}` | Listo para llevar: `{cantidad}` × `{producto_nombre}` (una línea por plato, con un máximo de 5 y «y N más»). |
+| `plato.deshecho` | **usuario** `mozo_id` | `alerta` | Plato devuelto a cocina: Mesa `{mesa_numero}` | Cocina regresó al fuego: `{cantidad}` × `{producto_nombre}` (misma lista que `plato.listo`, máximo 5 y «y N más»). Ya no está listo para recoger. |
 | `caja.turno_previo_pendiente` | rol `admin_local` si `hay_admin_local`; si no, rol `propietario` | `alerta` | Turno #`{turno_correlativo}` pendiente de cierre | `{solicitante_nombre}` no puede abrir turno: el Turno #`{turno_correlativo}` de `{cajero_pendiente_nombre}` sigue abierto. Resuélvelo desde Administración de caja. |
 | `caja.cerrada` (solo con diferencia) | roles `admin_local` y `propietario` | `alerta`; `critica` si el faltante supera S/ 100 | Cierre de caja con diferencia | Turno #`{turno_correlativo}` de `{cajero_nombre}`: esperado S/ `{efectivo_esperado}`, contado S/ `{efectivo_contado}` (`{sobrante o faltante}` de S/ `{|discrepancia|}`). Si fue forzado, lo dice. |
 
@@ -226,6 +227,8 @@ Reglas comunes:
 - **`mesa_numero`** es el texto de la mesa tal como se le muestra al personal (incluye la etiqueta de una unión de mesas).
 - **El umbral de S/ 100** del faltante de caja es una constante del servicio, no del evento; si se vuelve configurable, pasa a ser una variable.
 - **Varios destinatarios, un evento:** el índice único `evento_id + rol + usuario_id` permite un aviso por cada uno y evita el duplicado al reintentar.
+- **«Deshecho» no retira el «listo».** El aviso de `plato.listo` queda en la bandeja del mozo; `plato.deshecho` crea otro aviso, de severidad `alerta`, cuyo texto no depende del anterior. Marcar el aviso de «listo» como obsoleto queda fuera de alcance.
+- **Orden de despliegue.** Un tipo que este servicio no conoce responde 200 `ignorado` y el núcleo lo da por entregado. Al agregar un tipo nuevo hay que desplegar **primero ms-notificaciones** y después el núcleo; al revés, los eventos de esa ventana se pierden sin aviso.
 - **Cada evento nuevo** debe agregar su fila a esta tabla, su ficha al catálogo y su contrato en `contratos/`.
 
 ## 5. Dependencias y fallos
@@ -262,7 +265,7 @@ El esquema (validador e índices) lo crea un proceso de una sola pasada con el u
 - **JWT del canal SSE (decidido).** `EventSource` no permite cabeceras, así que el navegador abre el canal con `fetch` y lee el flujo con `Authorization: Bearer`. Se descartó el ticket de un solo uso en la URL: exige un endpoint más, una tabla o caché de tickets y un estado compartido, y el JWT en la URL queda en los logs (Kong ya lo rechaza ahí por política). Como un JWT dura como máximo 15 minutos, el servidor cierra el canal al llegar a `exp` con el evento `renovar`, y el cliente renueva y vuelve a abrir. La reconexión tiene su costo (una consulta de puesta al día), pero se evita un canal abierto con un token vencido.
 - **Una sola instancia (decidido).** El reparto es en memoria. Con más de una, un aviso solo llegaría a las conexiones de la instancia que lo recibió. Para escalar se usaría un canal común (Redis o un change stream de MongoDB); queda documentado como límite y no se construye.
 - **Tabla `notificacion` del núcleo (decidido): se retira.** El núcleo deja de insertar en ella y publica eventos; la tabla y su política RLS se eliminan. Mantener las dos escrituras daría dos fuentes de verdad, una que nadie lee. El registro de lo ocurrido queda en `outbox_event` y `log_auditoria`.
-- **Alcance de tipos (decidido).** Siete tipos de aviso sobre los eventos de la sección 4. Fuera de la etapa 7: `reserva.creada` y `reserva.cancelada`, porque el aviso útil («reserva próxima») requiere un programador de tareas; `pronostico.generado`, porque el pronóstico es síncrono y quien lo pide ya ve el resultado (queda para pronósticos programados); y la alerta por entregas fallidas, que se lee del outbox y no de un evento.
+- **Alcance de tipos (decidido).** Ocho tipos de aviso sobre los eventos de la sección 4. Fuera de la etapa 7: `reserva.creada` y `reserva.cancelada`, porque el aviso útil («reserva próxima») requiere un programador de tareas; `pronostico.generado`, porque el pronóstico es síncrono y quien lo pide ya ve el resultado (queda para pronósticos programados); y la alerta por entregas fallidas, que se lee del outbox y no de un evento.
 - **Aviso flotante y severidad.** Lo decide la interfaz con la severidad: un aviso `critica` flota 6 s y se anuncia de inmediato al lector de pantalla (`role="alert"`); uno `info` o `alerta` flota 4 s de forma discreta (`role="status"`), porque el mozo necesita «Pedido listo» en el momento y la insignia sola se pierde. Con el panel abierto, los no críticos solo aparecen en la lista. La campana cuenta todos.
 - **Dónde va la campana (decidido con la maqueta).** En administración y propietario, siempre visible: en la cabecera de la barra lateral y, en tableta y teléfono, en la barra superior (se monta en un solo sitio según el ancho, para no abrir dos canales). En mozo, cocina y caja es un botón flotante que se muestra solo con avisos sin leer o con el panel abierto; `Alt+N` abre y cierra el panel aunque el botón esté oculto.
 - **Abrir el detalle lee el aviso.** El detalle desplegable lo marca como leído pero lo deja a la vista mientras se mira; «Marcar leída» lo saca de «No leídas».

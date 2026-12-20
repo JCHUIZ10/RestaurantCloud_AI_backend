@@ -117,6 +117,7 @@ Aquí el aviso nace de lo que hace el personal en la aplicación. Necesitas dos 
 | B1 | **Cocina** abre «Platos Agotados» y marca un plato como agotado (sin raciones en fuego) | El **administrador** ve «Plato agotado: …» (alerta) y el **mozo** también, con el botón flotante. **Cocina no** recibe su propio aviso | ✔ |
 | B2 | **Mozo** abre una mesa libre, agrega un plato y envía la comanda | No genera aviso (no está en la lista de tipos). Sirve de preparación para B3 y B4 | ✔ |
 | B3 | **Cocina** toma el plato en el KDS y lo marca **listo** | El **mozo de esa comanda** ve «Pedido listo: Mesa N» (info), con el aviso flotante discreto de 4 s. Otro mozo, si lo hubiera, no lo recibe: es personal | ✔ |
+| B3b | Justo después de B3 (dentro de 30 s y antes de que el mozo lo sirva), **cocina** pulsa **Deshacer** en ese plato | El **mozo de esa comanda** ve «Plato devuelto a cocina: Mesa N» (**alerta**): «Cocina regresó al fuego: … Ya no está listo para recoger.». El aviso «Pedido listo» anterior sigue en su bandeja. Otro mozo no recibe nada. Si cocina vuelve a marcar listo y a deshacer, llega **un aviso nuevo** por cada Deshacer. Si la ventana de 30 s venció o el mozo ya sirvió el plato, el Deshacer se rechaza y **no** se crea aviso | |
 | B4 | **Mozo** anula ese plato **ya preparado** (indicando un motivo) | El **administrador** ve «Plato anulado antes del cobro» (alerta) y **cocina** ve «Plato anulado ya preparado» (**crítico**, con aviso flotante rojo de 6 s). El mozo no recibe nada | ✔ |
 | B5 | **Mozo** anula otro plato que todavía **no** se había preparado (en cola) | Solo el **administrador** recibe «Plato anulado antes del cobro». Cocina **no** recibe el crítico (no hubo merma) | ✔ |
 | B6 | **Cajero** abre turno y lo cierra contando un efectivo **distinto** al esperado, con un faltante de más de S/ 100 | **Administrador** y **propietario** ven «Cierre de caja con diferencia» (crítico). Con un faltante menor o un sobrante, la alerta es normal (no crítica) | ✔ |
@@ -276,8 +277,8 @@ docker exec restaurantcloudIA_mongo sh -c 'mongosh --quiet -u "$MONGO_INITDB_ROO
 
 | # | Qué comprobar | Debes ver | ✔ |
 |---|---|---|---|
-| L1 | Cada evento de los de la sección 0 | Un documento por destinatario: `caja.cerrada` → dos (`admin_local` y `propietario`); `producto.agotado` → dos (`admin_local` y `mozo`); `plato.listo` → uno, con `destinatario.tipo: "usuario"` | ✔ |
-| L2 | Severidades | `caja.cerrada` con faltante de S/ 130: `critica`; sustitución urgente: `critica`; agotado y turno pendiente: `alerta`; plato listo: `info` | ✔ |
+| L1 | Cada evento de los de la sección 0 | Un documento por destinatario: `caja.cerrada` → dos (`admin_local` y `propietario`); `producto.agotado` → dos (`admin_local` y `mozo`); `plato.listo` y `plato.deshecho` → uno, con `destinatario.tipo: "usuario"` | ✔ |
+| L2 | Severidades | `caja.cerrada` con faltante de S/ 130: `critica`; sustitución urgente: `critica`; agotado, turno pendiente y plato devuelto a cocina: `alerta`; plato listo: `info` | ✔ |
 | L3 | `leida_por` de un aviso que marcaste como leído | Una entrada con tu `usuario_id` y la hora; el de otro rol, vacío | ✔ |
 | L4 | `creada_en` de un aviso que llegó tarde (G4) | La hora **del hecho**, no la de cuando se encendió el servicio | ✔ |
 | L5 | `expira_en` de cualquier aviso | 30 días después de `creada_en` (se borra solo, con hasta un minuto de retraso) | ✔ |

@@ -293,6 +293,7 @@ Publica todos los eventos de origen `nucleo` del [catálogo](eventos.md). Cada u
   - `pedido.item_sustituido`: `MozoController::sustituirPlato`.
   - `caja.turno_previo_pendiente`: `CajaController::notificarTurnoPrevioPendiente`. La deduplicación, que antes consultaba `notificacion`, consulta `log_auditoria` (acción `caja.turno_previo.aviso_administracion` del mismo `entidad_id`): se avisa una vez por turno pendiente, sin importar si alguien leyó el aviso.
   - `plato.listo` (nuevo, sin inserción previa): `CocinaController::cambiarEstadoItem`, `despacharPedido` y `marcarListoTanda`; un evento por comanda y acción.
+  - `plato.deshecho` (nuevo): `CocinaController::deshacerItem`, un evento por acción de Deshacer aceptada, en la transacción que devuelve el plato a `en_preparacion`. Un Deshacer rechazado no emite nada.
   - `caja.cerrada` (nuevo): `CierreTurnoService`, solo con diferencia en el arqueo.
   - La inserción de `MozoController::anularPorQuiebreCocina` se elimina sin evento nuevo: `registrarAnulacion` ya publica `pedido.anulado`, que avisa al administrador.
 - **Se retira la tabla `notificacion`** (migración, `02_schema_ddl.sql` y `04_rls_security.sql`, como se hizo con el módulo de incidentes). El núcleo ya no guarda avisos; el registro de lo ocurrido queda en `outbox_event` y `log_auditoria`.
