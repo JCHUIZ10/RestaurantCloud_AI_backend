@@ -923,10 +923,10 @@ export const realAdminService = {
     }
   },
   getPersonal: (filtros: Record<string, unknown>): Promise<ApiEnvelope<ListarPersonalResponseDTO>> => apiGet('/admin/personal', filtros),
-  registrarEmpleado: (payload: RegistrarEmpleadoRequestDTO): Promise<ApiEnvelope<EmpleadoDetalleDTO>> => apiPost('/admin/personal', payload),
-  actualizarEmpleado: (id: string, payload: ActualizarEmpleadoRequestDTO): Promise<ApiEnvelope<EmpleadoDetalleDTO>> => apiPatch(`/admin/personal/${id}`, payload),
-  reactivarEmpleado: (id: string): Promise<ApiEnvelope<EmpleadoDetalleDTO>> => apiPost(`/admin/personal/${id}/reactivar`),
-  resetPasswordEmpleado: (id: string): Promise<ApiEnvelope<ResetPasswordResponseDTO>> => apiPost(`/admin/personal/${id}/reset-password`),
+  registrarEmpleado: (payload: RegistrarEmpleadoRequestDTO): Promise<ApiEnvelope<EmpleadoDetalleDTO>> => conErroresDeNegocio(() => apiPost('/admin/personal', payload)),
+  actualizarEmpleado: (id: string, payload: ActualizarEmpleadoRequestDTO): Promise<ApiEnvelope<EmpleadoDetalleDTO>> => conErroresDeNegocio(() => apiPatch(`/admin/personal/${id}`, payload)),
+  reactivarEmpleado: (id: string): Promise<ApiEnvelope<EmpleadoDetalleDTO>> => conErroresDeNegocio(() => apiPost(`/admin/personal/${id}/reactivar`)),
+  resetPasswordEmpleado: (id: string): Promise<ApiEnvelope<ResetPasswordResponseDTO>> => conErroresDeNegocio(() => apiPost(`/admin/personal/${id}/reset-password`)),
   // Una caja abierta (409) o un sustituto inválido (422) llegan como sobre con `exito: false` para mostrarlos en el modal.
   precheckDesactivarEmpleado: (id: string): Promise<ApiEnvelope<PrecheckDesactivacionDTO>> =>
     conErroresDeNegocio(() => apiGet(`/admin/personal/${id}/precheck-desactivacion`)),
