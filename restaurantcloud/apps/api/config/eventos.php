@@ -41,6 +41,7 @@ return [
         'pedido.item_sustituido' => ['ms-notificaciones'],
         'producto.agotado' => ['ms-notificaciones'],
         'plato.listo' => ['ms-notificaciones'],
+        'plato.deshecho' => ['ms-notificaciones'],
         'caja.turno_previo_pendiente' => ['ms-notificaciones'],
         'caja.cerrada' => ['ms-notificaciones'],
     ],

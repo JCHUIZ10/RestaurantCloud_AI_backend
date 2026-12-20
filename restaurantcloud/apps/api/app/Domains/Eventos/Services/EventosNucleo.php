@@ -254,6 +254,33 @@ class EventosNucleo
      */
     public function platoListo(array $itemIds, Carbon $fecha): array
     {
+        return $this->publicarPlatosPorComanda('plato.listo', $itemIds, $fecha);
+    }
+
+    /**
+     * plato.deshecho (v1): cocina devolvió al fuego platos que había marcado como listos (Deshacer del KDS).
+     * Un evento por comanda; una comanda sin mozo no genera evento. Los ítems se leen ya guardados
+     * (estado `en_preparacion`).
+     *
+     * @param  list<string>  $itemIds
+     * @return list<string> Identificadores de los eventos publicados
+     */
+    public function platoDeshecho(array $itemIds, string $deshechoPorId, Carbon $fecha): array
+    {
+        return $this->publicarPlatosPorComanda('plato.deshecho', $itemIds, $fecha, [
+            'deshecho_por_nombre' => DB::table('usuario')->where('id', $deshechoPorId)->value('nombre'),
+        ]);
+    }
+
+    /**
+     * Publica un evento por comanda con los platos indicados y el mozo que debe enterarse.
+     *
+     * @param  list<string>  $itemIds
+     * @param  array<string, mixed>  $datosExtra  Campos propios del tipo, que se agregan a los comunes
+     * @return list<string>
+     */
+    private function publicarPlatosPorComanda(string $tipo, array $itemIds, Carbon $fecha, array $datosExtra = []): array
+    {
         if ($itemIds === []) {
             return [];
         }
@@ -281,7 +308,7 @@ class EventosNucleo
             }
 
             $eventos[] = $this->publicador->publicar(
-                'plato.listo',
+                $tipo,
                 $primero->empresa_id,
                 $primero->local_id,
                 'pedido',
@@ -296,6 +323,7 @@ class EventosNucleo
                         'producto_nombre' => $item->producto_nombre,
                         'cantidad' => (int) $item->cantidad,
                     ])->values()->all(),
+                    ...$datosExtra,
                     'fecha' => $this->instante($fecha),
                 ],
                 $fecha,

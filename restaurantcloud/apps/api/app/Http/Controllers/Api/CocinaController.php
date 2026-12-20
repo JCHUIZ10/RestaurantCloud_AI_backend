@@ -379,6 +379,9 @@ class CocinaController extends Controller
                 'updated_at' => now(),
             ]);
 
+            // El mozo ya recibió «Pedido listo»: se le avisa de que el plato volvió al fuego.
+            app(EventosNucleo::class)->platoDeshecho([$itemId], $user->id, now());
+
             return ApiResponse::ok([
                 'item_id' => $itemId,
                 'estado_restaurado' => 'en_preparacion',

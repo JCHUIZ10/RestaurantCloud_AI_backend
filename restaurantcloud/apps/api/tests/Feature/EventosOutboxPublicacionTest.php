@@ -586,6 +586,64 @@ class EventosOutboxPublicacionTest extends TestCase
         $this->assertSame(1, DB::table('outbox_event')->where('tipo_evento', 'plato.listo')->where('agregado_id', $pedidoId)->count());
     }
 
+    public function test_deshacer_un_plato_listo_publica_plato_deshecho_para_el_mozo_de_la_comanda(): void
+    {
+        $producto = $this->crearProducto(40.00, 11.00);
+        $mesaId = $this->crearMesa();
+        $pedidoId = $this->crearPedido($mesaId, 'enviado');
+        $itemId = $this->agregarItem($pedidoId, $producto['producto_id'], 2, 40.00, 'en_preparacion');
+
+        $this->patchJson("/api/v1/cocina/items/{$itemId}/estado", ['estado' => 'listo'], $this->headers($this->tokenCocina))
+            ->assertStatus(200);
+        $this->postJson("/api/v1/cocina/items/{$itemId}/deshacer", [], $this->headers($this->tokenCocina))
+            ->assertStatus(200);
+
+        $sobre = $this->sobreDe('plato.deshecho', $pedidoId);
+
+        $this->assertContratoDeEvento('plato.deshecho', $sobre['datos']);
+        $this->assertSame($this->mozoId, $sobre['datos']['mozo_id']);
+        $this->assertSame((string) DB::table('mesa')->where('id', $mesaId)->value('numero'), $sobre['datos']['mesa_numero']);
+        $this->assertEquals([
+            ['pedido_item_id' => $itemId, 'producto_nombre' => $producto['nombre'], 'cantidad' => 2],
+        ], $sobre['datos']['items']);
+        $this->assertNotNull($sobre['datos']['deshecho_por_nombre']);
+        $this->assertSame(['ms-notificaciones'], DB::table('outbox_entrega')->where('evento_id', $sobre['id'])->pluck('destino')->all());
+
+        // Un segundo Deshacer sobre un plato que ya volvió al fuego se rechaza y no avisa de nuevo
+        $this->postJson("/api/v1/cocina/items/{$itemId}/deshacer", [], $this->headers($this->tokenCocina))
+            ->assertStatus(422);
+        $this->assertSame(1, DB::table('outbox_event')->where('tipo_evento', 'plato.deshecho')->where('agregado_id', $pedidoId)->count());
+    }
+
+    public function test_listo_y_deshacer_repetidos_publican_un_plato_deshecho_por_cada_deshacer(): void
+    {
+        $producto = $this->crearProducto(40.00, 11.00);
+        $pedidoId = $this->crearPedido($this->crearMesa(), 'enviado');
+        $itemId = $this->agregarItem($pedidoId, $producto['producto_id'], 1, 40.00, 'en_preparacion');
+
+        foreach ([1, 2] as $vuelta) {
+            $this->patchJson("/api/v1/cocina/items/{$itemId}/estado", ['estado' => 'listo'], $this->headers($this->tokenCocina))
+                ->assertStatus(200);
+            $this->postJson("/api/v1/cocina/items/{$itemId}/deshacer", [], $this->headers($this->tokenCocina))
+                ->assertStatus(200);
+        }
+
+        $this->assertSame(2, DB::table('outbox_event')->where('tipo_evento', 'plato.deshecho')->where('agregado_id', $pedidoId)->count());
+    }
+
+    public function test_deshacer_rechazado_no_publica_plato_deshecho(): void
+    {
+        $producto = $this->crearProducto(40.00, 11.00);
+        $pedidoId = $this->crearPedido($this->crearMesa(), 'enviado');
+        $servido = $this->agregarItem($pedidoId, $producto['producto_id'], 1, 40.00, 'entregado');
+        $enFuego = $this->agregarItem($pedidoId, $producto['producto_id'], 1, 40.00, 'en_preparacion');
+
+        $this->postJson("/api/v1/cocina/items/{$servido}/deshacer", [], $this->headers($this->tokenCocina))->assertStatus(409);
+        $this->postJson("/api/v1/cocina/items/{$enFuego}/deshacer", [], $this->headers($this->tokenCocina))->assertStatus(422);
+
+        $this->assertSame(0, DB::table('outbox_event')->where('tipo_evento', 'plato.deshecho')->count());
+    }
+
     public function test_despachar_la_comanda_publica_un_solo_plato_listo_con_todos_los_platos(): void
     {
         $producto = $this->crearProducto(40.00, 11.00);
