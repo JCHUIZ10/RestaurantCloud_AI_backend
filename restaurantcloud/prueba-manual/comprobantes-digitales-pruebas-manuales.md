@@ -70,20 +70,20 @@ ultimo() {
 
 ## 1. Cobro y entrega digital en Caja
 
-- [~] **1.1 El modal muestra la entrega digital real.** Cobra una mesa. **Debes ver:** el aviso «Comprobante … emitido exitosamente», un **código QR**, el enlace público `…/c/{token}` y los botones de copiar, WhatsApp y correo habilitados. El enlace termina en el mismo token que devuelve `ultimo`. *(API ✅ 2026-12-19: el cobro devuelve `token_digital` igual al de `ultimo` y `documento_digital: generando`. Falta ver el modal, el QR y los botones.)*
-- [~] **1.2 Copiar el enlace.** Pulsa copiar y pégalo en una pestaña nueva. **Debes ver:** la página del comprobante con los datos fiscales (emisor, cliente, ítems, total). *(API ✅: `/public/comprobantes/{token}` trae emisor, cliente, ítems y totales. Falta ver la página.)*
+- [x] **1.1 El modal muestra la entrega digital real.** Cobra una mesa. **Debes ver:** el aviso «Comprobante … emitido exitosamente», un **código QR**, el enlace público `…/c/{token}` y los botones de copiar, WhatsApp y correo habilitados. El enlace termina en el mismo token que devuelve `ultimo`. *(API ✅ 2026-12-19: el cobro devuelve `token_digital` igual al de `ultimo` y `documento_digital: generando`. Confirmado a mano por el responsable de las pruebas: modal, QR y botones correctos.)*
+- [x] **1.2 Copiar el enlace.** Pulsa copiar y pégalo en una pestaña nueva. **Debes ver:** la página del comprobante con los datos fiscales (emisor, cliente, ítems, total). *(API ✅: `/public/comprobantes/{token}` trae emisor, cliente, ítems y totales. Confirmado a mano: la página abre con los datos fiscales.)*
 - [x] **1.3 Subcuentas.** Cobra una mesa dividida en subcuentas. **Debes ver:** cada subcuenta cobrada con su propio QR y enlace, distintos entre sí. *(API ✅: B001-13 y B001-14, tokens distintos, ambos con PDF.)*
 
 ## 2. Página pública: el PDF aparece solo
 
 Haz esta prueba justo después del cobro, desde el teléfono o con el navegador en modo móvil (ancho menor a 768 px).
 
-- [~] **2.1 Escanear el QR.** *(Navegador automatizado ✅ 2026-12-19, móvil emulado 390 px: datos fiscales y botón deshabilitado. Falta escanear con la cámara de un teléfono real.)* Escanea el QR del modal con el teléfono (o abre el enlace de inmediato). **Debes ver:** el ticket con los datos fiscales y, según el momento, el botón deshabilitado: **«Preparando el PDF…»** en móvil y **«PDF en generación»** en escritorio.
+- [x] **2.1 Escanear el QR.** *(Navegador automatizado ✅ 2026-12-19, móvil emulado 390 px: datos fiscales y botón deshabilitado. Confirmado a mano con el teléfono.)* Escanea el QR del modal con el teléfono (o abre el enlace de inmediato). **Debes ver:** el ticket con los datos fiscales y, según el momento, el botón deshabilitado: **«Preparando el PDF…»** en móvil y **«PDF en generación»** en escritorio.
 - [x] **2.2 Se actualiza sola.** *(Navegador ✅: el botón se habilitó solo 15 s después de arrancar el worker, sin recargar.)* No recargues la página. **Debes ver:** en unos segundos el botón cambia a **«Descargar PDF»** y se habilita. En escritorio dice **«Descargar PDF Oficial»**.
-- [~] **2.3 Descarga.** *(Navegador ✅: el clic pide `/pdf` y responde 200 `application/pdf`, `inline; filename=BOLETA-B001-00000018.pdf`, en móvil y escritorio. Falta abrir el PDF y comparar su contenido con la página.)* Pulsa el botón. **Debes ver:** el PDF se abre en una pestaña nueva, con el nombre `BOLETA-B001-…pdf` o el que corresponda. Compara con la página: emisor, cliente, serie y número, ítems, cantidades, precios, IGV, total y medio de pago deben **coincidir**. Que el diseño sea distinto es normal.
+- [x] **2.3 Descarga.** *(Navegador ✅: el clic pide `/pdf` y responde 200 `application/pdf`, `inline; filename=BOLETA-B001-00000018.pdf`, en móvil y escritorio. Confirmado a mano: el PDF coincide con la página.)* Pulsa el botón. **Debes ver:** el PDF se abre en una pestaña nueva, con el nombre `BOLETA-B001-…pdf` o el que corresponda. Compara con la página: emisor, cliente, serie y número, ítems, cantidades, precios, IGV, total y medio de pago deben **coincidir**. Que el diseño sea distinto es normal.
 - [x] **2.4 El PDF no deja rastro.** En las herramientas del navegador (pestaña Red), la respuesta del PDF trae `Cache-Control: private, no-store` y la URL **no contiene** rutas internas de MinIO (`privado/empresas/…`). *(API ✅: `Cache-Control: no-store, private`, `application/pdf`, `nosniff`, PDF válido; navegador ✅: `Cache-Control: no-store, private` y la URL del PDF es `/api/v1/public/comprobantes/{token}/pdf`, sin rutas de MinIO.)*
 - [x] **2.5 Pestaña oculta.** *(Navegador ✅ con visibilidad emulada: 0 consultas durante 10 s oculta y 1 inmediata al volver.)* Con el botón aún en «generando» (haz un cobro nuevo), cambia a otra pestaña durante 10 segundos. **Debes ver:** en Red no salen consultas mientras la pestaña está oculta; al volver, hay una consulta inmediata.
-- [~] **2.6 Escritorio.** *(Navegador ✅: aparece el panel «Descargar & Archivar» y el botón se comporta igual. Falta mirar a ojo la hoja A4.)* Abre el enlace en una ventana ancha. **Debes ver:** la hoja A4 y, a la derecha, el panel «Descargar & Archivar» con el mismo comportamiento.
+- [x] **2.6 Escritorio.** *(Navegador ✅: aparece el panel «Descargar & Archivar» y el botón se comporta igual. Confirmado a mano: hoja A4 y panel correctos.)* Abre el enlace en una ventana ancha. **Debes ver:** la hoja A4 y, a la derecha, el panel «Descargar & Archivar» con el mismo comportamiento.
 
 ## 3. Recuperación cuando la cola falla
 
@@ -158,8 +158,8 @@ Hecha con `curl` contra `localhost:8080` y con Chromium automatizado (Playwright
 
 | Bloque | Estado | Pendiente para una persona |
 |---|---|---|
-| 1 | 1.3 ✅. 1.1 y 1.2 por API y navegador | Modal con QR y botones, página abierta en el navegador |
-| 2 | 2.2, 2.4 y 2.5 ✅. 2.1, 2.3 y 2.6 en navegador | Escanear el QR con el teléfono, abrir el PDF y comparar su contenido, ver la hoja A4 |
+| 1 | 1.1 a 1.3 ✅ | — |
+| 2 | 2.1 a 2.6 ✅ | — |
 | 3 | 3.1, 3.2 y 3.3 ✅ | — |
 | 4 | 4.1 a 4.5 ✅ | Ver el modal de Caja con el QR (4.1) |
 | 5 | 5.1 a 5.5 ✅, más 5.2b (buscador) | — |
@@ -171,8 +171,8 @@ Marca aquí el resultado de la ronda:
 
 | Bloque | Resultado | Observaciones |
 |---|---|---|
-| 1. Cobro y entrega digital | ☐ Correcto ☐ Con fallos | |
-| 2. Página pública | ☐ Correcto ☐ Con fallos | |
+| 1. Cobro y entrega digital | ☒ Correcto ☐ Con fallos | Confirmado a mano |
+| 2. Página pública | ☒ Correcto ☐ Con fallos | Confirmado a mano |
 | 3. Recuperación | ☐ Correcto ☐ Con fallos | |
 | 4. Fallo permanente | ☐ Correcto ☐ Con fallos | |
 | 5. Casos de borde | ☐ Correcto ☐ Con fallos | |
