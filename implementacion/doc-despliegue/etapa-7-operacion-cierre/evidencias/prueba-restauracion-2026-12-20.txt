@@ -1,0 +1,21 @@
+Prueba de restauración de respaldos - 20/12/2026 (hora de Lima)
+Respaldo: gs://eloquent-optics-510915-b3-respaldos/2026-12-21/ (generado 2026-12-21T00:58:51Z, script respaldar.sh)
+
+Método: se bajaron los archivos del bucket a la VM, se verificó SHA256SUMS, se restauró cada volcado
+en un PostgreSQL 16 temporal (contenedor aparte, sin tocar el sistema) y se contó, tabla por tabla,
+el número de filas del esquema public frente a la base en producción. El contenedor y los archivos
+temporales se borraron al terminar.
+
+Sumas de verificación: 4 de 4 archivos OK (nucleo, analitica, pronostico, notificaciones)
+
+base         tablas  filas restauradas  filas en producción  diferencias
+nucleo           49               2286                 2286            0
+analitica         8             302592               302592            0
+pronostico        4                284                  284            0
+
+No incluido en la prueba:
+ - MongoDB (notificaciones): el respaldo pesa 2 KB porque aún no tiene datos; no se restauró.
+ - Redis (caché) y MinIO (provisional hasta que exista S3): no se respaldan.
+ - Roles del servidor (rc_app, etc.): pg_dump no los incluye; en una recuperación completa los crean
+   los scripts de infra/postgres al iniciar una base nueva, y luego se restaura con pg_restore.
+Se usó --no-owner --no-privileges en la restauración de prueba.

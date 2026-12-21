@@ -112,7 +112,7 @@ Son **8 etapas**: una de preparación (0), tres de despliegue en GCP que siguen 
 
 ### Etapa 7 – Operación, recuperación, costos y cierre
 
-- **Respaldo:** `pg_dump` y `mongodump` hacia un bucket, y **una restauración probada**.
+- **Respaldo:** `pg_dump` y `mongodump` hacia un bucket, y **una restauración probada**. *Adelantado el 20/12/2026 durante la etapa 3; ver [respaldos.md](etapa-7-operacion-cierre/respaldos.md).*
 - **Reversión:** volver a la versión anterior por etiqueta de imagen, y probarlo.
 - **Costos:** una tabla con lo que registre la facturación de GCP y AWS.
 - **Al cerrar:** confirmar que el clúster de GKE está apagado y que las URLs funcionan el día de la entrega (guía 5.3).

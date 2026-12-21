@@ -80,4 +80,4 @@ doc-despliegue/
 | 4 Segunda plataforma | Pendiente | — | — | 2.2.9, 4.7, 5.1, 7.6 |
 | 5 Seguridad y observabilidad | Pendiente | — | — | IX, X |
 | 6 Pruebas técnicas | Pendiente | — | — | 8.2, 8.3, 8.4, 13.5 |
-| 7 Operación y cierre | Pendiente | — | — | XI, XII, anexos |
+| 7 Operación y cierre | Pendiente (P7 se escribe al cerrar la etapa 6) | Parcial: [respaldos y restauración](etapa-7-operacion-cierre/respaldos.md) adelantados el 20/12 | — | XI, XII, anexos |
