@@ -44,12 +44,12 @@
 
 ## 6. Capturas
 
-Las 15 capturas están en `evidencias/capturas/` y se revisaron sin encontrar contraseñas, claves ni tokens. Muestran el nombre del proyecto y, en las de IAM y auditoría, el nombre y el correo del propietario de la cuenta. **Dos conviene repetirlas:** la 02 (página equivocada) y la 04 de observabilidad (panel corregido después de tomarla).
+Las 15 capturas están en `evidencias/capturas/` y se revisaron sin encontrar contraseñas, claves ni tokens. Muestran el nombre del proyecto y, en las de IAM y auditoría, el nombre y el correo del propietario de la cuenta. La 02 de seguridad y la 04 de observabilidad se repitieron el 21/12 tras corregir la página equivocada y el panel.
 
 | Archivo | Muestra |
 |---|---|
 | `captura-seg-01-iam-proyecto.png` | IAM del proyecto: las cuentas por defecto solo con «Consumidor de Service Usage» (sin Editor), el propietario y las cuentas `rc-gke-lab` y `rc-vm-prod` con sus roles mínimos. Se ve el nombre y el correo del propietario |
-| `captura-seg-02-cuentas-de-servicio.png` | **Repetir:** la captura actual es la misma página de IAM que la 01. Debe tomarse en IAM y administración → Cuentas de servicio, para que se vean las 5 cuentas |
+| `captura-seg-02-cuentas-de-servicio.png` | Página Cuentas de servicio: las 5 cuentas habilitadas y la columna «No hay claves» en todas (sin llaves descargables). Repetida el 21/12 |
 | `captura-seg-03-secretos.png` | Los 3 secretos de Secret Manager en `southamerica-west1`, con cifrado administrado por Google. No muestra los permisos de cada secreto |
 | `captura-seg-04-firewall.png` | Las 4 reglas propias de la red `rc-vpc` (datos desde GKE y Cloud Run, SSH por IAP y web), con registros activos salvo en la web |
 | `captura-seg-05-auditoria.png` | `SetIamPolicy` de hoy, incluidas las dos que quitaron el Editor (21:47) |
@@ -57,7 +57,7 @@ Las 15 capturas están en `evidencias/capturas/` y se revisaron sin encontrar co
 | `captura-obs-01-ops-agent.png` | Agente instalado y gráficas de la VM |
 | `captura-obs-02-logs-explorer.png` | Logs de Kong etiquetados por servicio |
 | `captura-obs-03-traza-request-id.png` | `curl -i` con `X-Request-Id` y `X-Kong-Request-Id` |
-| `captura-obs-04-panel.png` | Panel «Áurea · Operación». **Se tomó antes de corregir el gráfico de CPU y los textos; conviene repetirla** |
+| `captura-obs-04-panel.png` | Panel «Áurea · Operación» ya corregido: 5 indicadores (5xx = 8 y 429 = 11 en rojo), tráfico, errores y VM con CPU por estado. Repetida el 21/12 |
 | `captura-obs-05-uptime-check.png` | Los dos chequeos, correctos en 4 regiones |
 | `captura-obs-06-politicas-de-alerta.png` | Políticas A1–A4 activadas |
 | `captura-obs-07-alerta-disparada.png` | Política A2 con la métrica por encima del umbral |
