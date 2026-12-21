@@ -64,7 +64,8 @@ aws s3 cp "$SALIDA/index.html" "$DESTINO/index.html" --region "$REGION" \
 
 if [ -n "$DISTRIBUCION_ID" ]; then
   echo ">> Invalidando / e /index.html en CloudFront ($DISTRIBUCION_ID)"
-  aws cloudfront create-invalidation --distribution-id "$DISTRIBUCION_ID" --paths "/" "/index.html" \
+  # MSYS_NO_PATHCONV: en Git Bash evita que "/index.html" se convierta en una ruta de Windows.
+  MSYS_NO_PATHCONV=1 aws cloudfront create-invalidation --distribution-id "$DISTRIBUCION_ID" --paths "/" "/index.html" \
     --query "Invalidation.[Id,Status]" --output text
 else
   echo "Sin DISTRIBUCION_ID: no se invalidó CloudFront."
