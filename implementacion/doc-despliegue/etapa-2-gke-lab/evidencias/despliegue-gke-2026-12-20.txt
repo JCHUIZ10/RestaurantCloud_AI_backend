@@ -1,0 +1,27 @@
+﻿== Despliegue en GKE lab-aurea (2026-12-20) ==
+NAME: lab-aurea
+LOCATION: southamerica-west1
+STATUS: RUNNING
+CURRENT_MASTER_VERSION: 1.36.6-gke.1146000
+
+NAME                              READY   STATUS    RESTARTS   AGE     IP          NODE                                       NOMINATED NODE   READINESS GATES
+pod/pronostico-6b875c546c-5grmp   1/1     Running   0          3m49s   10.20.0.6   gk3-lab-aurea-nap-w7cjirae-febe43bd-74xb   <none>           <none>
+pod/pronostico-6b875c546c-6c9jh   1/1     Running   0          3m49s   10.20.0.2   gk3-lab-aurea-nap-w7cjirae-febe43bd-74xb   <none>           <none>
+
+NAME                 TYPE           CLUSTER-IP     EXTERNAL-IP      PORT(S)        AGE     SELECTOR
+service/pronostico   LoadBalancer   10.30.15.216   34.176.141.133   80:31808/TCP   3m49s   app=pronostico
+
+NAME                         READY   UP-TO-DATE   AVAILABLE   AGE     CONTAINERS   IMAGES                                                                                              SELECTOR
+deployment.apps/pronostico   2/2     2            2           3m49s   pronostico   southamerica-west1-docker.pkg.dev/eloquent-optics-510915-b3/rc-registro/pronostico:v3.0.0-ed8ff77   app=pronostico
+
+== GET /health por el balanceador ==
+{"exito":true,"datos":{"estado":"ok","servicio":"ms-pronostico","bd":"ok","repositorio":"ok"},"meta":{"timestamp":"2026-12-20T20:34:27-05:00"}}
+
+== Secret y ConfigMap (solo nombres) ==
+NAME                         TYPE     DATA   AGE
+secret/pronostico-secretos   Opaque   3      3m50s
+
+NAME                          DATA   AGE
+configmap/kube-root-ca.crt    1      3m55s
+configmap/pronostico-config   4      3m55s
+

@@ -16,7 +16,7 @@ Cada acuerdo sigue el mismo formato: contexto, alternativas, decisión, justific
 | A-01 | La segunda plataforma (AWS) aloja los archivos de la aplicación y el frontend | 20/12/2026 | Aprobado |
 | A-02 | Se compra un dominio propio, con un nombre de host para el frontend y otro para la API | 20/12/2026 | Aprobado |
 | A-03 | Las bases de datos se ejecutan en contenedores dentro de la VM, sin servicios administrados (Cloud SQL ni equivalentes) | 20/12/2026 | Aprobado |
-| A-04 | Regiones: GCP en Santiago (`southamerica-west1`) y los buckets de S3 en São Paulo (`sa-east-1`) | 20/12/2026 | Aprobado; Direct VPC egress confirmado, GKE Autopilot por probar |
+| A-04 | Regiones: GCP en Santiago (`southamerica-west1`) y los buckets de S3 en São Paulo (`sa-east-1`) | 20/12/2026 | Aprobado; Direct VPC egress confirmado, GKE Autopilot confirmado en Santiago (20/12/2026) |
 | A-05 | Red: VPC propia con plan de direcciones para todas las etapas, subred exclusiva para Cloud Run, SSH solo por IAP y tres reglas de firewall | 20/12/2026 | Aprobado |
 | A-06 | Se reutiliza el proyecto de GCP existente, financiado con la prueba gratuita (US$200, hasta el 29/12/2026), y se graba la evidencia antes de que termine | 20/12/2026 | Aprobado |
 

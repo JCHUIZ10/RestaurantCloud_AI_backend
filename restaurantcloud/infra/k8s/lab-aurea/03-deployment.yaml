@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pronostico
+  namespace: lab-aurea
+  labels:
+    app: restaurantcloud
+    entorno: lab-aurea
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: pronostico
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: pronostico
+        entorno: lab-aurea
+    spec:
+      serviceAccountName: pronostico
+      containers:
+        - name: pronostico
+          image: southamerica-west1-docker.pkg.dev/eloquent-optics-510915-b3/rc-registro/pronostico:v3.0.0-ed8ff77
+          ports:
+            - containerPort: 8002
+          envFrom:
+            - configMapRef:
+                name: pronostico-config
+            - secretRef:
+                name: pronostico-secretos
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+              ephemeral-storage: 1Gi
+            limits:
+              cpu: 500m
+              memory: 1Gi
+              ephemeral-storage: 1Gi
+          startupProbe:
+            httpGet: { path: /health, port: 8002 }
+            periodSeconds: 5
+            failureThreshold: 24
+          readinessProbe:
+            httpGet: { path: /health, port: 8002 }
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /health, port: 8002 }
+            periodSeconds: 20

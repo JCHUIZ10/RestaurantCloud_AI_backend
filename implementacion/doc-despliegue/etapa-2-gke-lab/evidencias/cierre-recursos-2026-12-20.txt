@@ -1,0 +1,307 @@
+﻿Cluster lab-aurea: encendido 20:26 -> borrado 20:55 (hora Lima, 2026-12-20)
+
+== Clústeres GKE ==
+(vacío)
+
+== Reglas de reenvío (balanceadores) ==
+python.exe : Listed 0 items.
+En C:\Users\chuiz\AppData\Local\Google\Cloud SDK\google-cloud-sdk\bin\gcloud.ps1: 121 Carácter: 3
++   & "$exe_path" $run_args_array
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Listed 0 items.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+== IPs reservadas ==
+NAME: rc-ip-api
+ADDRESS/RANGE: 34.176.79.211
+TYPE: EXTERNAL
+PURPOSE: 
+NETWORK: 
+REGION: southamerica-west1
+SUBNET: 
+STATUS: IN_USE
+
+NAME: serverless-ipv4-cloudrun-1797812999547172972
+ADDRESS/RANGE: 10.10.1.16/28
+TYPE: INTERNAL
+PURPOSE: SERVERLESS
+NETWORK: 
+REGION: southamerica-west1
+SUBNET: rc-subred-run
+STATUS: RESERVED
+
+== Discos ==
+NAME: rc-vm-prod
+ZONE: southamerica-west1-a
+SIZE_GB: 30
+USERS: ['rc-vm-prod']
+
+== Grupos de instancias ==
+python.exe : Listed 0 items.
+En C:\Users\chuiz\AppData\Local\Google\Cloud SDK\google-cloud-sdk\bin\gcloud.ps1: 121 Carácter: 3
++   & "$exe_path" $run_args_array
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Listed 0 items.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+== VMs ==
+NAME: rc-vm-prod
+ZONE: southamerica-west1-a
+STATUS: RUNNING
+
+== Pools de destino / health checks ==
+python.exe : Listed 0 items.
+En C:\Users\chuiz\AppData\Local\Google\Cloud SDK\google-cloud-sdk\bin\gcloud.ps1: 121 Carácter: 3
++   & "$exe_path" $run_args_array
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Listed 0 items.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+python.exe : Listed 0 items.
+En C:\Users\chuiz\AppData\Local\Google\Cloud SDK\google-cloud-sdk\bin\gcloud.ps1: 121 Carácter: 3
++   & "$exe_path" $run_args_array
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Listed 0 items.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+python.exe : Listed 0 items.
+En C:\Users\chuiz\AppData\Local\Google\Cloud SDK\google-cloud-sdk\bin\gcloud.ps1: 121 Carácter: 3
++   & "$exe_path" $run_args_array
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Listed 0 items.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+
+== Firewall ==
+NAME: default-allow-http
+NETWORK: default
+DIRECTION: INGRESS
+
+NAME: default-allow-icmp
+NETWORK: default
+DIRECTION: INGRESS
+
+NAME: default-allow-internal
+NETWORK: default
+DIRECTION: INGRESS
+
+NAME: default-allow-rdp
+NETWORK: default
+DIRECTION: INGRESS
+
+NAME: default-allow-ssh
+NETWORK: default
+DIRECTION: INGRESS
+
+NAME: rc-permitir-gke-a-datos
+NETWORK: rc-vpc
+DIRECTION: INGRESS
+
+NAME: rc-permitir-run-a-datos
+NETWORK: rc-vpc
+DIRECTION: INGRESS
+
+NAME: rc-permitir-ssh-iap
+NETWORK: rc-vpc
+DIRECTION: INGRESS
+
+NAME: rc-permitir-web
+NETWORK: rc-vpc
+DIRECTION: INGRESS
+
+== Rutas no predeterminadas ==
+NAME: default-route-91fd8f860d8abce2
+NETWORK: default
+DEST_RANGE: 0.0.0.0/0
+
+NAME: default-route-a420e4b152a9a2af
+NETWORK: rc-vpc
+DEST_RANGE: 0.0.0.0/0
+
+NAME: default-route-r-021c2c9b0b764c5b
+NETWORK: default
+DEST_RANGE: 10.186.0.0/20
+
+NAME: default-route-r-0292927d97357b49
+NETWORK: default
+DEST_RANGE: 10.184.0.0/20
+
+NAME: default-route-r-04825463dc7c74f3
+NETWORK: default
+DEST_RANGE: 10.156.0.0/20
+
+NAME: default-route-r-06d94cff0c75af21
+NETWORK: default
+DEST_RANGE: 10.152.0.0/20
+
+NAME: default-route-r-0fc40b049fb304ba
+NETWORK: rc-vpc
+DEST_RANGE: 10.20.0.0/16
+
+NAME: default-route-r-137449c491a4b7b9
+NETWORK: default
+DEST_RANGE: 10.178.0.0/20
+
+NAME: default-route-r-13fa006fda2a2406
+NETWORK: default
+DEST_RANGE: 10.212.0.0/20
+
+NAME: default-route-r-169b1e0621adac63
+NETWORK: default
+DEST_RANGE: 10.188.0.0/20
+
+NAME: default-route-r-1b34de12ebb65c97
+NETWORK: default
+DEST_RANGE: 10.142.0.0/20
+
+NAME: default-route-r-1e26bed9459825d5
+NETWORK: default
+DEST_RANGE: 10.168.0.0/20
+
+NAME: default-route-r-1fd8910d11b280ff
+NETWORK: default
+DEST_RANGE: 10.198.0.0/20
+
+NAME: default-route-r-29a2f3e84d3ec3b9
+NETWORK: default
+DEST_RANGE: 10.140.0.0/20
+
+NAME: default-route-r-2cbbdafa6d795baa
+NETWORK: default
+DEST_RANGE: 10.150.0.0/20
+
+NAME: default-route-r-32cb6f0e997602a8
+NETWORK: default
+DEST_RANGE: 10.192.0.0/20
+
+NAME: default-route-r-4007482cdb0900d3
+NETWORK: default
+DEST_RANGE: 10.226.0.0/20
+
+NAME: default-route-r-4cf2e4b1d2b01ec5
+NETWORK: default
+DEST_RANGE: 10.180.0.0/20
+
+NAME: default-route-r-5393256cccba93d5
+NETWORK: default
+DEST_RANGE: 10.204.0.0/20
+
+NAME: default-route-r-5ab4fb94459de00e
+NETWORK: default
+DEST_RANGE: 10.128.0.0/20
+
+NAME: default-route-r-5bb3242d9e453905
+NETWORK: default
+DEST_RANGE: 10.194.0.0/20
+
+NAME: default-route-r-5ef2552a02caba6f
+NETWORK: default
+DEST_RANGE: 10.132.0.0/20
+
+NAME: default-route-r-5f2c736c666642f9
+NETWORK: default
+DEST_RANGE: 10.210.0.0/20
+
+NAME: default-route-r-5f58cd5c71cbf812
+NETWORK: default
+DEST_RANGE: 10.148.0.0/20
+
+NAME: default-route-r-5f94140d8a6bd82a
+NETWORK: default
+DEST_RANGE: 10.160.0.0/20
+
+NAME: default-route-r-63c178cf5f0a6b91
+NETWORK: default
+DEST_RANGE: 10.206.0.0/20
+
+NAME: default-route-r-6fa72fc91d91deaf
+NETWORK: default
+DEST_RANGE: 10.170.0.0/20
+
+NAME: default-route-r-79057a93955f6ab7
+NETWORK: rc-vpc
+DEST_RANGE: 10.10.0.0/24
+
+NAME: default-route-r-8a371b8d809ad2b5
+NETWORK: default
+DEST_RANGE: 10.232.0.0/20
+
+NAME: default-route-r-8d663797df4eca9a
+NETWORK: default
+DEST_RANGE: 10.172.0.0/20
+
+NAME: default-route-r-8ee2c42e4f368cc6
+NETWORK: default
+DEST_RANGE: 10.138.0.0/20
+
+NAME: default-route-r-9020ce160670dd03
+NETWORK: default
+DEST_RANGE: 10.174.0.0/20
+
+NAME: default-route-r-950dbfd021eaf550
+NETWORK: default
+DEST_RANGE: 10.200.0.0/20
+
+NAME: default-route-r-98e15860e015c4e0
+NETWORK: default
+DEST_RANGE: 10.164.0.0/20
+
+NAME: default-route-r-a4f3d0b5f193730d
+NETWORK: default
+DEST_RANGE: 10.158.0.0/20
+
+NAME: default-route-r-af28a194b094ab22
+NETWORK: default
+DEST_RANGE: 10.202.0.0/20
+
+NAME: default-route-r-b5636918b2c9eefd
+NETWORK: default
+DEST_RANGE: 10.224.0.0/20
+
+NAME: default-route-r-bd0f3c3904900f40
+NETWORK: default
+DEST_RANGE: 10.190.0.0/20
+
+NAME: default-route-r-c182e78050fadf95
+NETWORK: default
+DEST_RANGE: 10.146.0.0/20
+
+NAME: default-route-r-c89c6d1f04d98b44
+NETWORK: rc-vpc
+DEST_RANGE: 10.10.16.0/20
+
+NAME: default-route-r-cc188a9bd77553f0
+NETWORK: default
+DEST_RANGE: 10.166.0.0/20
+
+NAME: default-route-r-d2f0885aefbab8e1
+NETWORK: default
+DEST_RANGE: 10.214.0.0/20
+
+NAME: default-route-r-d6235962d28ead83
+NETWORK: rc-vpc
+DEST_RANGE: 10.30.0.0/20
+
+NAME: default-route-r-dcbb42d8f617ec92
+NETWORK: default
+DEST_RANGE: 10.218.0.0/20
+
+NAME: default-route-r-e3a43d986a48b6e0
+NETWORK: default
+DEST_RANGE: 10.182.0.0/20
+
+NAME: default-route-r-ee4c3db7f1f4eec1
+NETWORK: default
+DEST_RANGE: 10.162.0.0/20
+
+NAME: default-route-r-fa9a90e1970a161f
+NETWORK: default
+DEST_RANGE: 10.208.0.0/20
+
+NAME: default-route-r-fce68d497673b2ab
+NETWORK: default
+DEST_RANGE: 10.154.0.0/20
+
+NAME: default-route-r-fd0ac6f09e3af30d
+NETWORK: rc-vpc
+DEST_RANGE: 10.10.1.0/26
+
