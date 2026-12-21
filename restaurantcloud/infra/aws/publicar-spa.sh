@@ -10,22 +10,19 @@
 #   REGION           región del bucket             (por defecto us-east-2)
 #   API_URL          URL absoluta de la API        (por defecto https://api.aurea.it.com/api/v1)
 #   DISTRIBUCION_ID  id de CloudFront a invalidar  (sin él se sube pero no se invalida)
-#   STRIPE_KEY       clave PUBLICA de Stripe (pk_...) para el formulario de pago de la SPA
 #
 # Requisitos: docker, aws CLI v2 con credenciales (aws sts get-caller-identity), ejecutar desde restaurantcloud/.
-# No escribe ni imprime secretos. STRIPE_KEY es una clave pública y es opcional.
+# No escribe ni imprime secretos. La clave pública de Stripe no se compila en la SPA: la entrega la API (stripe_public_key).
 set -euo pipefail
 
 BUCKET="${BUCKET:-aurea-spa-353728888838-us-east-2}"
 REGION="${REGION:-us-east-2}"
 API_URL="${API_URL:-https://api.aurea.it.com/api/v1}"
 DISTRIBUCION_ID="${DISTRIBUCION_ID:-}"
-STRIPE_KEY="${STRIPE_KEY:-}"
 
 [ -f infra/docker/web.Dockerfile ] || { echo "Ejecutar desde restaurantcloud/ (no se encontró infra/docker/web.Dockerfile)" >&2; exit 1; }
 command -v aws >/dev/null || { echo "Falta la AWS CLI en el PATH" >&2; exit 1; }
 aws sts get-caller-identity >/dev/null || { echo "La AWS CLI no tiene credenciales válidas" >&2; exit 1; }
-[ -n "$STRIPE_KEY" ] || echo "AVISO: STRIPE_KEY vacío; el formulario de pago de la SPA no funcionará." >&2
 
 IMAGEN="rc-spa-build:$(date +%Y%m%d%H%M%S)"
 SALIDA=".spa-dist"
@@ -40,7 +37,7 @@ trap limpiar EXIT
 echo ">> Compilando la SPA con VITE_API_URL=$API_URL"
 docker build -f infra/docker/web.Dockerfile --target build \
   --build-arg "VITE_API_URL=${API_URL}" --build-arg VITE_USE_REAL_API=true \
-  --build-arg "VITE_STRIPE_PUBLIC_KEY=${STRIPE_KEY}" -t "$IMAGEN" .
+  -t "$IMAGEN" .
 
 rm -rf "$SALIDA"; mkdir -p "$SALIDA"
 CONTENEDOR="$(docker create "$IMAGEN")"
