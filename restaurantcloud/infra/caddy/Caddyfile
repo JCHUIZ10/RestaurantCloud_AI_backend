@@ -1,6 +1,17 @@
 {$SITIO} {
 	encode zstd gzip
 
+	# Cabeceras de seguridad (etapa 5, hallazgo H2). No se define CSP: el formulario de pago carga js.stripe.com
+	# y las fuentes externas, y una política mal ajustada rompería el registro.
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
 	handle /api/* {
 		reverse_proxy kong:8000 {
 			# SSE (KDS y notificaciones): entregar eventos sin buffer.

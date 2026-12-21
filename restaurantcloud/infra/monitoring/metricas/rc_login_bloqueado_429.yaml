@@ -1,0 +1,5 @@
+description: "Inicios de sesion bloqueados por el limite de Kong (429 en POST /auth/login)"
+filter: |
+  resource.type="gce_instance"
+  labels.servicio="kong"
+  jsonPayload.message=~"POST /api/v1/auth/login HTTP/[0-9.]+\" 429 "

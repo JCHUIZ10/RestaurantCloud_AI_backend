@@ -1,0 +1,39 @@
+{
+    "displayName":  "A1 - Sitio caido (/up no responde)",
+    "alertStrategy":  {
+                          "autoClose":  "1800s"
+                      },
+    "combiner":  "OR",
+    "notificationChannels":  [
+                                 "__CANAL__"
+                             ],
+    "conditions":  [
+                       {
+                           "displayName":  "Chequeo /up fallando",
+                           "conditionThreshold":  {
+                                                      "trigger":  {
+                                                                      "count":  1
+                                                                  },
+                                                      "filter":  "metric.type=\"monitoring.googleapis.com/uptime_check/check_passed\" AND metric.label.check_id=\"__CHECK_WEB__\" AND resource.type=\"uptime_url\"",
+                                                      "comparison":  "COMPARISON_GT",
+                                                      "duration":  "60s",
+                                                      "aggregations":  [
+                                                                           {
+                                                                               "crossSeriesReducer":  "REDUCE_COUNT_FALSE",
+                                                                               "perSeriesAligner":  "ALIGN_NEXT_OLDER",
+                                                                               "groupByFields":  [
+                                                                                                     "resource.label.*"
+                                                                                                 ],
+                                                                               "alignmentPeriod":  "60s"
+                                                                           }
+                                                                       ],
+                                                      "thresholdValue":  1
+                                                  }
+                       }
+                   ],
+    "documentation":  {
+                          "content":  "El chequeo de disponibilidad de https://app.aurea.it.com/up falla desde mas de una region. Revisar el contenedor web y Caddy en rc-vm-prod: sudo docker compose ps; sudo docker compose logs web.",
+                          "mimeType":  "text/markdown"
+                      },
+    "enabled":  true
+}

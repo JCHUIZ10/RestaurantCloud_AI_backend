@@ -1,0 +1,635 @@
+{
+    "displayName":  "Áurea · Operación",
+    "mosaicLayout":  {
+                         "columns":  48,
+                         "tiles":  [
+                                       {
+                                           "widget":  {
+                                                          "text":  {
+                                                                       "content":  "**Áurea · Operación** — producción en Google Cloud (Santiago), app.aurea.it.com. Se actualiza solo cada minuto. Sin datos en errores = ningún error en la ventana.",
+                                                                       "format":  "MARKDOWN"
+                                                                   }
+                                                      },
+                                           "xPos":  0,
+                                           "yPos":  0,
+                                           "width":  48,
+                                           "height":  4
+                                       },
+                                       {
+                                           "widget":  {
+                                                          "scorecard":  {
+                                                                            "sparkChartView":  {
+                                                                                                   "sparkChartType":  "SPARK_LINE"
+                                                                                               },
+                                                                            "thresholds":  [
+                                                                                               {
+                                                                                                   "color":  "YELLOW",
+                                                                                                   "direction":  "BELOW",
+                                                                                                   "value":  0.99
+                                                                                               },
+                                                                                               {
+                                                                                                   "color":  "RED",
+                                                                                                   "direction":  "BELOW",
+                                                                                                   "value":  0.95
+                                                                                               }
+                                                                                           ],
+                                                                            "timeSeriesQuery":  {
+                                                                                                    "timeSeriesFilter":  {
+                                                                                                                             "filter":  "metric.type=\"monitoring.googleapis.com/uptime_check/check_passed\" AND metric.label.check_id=\"__CHECK_WEB__\" AND resource.type=\"uptime_url\"",
+                                                                                                                             "aggregation":  {
+                                                                                                                                                 "crossSeriesReducer":  "REDUCE_MEAN",
+                                                                                                                                                 "perSeriesAligner":  "ALIGN_FRACTION_TRUE",
+                                                                                                                                                 "alignmentPeriod":  "3600s"
+                                                                                                                                             }
+                                                                                                                         }
+                                                                                                }
+                                                                        },
+                                                          "title":  "Disponibilidad de /up (1 h, 1 = 100 %)"
+                                                      },
+                                           "xPos":  0,
+                                           "yPos":  4,
+                                           "width":  10,
+                                           "height":  5
+                                       },
+                                       {
+                                           "widget":  {
+                                                          "scorecard":  {
+                                                                            "sparkChartView":  {
+                                                                                                   "sparkChartType":  "SPARK_LINE"
+                                                                                               },
+                                                                            "thresholds":  [
+                                                                                               {
+                                                                                                   "color":  "YELLOW",
+                                                                                                   "direction":  "ABOVE",
+                                                                                                   "value":  1000
+                                                                                               },
+                                                                                               {
+                                                                                                   "color":  "RED",
+                                                                                                   "direction":  "ABOVE",
+                                                                                                   "value":  2500
+                                                                                               }
+                                                                                           ],
+                                                                            "timeSeriesQuery":  {
+                                                                                                    "timeSeriesFilter":  {
+                                                                                                                             "filter":  "metric.type=\"monitoring.googleapis.com/uptime_check/request_latency\" AND metric.label.check_id=\"__CHECK_WEB__\" AND resource.type=\"uptime_url\"",
+                                                                                                                             "aggregation":  {
+                                                                                                                                                 "crossSeriesReducer":  "REDUCE_PERCENTILE_95",
+                                                                                                                                                 "perSeriesAligner":  "ALIGN_MEAN",
+                                                                                                                                                 "alignmentPeriod":  "300s"
+                                                                                                                                             }
+                                                                                                                         }
+                                                                                                }
+                                                                        },
+                                                          "title":  "Latencia de /up (ms, p95 entre regiones)"
+                                                      },
+                                           "xPos":  10,
+                                           "yPos":  4,
+                                           "width":  10,
+                                           "height":  5
+                                       },
+                                       {
+                                           "widget":  {
+                                                          "scorecard":  {
+                                                                            "sparkChartView":  {
+                                                                                                   "sparkChartType":  "SPARK_LINE"
+                                                                                               },
+                                                                            "thresholds":  [
+                                                                                               {
+                                                                                                   "color":  "YELLOW",
+                                                                                                   "direction":  "ABOVE",
+                                                                                                   "value":  1
+                                                                                               },
+                                                                                               {
+                                                                                                   "color":  "RED",
+                                                                                                   "direction":  "ABOVE",
+                                                                                                   "value":  6
+                                                                                               }
+                                                                                           ],
+                                                                            "timeSeriesQuery":  {
+                                                                                                    "timeSeriesFilter":  {
+                                                                                                                             "filter":  "metric.type=\"logging.googleapis.com/user/rc_kong_5xx\"",
+                                                                                                                             "aggregation":  {
+                                                                                                                                                 "crossSeriesReducer":  "REDUCE_SUM",
+                                                                                                                                                 "perSeriesAligner":  "ALIGN_SUM",
+                                                                                                                                                 "alignmentPeriod":  "3600s"
+                                                                                                                                             }
+                                                                                                                         }
+                                                                                                }
+                                                                        },
+                                                          "title":  "Errores 5xx (1 h)"
+                                                      },
+                                           "xPos":  20,
+                                           "yPos":  4,
+                                           "width":  10,
+                                           "height":  5
+                                       },
+                                       {
+                                           "widget":  {
+                                                          "scorecard":  {
+                                                                            "sparkChartView":  {
+                                                                                                   "sparkChartType":  "SPARK_LINE"
+                                                                                               },
+                                                                            "thresholds":  [
+                                                                                               {
+                                                                                                   "color":  "YELLOW",
+                                                                                                   "direction":  "ABOVE",
+                                                                                                   "value":  1
+                                                                                               },
+                                                                                               {
+                                                                                                   "color":  "RED",
+                                                                                                   "direction":  "ABOVE",
+                                                                                                   "value":  6
+                                                                                               }
+                                                                                           ],
+                                                                            "timeSeriesQuery":  {
+                                                                                                    "timeSeriesFilter":  {
+                                                                                                                             "filter":  "metric.type=\"logging.googleapis.com/user/rc_login_bloqueado_429\"",
+                                                                                                                             "aggregation":  {
+                                                                                                                                                 "crossSeriesReducer":  "REDUCE_SUM",
+                                                                                                                                                 "perSeriesAligner":  "ALIGN_SUM",
+                                                                                                                                                 "alignmentPeriod":  "3600s"
+                                                                                                                                             }
+                                                                                                                         }
+                                                                                                }
+                                                                        },
+                                                          "title":  "Inicios bloqueados 429 (1 h)"
+                                                      },
+                                           "xPos":  30,
+                                           "yPos":  4,
+                                           "width":  9,
+                                           "height":  5
+                                       },
+                                       {
+                                           "widget":  {
+                                                          "scorecard":  {
+                                                                            "sparkChartView":  {
+                                                                                                   "sparkChartType":  "SPARK_LINE"
+                                                                                               },
+                                                                            "thresholds":  [
+                                                                                               {
+                                                                                                   "color":  "YELLOW",
+                                                                                                   "direction":  "ABOVE",
+                                                                                                   "value":  10
+                                                                                               },
+                                                                                               {
+                                                                                                   "color":  "RED",
+                                                                                                   "direction":  "ABOVE",
+                                                                                                   "value":  50
+                                                                                               }
+                                                                                           ],
+                                                                            "timeSeriesQuery":  {
+                                                                                                    "timeSeriesFilter":  {
+                                                                                                                             "filter":  "metric.type=\"custom.googleapis.com/restaurantcloud/outbox_pendientes\"",
+                                                                                                                             "aggregation":  {
+                                                                                                                                                 "crossSeriesReducer":  "REDUCE_MAX",
+                                                                                                                                                 "perSeriesAligner":  "ALIGN_MAX",
+                                                                                                                                                 "alignmentPeriod":  "60s"
+                                                                                                                                             }
+                                                                                                                         }
+                                                                                                }
+                                                                        },
+                                                          "title":  "Cola outbox pendiente"
+                                                      },
+                                           "xPos":  39,
+                                           "yPos":  4,
+                                           "width":  9,
+                                           "height":  5
+                                       },
+                                       {
+                                           "widget":  {
+                                                          "text":  {
+                                                                       "content":  "**Tráfico y errores**",
+                                                                       "format":  "MARKDOWN"
+                                                                   }
+                                                      },
+                                           "xPos":  0,
+                                           "yPos":  9,
+                                           "width":  48,
+                                           "height":  3
+                                       },
+                                       {
+                                           "widget":  {
+                                                          "xyChart":  {
+                                                                          "dataSets":  [
+                                                                                           {
+                                                                                               "legendTemplate":  "Peticiones",
+                                                                                               "plotType":  "LINE",
+                                                                                               "minAlignmentPeriod":  "60s",
+                                                                                               "timeSeriesQuery":  {
+                                                                                                                       "timeSeriesFilter":  {
+                                                                                                                                                "filter":  "metric.type=\"logging.googleapis.com/user/rc_kong_peticiones\"",
+                                                                                                                                                "aggregation":  {
+                                                                                                                                                                    "crossSeriesReducer":  "REDUCE_SUM",
+                                                                                                                                                                    "perSeriesAligner":  "ALIGN_SUM",
+                                                                                                                                                                    "alignmentPeriod":  "60s"
+                                                                                                                                                                }
+                                                                                                                                            }
+                                                                                                                   }
+                                                                                           }
+                                                                                       ],
+                                                                          "yAxis":  {
+                                                                                        "scale":  "LINEAR"
+                                                                                    },
+                                                                          "chartOptions":  {
+                                                                                               "mode":  "COLOR"
+                                                                                           }
+                                                                      },
+                                                          "title":  "Peticiones por minuto (Kong)"
+                                                      },
+                                           "xPos":  0,
+                                           "yPos":  12,
+                                           "width":  24,
+                                           "height":  8
+                                       },
+                                       {
+                                           "widget":  {
+                                                          "xyChart":  {
+                                                                          "dataSets":  [
+                                                                                           {
+                                                                                               "legendTemplate":  "5xx Kong",
+                                                                                               "plotType":  "LINE",
+                                                                                               "minAlignmentPeriod":  "60s",
+                                                                                               "timeSeriesQuery":  {
+                                                                                                                       "timeSeriesFilter":  {
+                                                                                                                                                "filter":  "metric.type=\"logging.googleapis.com/user/rc_kong_5xx\"",
+                                                                                                                                                "aggregation":  {
+                                                                                                                                                                    "crossSeriesReducer":  "REDUCE_SUM",
+                                                                                                                                                                    "perSeriesAligner":  "ALIGN_SUM",
+                                                                                                                                                                    "alignmentPeriod":  "300s"
+                                                                                                                                                                }
+                                                                                                                                            }
+                                                                                                                   }
+                                                                                           },
+                                                                                           {
+                                                                                               "legendTemplate":  "Login 429",
+                                                                                               "plotType":  "LINE",
+                                                                                               "minAlignmentPeriod":  "60s",
+                                                                                               "timeSeriesQuery":  {
+                                                                                                                       "timeSeriesFilter":  {
+                                                                                                                                                "filter":  "metric.type=\"logging.googleapis.com/user/rc_login_bloqueado_429\"",
+                                                                                                                                                "aggregation":  {
+                                                                                                                                                                    "crossSeriesReducer":  "REDUCE_SUM",
+                                                                                                                                                                    "perSeriesAligner":  "ALIGN_SUM",
+                                                                                                                                                                    "alignmentPeriod":  "300s"
+                                                                                                                                                                }
+                                                                                                                                            }
+                                                                                                                   }
+                                                                                           },
+                                                                                           {
+                                                                                               "legendTemplate":  "Errores de la app",
+                                                                                               "plotType":  "LINE",
+                                                                                               "minAlignmentPeriod":  "60s",
+                                                                                               "timeSeriesQuery":  {
+                                                                                                                       "timeSeriesFilter":  {
+                                                                                                                                                "filter":  "metric.type=\"logging.googleapis.com/user/rc_app_errores\"",
+                                                                                                                                                "aggregation":  {
+                                                                                                                                                                    "crossSeriesReducer":  "REDUCE_SUM",
+                                                                                                                                                                    "perSeriesAligner":  "ALIGN_SUM",
+                                                                                                                                                                    "alignmentPeriod":  "300s"
+                                                                                                                                                                }
+                                                                                                                                            }
+                                                                                                                   }
+                                                                                           }
+                                                                                       ],
+                                                                          "yAxis":  {
+                                                                                        "scale":  "LINEAR"
+                                                                                    },
+                                                                          "chartOptions":  {
+                                                                                               "mode":  "COLOR"
+                                                                                           }
+                                                                      },
+                                                          "title":  "Errores y bloqueos (5 min)"
+                                                      },
+                                           "xPos":  24,
+                                           "yPos":  12,
+                                           "width":  24,
+                                           "height":  8
+                                       },
+                                       {
+                                           "widget":  {
+                                                          "text":  {
+                                                                       "content":  "**VM de producción (rc-vm-prod)**",
+                                                                       "format":  "MARKDOWN"
+                                                                   }
+                                                      },
+                                           "xPos":  0,
+                                           "yPos":  20,
+                                           "width":  48,
+                                           "height":  3
+                                       },
+                                       {
+                                           "widget":  {
+                                                          "xyChart":  {
+                                                                          "dataSets":  [
+                                                                                           {
+                                                                                               "legendTemplate":  "{metric.label.cpu_state}",
+                                                                                               "plotType":  "LINE",
+                                                                                               "minAlignmentPeriod":  "60s",
+                                                                                               "timeSeriesQuery":  {
+                                                                                                                       "timeSeriesFilter":  {
+                                                                                                                                                "filter":  "metric.type=\"agent.googleapis.com/cpu/utilization\" AND resource.type=\"gce_instance\" AND metric.label.cpu_state!=\"idle\"",
+                                                                                                                                                "aggregation":  {
+                                                                                                                                                                    "crossSeriesReducer":  "REDUCE_SUM",
+                                                                                                                                                                    "perSeriesAligner":  "ALIGN_MEAN",
+                                                                                                                                                                    "groupByFields":  [
+                                                                                                                                                                                          "metric.label.cpu_state"
+                                                                                                                                                                                      ],
+                                                                                                                                                                    "alignmentPeriod":  "60s"
+                                                                                                                                                                }
+                                                                                                                                            }
+                                                                                                                   }
+                                                                                           }
+                                                                                       ],
+                                                                          "yAxis":  {
+                                                                                        "scale":  "LINEAR"
+                                                                                    },
+                                                                          "chartOptions":  {
+                                                                                               "mode":  "COLOR"
+                                                                                           }
+                                                                      },
+                                                          "title":  "CPU por estado (%, sin inactivo)"
+                                                      },
+                                           "xPos":  0,
+                                           "yPos":  23,
+                                           "width":  12,
+                                           "height":  8
+                                       },
+                                       {
+                                           "widget":  {
+                                                          "xyChart":  {
+                                                                          "dataSets":  [
+                                                                                           {
+                                                                                               "legendTemplate":  "Memoria",
+                                                                                               "plotType":  "LINE",
+                                                                                               "minAlignmentPeriod":  "60s",
+                                                                                               "timeSeriesQuery":  {
+                                                                                                                       "timeSeriesFilter":  {
+                                                                                                                                                "filter":  "metric.type=\"agent.googleapis.com/memory/percent_used\" AND resource.type=\"gce_instance\" AND metric.label.state=\"used\"",
+                                                                                                                                                "aggregation":  {
+                                                                                                                                                                    "crossSeriesReducer":  "REDUCE_MEAN",
+                                                                                                                                                                    "perSeriesAligner":  "ALIGN_MEAN",
+                                                                                                                                                                    "alignmentPeriod":  "60s"
+                                                                                                                                                                }
+                                                                                                                                            }
+                                                                                                                   }
+                                                                                           }
+                                                                                       ],
+                                                                          "yAxis":  {
+                                                                                        "scale":  "LINEAR"
+                                                                                    },
+                                                                          "chartOptions":  {
+                                                                                               "mode":  "COLOR"
+                                                                                           }
+                                                                      },
+                                                          "title":  "Memoria usada (%)"
+                                                      },
+                                           "xPos":  12,
+                                           "yPos":  23,
+                                           "width":  12,
+                                           "height":  8
+                                       },
+                                       {
+                                           "widget":  {
+                                                          "xyChart":  {
+                                                                          "dataSets":  [
+                                                                                           {
+                                                                                               "legendTemplate":  "Disco (mayor uso)",
+                                                                                               "plotType":  "LINE",
+                                                                                               "minAlignmentPeriod":  "60s",
+                                                                                               "timeSeriesQuery":  {
+                                                                                                                       "timeSeriesFilter":  {
+                                                                                                                                                "filter":  "metric.type=\"agent.googleapis.com/disk/percent_used\" AND resource.type=\"gce_instance\" AND metric.label.state=\"used\"",
+                                                                                                                                                "aggregation":  {
+                                                                                                                                                                    "crossSeriesReducer":  "REDUCE_MAX",
+                                                                                                                                                                    "perSeriesAligner":  "ALIGN_MEAN",
+                                                                                                                                                                    "alignmentPeriod":  "60s"
+                                                                                                                                                                }
+                                                                                                                                            }
+                                                                                                                   }
+                                                                                           }
+                                                                                       ],
+                                                                          "yAxis":  {
+                                                                                        "scale":  "LINEAR"
+                                                                                    },
+                                                                          "chartOptions":  {
+                                                                                               "mode":  "COLOR"
+                                                                                           }
+                                                                      },
+                                                          "title":  "Disco usado (%)"
+                                                      },
+                                           "xPos":  24,
+                                           "yPos":  23,
+                                           "width":  12,
+                                           "height":  8
+                                       },
+                                       {
+                                           "widget":  {
+                                                          "xyChart":  {
+                                                                          "dataSets":  [
+                                                                                           {
+                                                                                               "legendTemplate":  "Entrada",
+                                                                                               "plotType":  "LINE",
+                                                                                               "minAlignmentPeriod":  "60s",
+                                                                                               "timeSeriesQuery":  {
+                                                                                                                       "timeSeriesFilter":  {
+                                                                                                                                                "filter":  "metric.type=\"compute.googleapis.com/instance/network/received_bytes_count\" AND resource.type=\"gce_instance\"",
+                                                                                                                                                "aggregation":  {
+                                                                                                                                                                    "crossSeriesReducer":  "REDUCE_SUM",
+                                                                                                                                                                    "perSeriesAligner":  "ALIGN_RATE",
+                                                                                                                                                                    "alignmentPeriod":  "60s"
+                                                                                                                                                                }
+                                                                                                                                            }
+                                                                                                                   }
+                                                                                           },
+                                                                                           {
+                                                                                               "legendTemplate":  "Salida",
+                                                                                               "plotType":  "LINE",
+                                                                                               "minAlignmentPeriod":  "60s",
+                                                                                               "timeSeriesQuery":  {
+                                                                                                                       "timeSeriesFilter":  {
+                                                                                                                                                "filter":  "metric.type=\"compute.googleapis.com/instance/network/sent_bytes_count\" AND resource.type=\"gce_instance\"",
+                                                                                                                                                "aggregation":  {
+                                                                                                                                                                    "crossSeriesReducer":  "REDUCE_SUM",
+                                                                                                                                                                    "perSeriesAligner":  "ALIGN_RATE",
+                                                                                                                                                                    "alignmentPeriod":  "60s"
+                                                                                                                                                                }
+                                                                                                                                            }
+                                                                                                                   }
+                                                                                           }
+                                                                                       ],
+                                                                          "yAxis":  {
+                                                                                        "scale":  "LINEAR"
+                                                                                    },
+                                                                          "chartOptions":  {
+                                                                                               "mode":  "COLOR"
+                                                                                           }
+                                                                      },
+                                                          "title":  "Red (bytes/s)"
+                                                      },
+                                           "xPos":  36,
+                                           "yPos":  23,
+                                           "width":  12,
+                                           "height":  8
+                                       },
+                                       {
+                                           "widget":  {
+                                                          "text":  {
+                                                                       "content":  "**Servicios y colas**",
+                                                                       "format":  "MARKDOWN"
+                                                                   }
+                                                      },
+                                           "xPos":  0,
+                                           "yPos":  31,
+                                           "width":  48,
+                                           "height":  3
+                                       },
+                                       {
+                                           "widget":  {
+                                                          "xyChart":  {
+                                                                          "dataSets":  [
+                                                                                           {
+                                                                                               "legendTemplate":  "{metric.label.response_code_class}",
+                                                                                               "plotType":  "LINE",
+                                                                                               "minAlignmentPeriod":  "60s",
+                                                                                               "timeSeriesQuery":  {
+                                                                                                                       "timeSeriesFilter":  {
+                                                                                                                                                "filter":  "metric.type=\"run.googleapis.com/request_count\" AND resource.type=\"cloud_run_revision\" AND resource.label.service_name=\"rc-pronostico\"",
+                                                                                                                                                "aggregation":  {
+                                                                                                                                                                    "crossSeriesReducer":  "REDUCE_SUM",
+                                                                                                                                                                    "perSeriesAligner":  "ALIGN_RATE",
+                                                                                                                                                                    "groupByFields":  [
+                                                                                                                                                                                          "metric.label.response_code_class"
+                                                                                                                                                                                      ],
+                                                                                                                                                                    "alignmentPeriod":  "60s"
+                                                                                                                                                                }
+                                                                                                                                            }
+                                                                                                                   }
+                                                                                           }
+                                                                                       ],
+                                                                          "yAxis":  {
+                                                                                        "scale":  "LINEAR"
+                                                                                    },
+                                                                          "chartOptions":  {
+                                                                                               "mode":  "COLOR"
+                                                                                           }
+                                                                      },
+                                                          "title":  "ms-pronóstico (Cloud Run): peticiones/s por clase"
+                                                      },
+                                           "xPos":  0,
+                                           "yPos":  34,
+                                           "width":  16,
+                                           "height":  8
+                                       },
+                                       {
+                                           "widget":  {
+                                                          "xyChart":  {
+                                                                          "dataSets":  [
+                                                                                           {
+                                                                                               "legendTemplate":  "p95",
+                                                                                               "plotType":  "LINE",
+                                                                                               "minAlignmentPeriod":  "60s",
+                                                                                               "timeSeriesQuery":  {
+                                                                                                                       "timeSeriesFilter":  {
+                                                                                                                                                "filter":  "metric.type=\"run.googleapis.com/request_latencies\" AND resource.type=\"cloud_run_revision\" AND resource.label.service_name=\"rc-pronostico\"",
+                                                                                                                                                "aggregation":  {
+                                                                                                                                                                    "crossSeriesReducer":  "REDUCE_MAX",
+                                                                                                                                                                    "perSeriesAligner":  "ALIGN_PERCENTILE_95",
+                                                                                                                                                                    "alignmentPeriod":  "60s"
+                                                                                                                                                                }
+                                                                                                                                            }
+                                                                                                                   }
+                                                                                           }
+                                                                                       ],
+                                                                          "yAxis":  {
+                                                                                        "scale":  "LINEAR"
+                                                                                    },
+                                                                          "chartOptions":  {
+                                                                                               "mode":  "COLOR"
+                                                                                           }
+                                                                      },
+                                                          "title":  "ms-pronóstico: latencia p95 (ms)"
+                                                      },
+                                           "xPos":  16,
+                                           "yPos":  34,
+                                           "width":  16,
+                                           "height":  8
+                                       },
+                                       {
+                                           "widget":  {
+                                                          "xyChart":  {
+                                                                          "dataSets":  [
+                                                                                           {
+                                                                                               "legendTemplate":  "Pendientes",
+                                                                                               "plotType":  "LINE",
+                                                                                               "minAlignmentPeriod":  "60s",
+                                                                                               "timeSeriesQuery":  {
+                                                                                                                       "timeSeriesFilter":  {
+                                                                                                                                                "filter":  "metric.type=\"custom.googleapis.com/restaurantcloud/outbox_pendientes\"",
+                                                                                                                                                "aggregation":  {
+                                                                                                                                                                    "crossSeriesReducer":  "REDUCE_MAX",
+                                                                                                                                                                    "perSeriesAligner":  "ALIGN_MAX",
+                                                                                                                                                                    "alignmentPeriod":  "60s"
+                                                                                                                                                                }
+                                                                                                                                            }
+                                                                                                                   }
+                                                                                           },
+                                                                                           {
+                                                                                               "legendTemplate":  "Fallidas",
+                                                                                               "plotType":  "LINE",
+                                                                                               "minAlignmentPeriod":  "60s",
+                                                                                               "timeSeriesQuery":  {
+                                                                                                                       "timeSeriesFilter":  {
+                                                                                                                                                "filter":  "metric.type=\"custom.googleapis.com/restaurantcloud/outbox_fallidas\"",
+                                                                                                                                                "aggregation":  {
+                                                                                                                                                                    "crossSeriesReducer":  "REDUCE_MAX",
+                                                                                                                                                                    "perSeriesAligner":  "ALIGN_MAX",
+                                                                                                                                                                    "alignmentPeriod":  "60s"
+                                                                                                                                                                }
+                                                                                                                                            }
+                                                                                                                   }
+                                                                                           }
+                                                                                       ],
+                                                                          "yAxis":  {
+                                                                                        "scale":  "LINEAR"
+                                                                                    },
+                                                                          "chartOptions":  {
+                                                                                               "mode":  "COLOR"
+                                                                                           }
+                                                                      },
+                                                          "title":  "Cola outbox"
+                                                      },
+                                           "xPos":  32,
+                                           "yPos":  34,
+                                           "width":  16,
+                                           "height":  8
+                                       },
+                                       {
+                                           "widget":  {
+                                                          "text":  {
+                                                                       "content":  "**Eventos recientes (errores y rechazos)**",
+                                                                       "format":  "MARKDOWN"
+                                                                   }
+                                                      },
+                                           "xPos":  0,
+                                           "yPos":  42,
+                                           "width":  48,
+                                           "height":  3
+                                       },
+                                       {
+                                           "widget":  {
+                                                          "logsPanel":  {
+                                                                            "filter":  "resource.type=\"gce_instance\" AND labels.servicio=(\"kong\" OR \"api\" OR \"queue\" OR \"scheduler\") AND (jsonPayload.message=~\"HTTP/[0-9.]+\\\" [45][0-9][0-9] \" OR jsonPayload.message=~\"\\.(ERROR|CRITICAL|ALERT|EMERGENCY): \")",
+                                                                            "resourceNames":  [
+                                                                                                  "projects/eloquent-optics-510915-b3"
+                                                                                              ]
+                                                                        },
+                                                          "title":  "Kong 4xx/5xx y errores de la aplicación"
+                                                      },
+                                           "xPos":  0,
+                                           "yPos":  45,
+                                           "width":  48,
+                                           "height":  10
+                                       }
+                                   ]
+                     }
+}

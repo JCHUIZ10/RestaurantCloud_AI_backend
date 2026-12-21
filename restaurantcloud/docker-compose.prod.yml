@@ -12,6 +12,7 @@ x-laravel-env: &laravel-env
   APP_URL: ${APP_URL:-${SITIO:?SITIO requerido}}
   # La SPA la sirve Caddy en el mismo origen: base de los enlaces de activación e invitación.
   FRONTEND_URL: ${FRONTEND_URL:-${SITIO:?SITIO requerido}}
+  LOG_CHANNEL: ${LOG_CHANNEL:-stack}
   LOG_LEVEL: ${LOG_LEVEL:-warning}
   REDIS_CLIENT: phpredis
   SESSION_DRIVER: redis
@@ -65,6 +66,8 @@ x-logging: &logging
   options:
     max-size: "10m"
     max-file: "3"
+    # Nombre del servicio en cada línea del log; el Ops Agent lo usa para etiquetar (etapa 5).
+    labels: "com.docker.compose.service"
 
 services:
   db:

@@ -13,3 +13,5 @@ services:
   # Para levantarlo de nuevo: --profile local.
   pronostico:
     profiles: ["local"]
+  web:
+    image: ${REGISTRO}/web:${ETIQUETA_WEB:-${ETIQUETA}}

@@ -1,0 +1,35 @@
+{
+    "displayName":  "A2 - Inicios de sesion bloqueados (posible ataque de fuerza bruta)",
+    "alertStrategy":  {
+                          "autoClose":  "1800s"
+                      },
+    "combiner":  "OR",
+    "notificationChannels":  [
+                                 "__CANAL__"
+                             ],
+    "conditions":  [
+                       {
+                           "displayName":  "Mas de 5 login 429 en 5 min",
+                           "conditionThreshold":  {
+                                                      "trigger":  {
+                                                                      "count":  1
+                                                                  },
+                                                      "filter":  "metric.type=\"logging.googleapis.com/user/rc_login_bloqueado_429\" AND resource.type=\"gce_instance\"",
+                                                      "comparison":  "COMPARISON_GT",
+                                                      "duration":  "0s",
+                                                      "aggregations":  [
+                                                                           {
+                                                                               "alignmentPeriod":  "300s",
+                                                                               "perSeriesAligner":  "ALIGN_SUM"
+                                                                           }
+                                                                       ],
+                                                      "thresholdValue":  5
+                                                  }
+                       }
+                   ],
+    "documentation":  {
+                          "content":  "Mas de 5 respuestas 429 en POST /auth/login en 5 minutos: Kong esta bloqueando intentos repetidos. Revisar el origen en Logging con labels.servicio=kong y la ruta /api/v1/auth/login.",
+                          "mimeType":  "text/markdown"
+                      },
+    "enabled":  true
+}

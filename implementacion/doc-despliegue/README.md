@@ -24,7 +24,7 @@ Cada etapa tiene tres momentos:
 | **P0** Decisiones de base | Ahora → Etapa 0 | Región, máquina, dominio, presupuesto con alerta, segunda plataforma y su alcance, roles IAM de los integrantes | Este análisis |
 | **P1** Publicación de imágenes | Etapa 0 → Etapa 1 | Nombre del repositorio, esquema de etiquetas (versión + commit), Kong opción A o B, crear `docker-compose.registro.yml`, política de limpieza | Proyecto GCP y región (P0) |
 | **P2** Laboratorio GKE | Etapa 1 → Etapa 2 | Qué servicio se lleva, Autopilot o Standard, manifiestos (Deployment, Service, Secret, ConfigMap, sondas), cómo se expone, cuándo se borra el clúster | Imágenes en el registro |
-| **P3** Producción en GCP | Etapa 2 → Etapa 3 | PostgreSQL en la VM o Cloud SQL; red Cloud Run ↔ VM (`db-pronostico` y ms-analítica); Kong → URL de Cloud Run; bucket privado del modelo y su cuenta de servicio; firewall y TLS; agente de logs ya instalado en la VM | Imágenes publicadas y lo aprendido en GKE |
+| **P3** Producción en GCP | Etapa 2 → Etapa 3 | PostgreSQL en la VM o Cloud SQL; red Cloud Run ↔ VM (`db-pronostico` y ms-analítica); Kong → URL de Cloud Run; bucket privado del modelo y su cuenta de servicio; firewall y TLS; el agente de logs (Ops Agent) **no** estaba instalado: se instala en la etapa 5 | Imágenes publicadas y lo aprendido en GKE |
 | **P4** Segunda plataforma | Etapa 3 → Etapa 4 | S3 para archivos + componente de cómputo en AWS; copia de objetos desde MinIO; credenciales y política IAM; cómo se comunican o cómo se comparan con GCP; cómo se nombra (multicloud real o dos plataformas, guía 4.3) | URL de producción funcionando |
 | **P5** Seguridad y observabilidad | Etapa 4 → Etapa 5 | Secret Manager o variables del servicio; IAM mínimo en ambas nubes; métricas del dashboard; condición y canal de la alerta y cómo se provoca para demostrarla | Topología final (GCP + AWS) |
 | **P6** Protocolo de pruebas técnicas | Etapa 5 → Etapa 6 | Herramienta (k6 u otra), escenarios, usuarios concurrentes, duración, endpoints; **métricas definidas antes de medir** (guía 4.4) | Entorno estable y observado |
@@ -78,6 +78,6 @@ doc-despliegue/
 | 2 Laboratorio GKE | [Cerrada](etapa-2-gke-lab/cierre.md) (20/12) | [plan](etapa-2-gke-lab/plan.md) | [evidencias](etapa-2-gke-lab/evidencias/) | 7.4, 11.1 |
 | 3 VM + Cloud Run | Pendiente | — | — | Portada, 4.7, 5.1, 6.6, 7.3, 7.5, 9.1, 9.4, 9.5 |
 | 4 Segunda plataforma | Pendiente | — | — | 2.2.9, 4.7, 5.1, 7.6 |
-| 5 Seguridad y observabilidad | Pendiente | — | — | IX, X |
+| 5 Seguridad y observabilidad | [Aprobado y ejecutado](etapa-5-seguridad-observabilidad/plan.md) (20/12) | [Cerrada con 2 pendientes del grupo](etapa-5-seguridad-observabilidad/cierre.md) (20/12) | [seguridad](etapa-5-seguridad-observabilidad/seguridad.md), [observabilidad](etapa-5-seguridad-observabilidad/observabilidad.md) | IX, X |
 | 6 Pruebas técnicas | Pendiente | — | — | 8.2, 8.3, 8.4, 13.5 |
 | 7 Operación y cierre | Pendiente (P7 se escribe al cerrar la etapa 6) | Parcial: [respaldos y restauración](etapa-7-operacion-cierre/respaldos.md) adelantados el 20/12 | — | XI, XII, anexos |
