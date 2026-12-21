@@ -82,13 +82,20 @@ app_key_aleatoria() {
   echo "base64:$b64"
 }
 
-echo "Construyendo o reutilizando imagen de API para generar claves JWT..."
-DOCKER_RAIZ="$RAIZ_DIR"
-if command -v cygpath >/dev/null 2>&1; then
-  DOCKER_RAIZ="$(cygpath -w "$RAIZ_DIR")"
+# RC_IMAGEN_API: imagen ya publicada (p. ej. la de Artifact Registry). En un servidor sin el código fuente
+# se usa esa imagen para generar las claves JWT, en lugar de compilarla.
+if [[ -n "${RC_IMAGEN_API:-}" ]]; then
+  echo "Usando la imagen de API existente para generar claves JWT: $RC_IMAGEN_API"
+  IMAGEN_API="$RC_IMAGEN_API"
+else
+  echo "Construyendo o reutilizando imagen de API para generar claves JWT..."
+  DOCKER_RAIZ="$RAIZ_DIR"
+  if command -v cygpath >/dev/null 2>&1; then
+    DOCKER_RAIZ="$(cygpath -w "$RAIZ_DIR")"
+  fi
+  IMAGEN_API="restaurantcloud-api:prod"
+  docker build -q -f "${DOCKER_RAIZ}/infra/docker/api.Dockerfile" --target prod -t "$IMAGEN_API" "$DOCKER_RAIZ" >/dev/null
 fi
-IMAGEN_API="restaurantcloud-api:prod"
-docker build -q -f "${DOCKER_RAIZ}/infra/docker/api.Dockerfile" --target prod -t "$IMAGEN_API" "$DOCKER_RAIZ" >/dev/null
 
 JWT_SALIDA="$(docker run --rm --entrypoint php "$IMAGEN_API" artisan jwt:claves | tr -d '\r')"
 JWT_PRIV_LINE="$(printf '%s\n' "$JWT_SALIDA" | grep '^JWT_PRIVATE_KEY=' | head -n 1 || true)"

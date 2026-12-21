@@ -1,0 +1,10 @@
+Docker en rc-vm-prod - 20/12/2026
+Script: restaurantcloud/infra/vm/instalar-docker.sh (repositorio oficial de Docker, Debian 12)
+
+Versiones instaladas: Docker 29.10.2, Docker Compose v5.8.1
+Prueba 1: docker run hello-world -> correcto
+Prueba 2: docker pull de rc-registro/notificaciones:v3.0.0-ed8ff77 con la cuenta de servicio rc-vm-prod
+          (sin claves en disco) -> correcto, 266 MB, digest sha256:29524b49846f5a51110cd8189035fb40321e9ef4d870231604db6b6196f56091,
+          igual al digest publicado en la etapa 1 (etapa-1-registro/evidencias/imagenes-publicadas-2026-12-20.txt).
+Disco tras la prueba: 2,9 G usados de 30 G. Las imagenes de prueba se borraron.
+Confirma el rol artifactregistry.reader de rc-vm-prod.
