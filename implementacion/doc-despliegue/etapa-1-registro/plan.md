@@ -1,6 +1,6 @@
 # Plan P1 — Etapa 1: Artifact Registry
 
-**Estado:** ejecutada el 20/12/2026 · **Fecha:** 20/12/2026 · **Rama:** `betta`
+**Estado:** ejecutada y cerrada el 20/12/2026 (ver [cierre.md](cierre.md)) · **Fecha:** 20/12/2026 · **Rama:** `betta`
 **Viene de:** [P0](../etapa-0-preparacion/plan.md) · **Alimenta:** P2 (GKE), P3 (VM y Cloud Run)
 **Acuerdos que aplican:** A-04 (región), A-06 (proyecto y prueba gratuita)
 

@@ -74,7 +74,7 @@ doc-despliegue/
 | Etapa | Plan | Ejecución | Cierre | Secciones del informe que alimenta |
 |---|---|---|---|---|
 | 0 Preparación | [En revisión](etapa-0-preparacion/plan.md) (20/12) | — | — | 7.5, 11.2 |
-| 1 Artifact Registry | Pendiente | — | — | 7.2, 12.1, 9.4 |
+| 1 Artifact Registry | [Cerrada](etapa-1-registro/cierre.md) (20/12) | [plan](etapa-1-registro/plan.md) | [evidencias](etapa-1-registro/evidencias/) | 7.2, 12.1, 9.4 |
 | 2 Laboratorio GKE | [Cerrada](etapa-2-gke-lab/cierre.md) (20/12) | [plan](etapa-2-gke-lab/plan.md) | [evidencias](etapa-2-gke-lab/evidencias/) | 7.4, 11.1 |
 | 3 VM + Cloud Run | Pendiente | — | — | Portada, 4.7, 5.1, 6.6, 7.3, 7.5, 9.1, 9.4, 9.5 |
 | 4 Segunda plataforma | Pendiente | — | — | 2.2.9, 4.7, 5.1, 7.6 |
