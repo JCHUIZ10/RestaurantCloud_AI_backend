@@ -175,6 +175,7 @@ flowchart LR
     - `Aurea SPA en CloudFront (/)` → `app.aurea.it.com/` con comprobación de contenido `id="root"`.
   - La alerta A1 pasó al chequeo `/up` de la API (nombre: «API o VM caída») y se creó la **A5** «SPA caída (CloudFront no responde)». El panel «Áurea · Operación» apunta al chequeo nuevo. Definiciones en `restaurantcloud/infra/monitoring/alertas/` (`alerta-A1.json`, `alerta-A5.json`). Los tres chequeos nuevos dan «passed».
   - **Incidente propio:** al actualizar el panel con PowerShell 5.1 sin UTF-8 se perdieron las tildes del título y de los textos. Se restauró desde `panel-aurea.json` enviando UTF-8 y se verificaron los caracteres.
+  - **Bloque G (21/12/2026):** cerrado. El grupo decidió **dejar el sitio `app.` en Caddy y la SPA en la imagen `web` como respaldo en caliente**, sin quitarlos. Se escribió [cierre.md](cierre.md) y se guardó [estado-aws-2026-12-21.txt](evidencias/estado-aws-2026-12-21.txt).
   - **Pendiente de observar:** `/auth/me` devolvió 401 con el token del login demo, mientras que las demás rutas autenticadas respondieron bien. No se investigó porque no depende de este cambio (la API y Kong no se modificaron); se registra para el grupo de pruebas.
 
 ## 6. Verificación
