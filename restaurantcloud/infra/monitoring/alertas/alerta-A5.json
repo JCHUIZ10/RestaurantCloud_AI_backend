@@ -1,0 +1,39 @@
+{
+    "displayName": "A5 - SPA caida (CloudFront no responde)",
+    "alertStrategy": {
+        "autoClose": "1800s"
+    },
+    "combiner": "OR",
+    "notificationChannels": [
+        "__CANAL__"
+    ],
+    "conditions": [
+        {
+            "displayName": "Chequeo de la SPA fallando",
+            "conditionThreshold": {
+                "trigger": {
+                    "count": 1
+                },
+                "filter": "metric.type=\"monitoring.googleapis.com/uptime_check/check_passed\" AND metric.label.check_id=\"__CHECK_SPA__\" AND resource.type=\"uptime_url\"",
+                "comparison": "COMPARISON_GT",
+                "duration": "60s",
+                "aggregations": [
+                    {
+                        "crossSeriesReducer": "REDUCE_COUNT_FALSE",
+                        "perSeriesAligner": "ALIGN_NEXT_OLDER",
+                        "groupByFields": [
+                            "resource.label.*"
+                        ],
+                        "alignmentPeriod": "60s"
+                    }
+                ],
+                "thresholdValue": 1
+            }
+        }
+    ],
+    "documentation": {
+        "content": "El chequeo de https://app.aurea.it.com/ falla desde mas de una region o no contiene id=root. La SPA se sirve desde AWS CloudFront (distribucion E2T90SO9JTQYNZ) y el bucket S3 aurea-spa-353728888838-us-east-2. Reversion: en Namecheap, volver app a un registro A con la IP de la VM.",
+        "mimeType": "text/markdown"
+    },
+    "enabled": true
+}
