@@ -562,6 +562,8 @@ services:
     logging: *logging
     environment:
       SITIO: ${SITIO:?SITIO requerido}
+      # Etapa 4: nombre de la API cuando la SPA vive en CloudFront. Sin definir, Caddy no abre ese sitio.
+      SITIO_API: ${SITIO_API:-http://127.0.0.1:8091}
       FILES_DOMAIN: ${FILES_DOMAIN:-http://127.0.0.1:8090}
       MINIO_DEFAULT_BUCKET: ${MINIO_DEFAULT_BUCKET:-restaurantcloud}
     ports:

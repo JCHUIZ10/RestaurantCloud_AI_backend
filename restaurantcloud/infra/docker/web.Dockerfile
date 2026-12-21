@@ -11,7 +11,10 @@ COPY apps/web/ ./
 ARG VITE_USE_REAL_API=true
 ARG VITE_STRIPE_PUBLIC_KEY=
 ARG VITE_SHOW_DEMO_WIDGETS=false
-ENV VITE_API_URL= \
+# Vacío = la SPA llama a /api/v1 en su mismo origen (QA y la VM). Con la SPA en CloudFront (etapa 4) se compila
+# con la URL absoluta de la API, por ejemplo https://api.aurea.it.com/api/v1 (infra/aws/publicar-spa.sh).
+ARG VITE_API_URL=
+ENV VITE_API_URL=${VITE_API_URL} \
     VITE_USE_REAL_API=${VITE_USE_REAL_API} \
     VITE_STRIPE_PUBLIC_KEY=${VITE_STRIPE_PUBLIC_KEY} \
     VITE_SHOW_DEMO_WIDGETS=${VITE_SHOW_DEMO_WIDGETS}

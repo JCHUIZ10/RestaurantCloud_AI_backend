@@ -1,0 +1,40 @@
+Prueba de regiones permitidas en la cuenta de AWS — 21/12/2026
+Cuenta: 353728888838 · Identidad: arn:aws:iam::353728888838:user/rc-admin (AdministratorAccess)
+AWS CLI 2.44.5
+
+1) Organización a la que pertenece la cuenta
+$ aws organizations describe-organization --query "Organization.[Id,MasterAccountId]"
+[ "o-yp8z4aplpa", "574565805264" ]
+
+$ aws organizations describe-policy --policy-id p-byfeugbv
+AccessDeniedException: You don't have permissions to access this resource.
+(La política no es legible desde la cuenta miembro.)
+
+2) Crear un bucket en tres regiones
+$ aws s3api create-bucket --bucket aurea-spa-353728888838 --region us-east-1
+AccessDenied: ... is not authorized to perform: s3:CreateBucket ... with an explicit deny in a
+service control policy: arn:aws:organizations::574565805264:policy/o-yp8z4aplpa/service_control_policy/p-byfeugbv
+
+$ aws s3api create-bucket --bucket aurea-spa-353728888838-us-east-2 --region us-east-2 \
+    --create-bucket-configuration LocationConstraint=us-east-2
+{ "Location": "http://aurea-spa-353728888838-us-east-2.s3.amazonaws.com/",
+  "BucketArn": "arn:aws:s3:::aurea-spa-353728888838-us-east-2" }
+
+$ aws s3api create-bucket --bucket aurea-spa-353728888838-sa-east-1 --region sa-east-1 \
+    --create-bucket-configuration LocationConstraint=sa-east-1
+AccessDenied: ... explicit deny in a service control policy (misma política p-byfeugbv)
+
+3) Otros servicios
+$ aws acm request-certificate --region us-east-1 --domain-name www.aurea.it.com --validation-method DNS
+arn:aws:acm:us-east-1:353728888838:certificate/fe8ffa69-2544-4747-8fbf-279a1e1d6a92  (PENDING_VALIDATION)
+$ aws cloudfront list-distributions      → responde (sin distribuciones)
+
+Resultado
+| Operación              | us-east-1 | us-east-2 | sa-east-1 |
+| s3:CreateBucket        | Denegado  | Permitido | Denegado  |
+| acm:RequestCertificate | Permitido | —         | —         |
+
+4) Configuración aplicada al bucket de us-east-2 (verificada con get-*)
+- Bloqueo de acceso público: BlockPublicAcls, IgnorePublicAcls, BlockPublicPolicy y RestrictPublicBuckets = true
+- Cifrado por defecto: AES256
+- Etiqueta: proyecto=aurea

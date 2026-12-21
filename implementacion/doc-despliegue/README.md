@@ -76,8 +76,8 @@ doc-despliegue/
 | 0 Preparación | [En revisión](etapa-0-preparacion/plan.md) (20/12) | — | — | 7.5, 11.2 |
 | 1 Artifact Registry | [Cerrada](etapa-1-registro/cierre.md) (20/12) | [plan](etapa-1-registro/plan.md) | [evidencias](etapa-1-registro/evidencias/) | 7.2, 12.1, 9.4 |
 | 2 Laboratorio GKE | [Cerrada](etapa-2-gke-lab/cierre.md) (20/12) | [plan](etapa-2-gke-lab/plan.md) | [evidencias](etapa-2-gke-lab/evidencias/) | 7.4, 11.1 |
-| 3 VM + Cloud Run | Pendiente | — | — | Portada, 4.7, 5.1, 6.6, 7.3, 7.5, 9.1, 9.4, 9.5 |
-| 4 Segunda plataforma | Pendiente | — | — | 2.2.9, 4.7, 5.1, 7.6 |
+| 3 VM + Cloud Run | [Aprobado y ejecutado](etapa-3-vm-cloudrun/plan.md) (20/12) | En producción en `https://app.aurea.it.com`; falta el pago de prueba con Stripe | — (sin `cierre.md` todavía) | Portada, 4.7, 5.1, 6.6, 7.3, 7.5, 9.1, 9.4, 9.5 |
+| 4 Segunda plataforma | [En revisión](etapa-4-segunda-plataforma/plan.md) (21/12) | Bucket y certificado creados antes del plan (ver su sección 1) | — | 2.2.9, 4.7, 5.1, 7.6 |
 | 5 Seguridad y observabilidad | [Aprobado y ejecutado](etapa-5-seguridad-observabilidad/plan.md) (20/12) | [Cerrada con 2 pendientes del grupo](etapa-5-seguridad-observabilidad/cierre.md) (20/12) | [seguridad](etapa-5-seguridad-observabilidad/seguridad.md), [observabilidad](etapa-5-seguridad-observabilidad/observabilidad.md) | IX, X |
 | 6 Pruebas técnicas | Pendiente | — | — | 8.2, 8.3, 8.4, 13.5 |
 | 7 Operación y cierre | Pendiente (P7 se escribe al cerrar la etapa 6) | Parcial: [respaldos y restauración](etapa-7-operacion-cierre/respaldos.md) adelantados el 20/12 | — | XI, XII, anexos |

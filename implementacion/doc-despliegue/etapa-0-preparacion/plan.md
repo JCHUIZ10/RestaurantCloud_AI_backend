@@ -42,6 +42,7 @@ En esta etapa no se despliega nada. Se toman las decisiones que **cuestan caro c
   - Un presupuesto con alertas no consume ni quita créditos; solo avisa. Los créditos terminan por tiempo (29/12) o por gasto.
   - Al terminar la prueba los recursos se detienen. Seguir exige pasar a cuenta de pago (con tarjeta) o aceptar que se pierdan. Hay que decidirlo antes del 29/12 y, mientras tanto, **grabar la evidencia** (A-06).
 - **AWS:** las cuentas nuevas entran al plan gratuito, con hasta USD 200 de crédito durante un máximo de 6 meses. Al terminar ese plazo la cuenta se cierra si no se pasa a pago. Para una entrega de fin de año alcanza, pero hay que saberlo.
+  - **Confirmado el 21/12/2026:** cuenta `353728888838`, plan gratuito con **US$120** de crédito, con regiones limitadas por una política de la organización (ver paso 8 de la sección 6).
 - **Propuesta:** una sola persona es dueña de la facturación en cada nube, y el resto del grupo entra con roles limitados (D11).
 
 ### D2. Proyecto de GCP
@@ -336,13 +337,17 @@ Se ejecutan en las etapas indicadas; aquí solo se registran para que nada sorpr
 Una vez aprobado este plan:
 
 1. [x] Medir latencias desde Perú hacia GCP y AWS (20/12/2026, [evidencia](evidencias/latencia-regiones-2026-12-20.md)) → regiones propuestas en D3, pendientes de aprobación.
-2. [~] Instalar `gcloud`, `gke-gcloud-auth-plugin` y AWS CLI (D14). **`gcloud` 596.0.1 instalado y con sesión iniciada (20/12/2026).** Faltan el complemento de GKE y AWS CLI.
+2. [x] Instalar `gcloud`, `gke-gcloud-auth-plugin` y AWS CLI (D14). **`gcloud` 596.0.1 instalado y con sesión iniciada (20/12/2026).** El complemento de GKE se instaló en la etapa 2. **AWS CLI v2 2.44.5 instalada el 21/12/2026** con `winget` (en `%LOCALAPPDATA%\Programs\Amazon\AWSCLIV2`), configurada con el usuario `rc-admin` y la región `us-east-1`.
 3. [x] Proyecto y facturación: se reutiliza `eloquent-optics-510915-b3` (D2, A-06). Presupuesto `rc-presupuesto-mensual` de S/ 220 creado (D13).
 4. [x] APIs habilitadas el 20/12/2026: Budget, Cloud Run, Kubernetes Engine, Secret Manager y Resource Manager, además de las que ya estaban (Compute, Artifact Registry, IAM, Logging, Monitoring, IAP). `evidencias/verificar-region.sh` ejecutado, con la salida en [verificar-region-2026-12-20.txt](evidencias/verificar-region-2026-12-20.txt) (D3, A-04). Valores por defecto de `gcloud`: región, zona, `artifacts/location` y `run/region` en Santiago.
 5. [~] **Red creada el 20/12/2026** (`rc-vpc`, `rc-subred-vm`, `rc-subred-run`, IP `rc-ip-api` = 34.176.79.211 y las tres reglas, con registro en SSH y datos). **Prueba de Direct VPC egress superada y servicio borrado ([evidencia](evidencias/prueba-direct-vpc-egress-2026-12-20.txt)).** Texto original: crear la red `rc-vpc`, las subredes `rc-subred-vm` y `rc-subred-run`, la IP estática `rc-ip-api` y las tres reglas de firewall (D4). `rc-subred-gke` queda reservada para la etapa 2. **Prueba de Direct VPC egress:** desplegar en Cloud Run la imagen de ejemplo `us-docker.pkg.dev/cloudrun/container/hello` con `--network=rc-vpc --subnet=rc-subred-run --vpc-egress=private-ranges-only`, comprobar que arranca y borrarla. No cuesta (escala a cero) y confirma el requisito antes de depender de él.
 6. [~] Cuenta `rc-vm-prod` creada el 20/12/2026 con tres roles mínimos ([evidencia](evidencias/cuenta-servicio-rc-vm-prod-2026-12-20.txt)). Faltan la cuenta de Cloud Run (se crea en la etapa 3, con lectura del bucket del modelo), la del bucket de respaldos y agregar a los integrantes (D11).
 7. [x] Buckets de modelos (con el modelo vigente subido) y de respaldos creados el 20/12/2026 (D7). Detalle en `etapa-3-vm-cloudrun/plan.md`.
-8. [ ] Crear o confirmar la cuenta de AWS, la alerta de presupuesto, el bucket de archivos con acceso público bloqueado y el usuario `rc-app-s3` (D7, D11).
+8. [~] Crear o confirmar la cuenta de AWS, la alerta de presupuesto, el bucket de archivos con acceso público bloqueado y el usuario `rc-app-s3` (D7, D11). **Avance del 21/12/2026** (hecho sin plan de la etapa 4 aprobado; se registra en [P4](../etapa-4-segunda-plataforma/plan.md), sección 1):
+   - **Cuenta:** `353728888838`, plan gratuito con US$120 de crédito. Está dentro de una organización de AWS ajena al grupo, con una política que **limita las regiones**: S3 permite `us-east-2` y rechaza `us-east-1` y `sa-east-1` (P4, hallazgo 1).
+   - **Usuario `rc-admin`** con `AdministratorAccess` para la CLI, creado por el grupo. La MFA del usuario raíz queda pendiente.
+   - **Presupuesto `aurea-presupuesto-mensual`:** US$5 al mes, alertas al 80 % (real) y 100 % (previsto) al correo del propietario.
+   - **Bucket de archivos y `rc-app-s3`:** no se crean. Dependen de la decisión D-4.1 de P4.
 9. [~] Dominio comprado: **`aurea.it.com`** (A-02). Falta confirmar que el DNS público lo refleje y qué registros permite el registrador.
 10. [ ] Escribir `cierre.md` con lo hecho, las capturas y el costo inicial.
 

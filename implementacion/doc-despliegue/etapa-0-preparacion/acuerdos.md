@@ -13,12 +13,13 @@ Cada acuerdo sigue el mismo formato: contexto, alternativas, decisión, justific
 
 | N.º | Acuerdo | Fecha | Estado |
 |---|---|---|---|
-| A-01 | La segunda plataforma (AWS) aloja los archivos de la aplicación y el frontend | 20/12/2026 | Aprobado |
+| A-01 | La segunda plataforma (AWS) aloja los archivos de la aplicación y el frontend | 20/12/2026 | Aprobado; **la parte de archivos la reemplaza A-07** (21/12/2026) |
 | A-02 | Se compra un dominio propio, con un nombre de host para el frontend y otro para la API | 20/12/2026 | Aprobado |
 | A-03 | Las bases de datos se ejecutan en contenedores dentro de la VM, sin servicios administrados (Cloud SQL ni equivalentes) | 20/12/2026 | Aprobado |
-| A-04 | Regiones: GCP en Santiago (`southamerica-west1`) y los buckets de S3 en São Paulo (`sa-east-1`) | 20/12/2026 | Aprobado; Direct VPC egress confirmado, GKE Autopilot confirmado en Santiago (20/12/2026) |
+| A-04 | Regiones: GCP en Santiago (`southamerica-west1`) y los buckets de S3 en São Paulo (`sa-east-1`) | 20/12/2026 | Aprobado; Direct VPC egress confirmado, GKE Autopilot confirmado en Santiago (20/12/2026); **la región de AWS la reemplaza A-07** (21/12/2026) |
 | A-05 | Red: VPC propia con plan de direcciones para todas las etapas, subred exclusiva para Cloud Run, SSH solo por IAP y tres reglas de firewall | 20/12/2026 | Aprobado |
 | A-06 | Se reutiliza el proyecto de GCP existente, financiado con la prueba gratuita (US$200, hasta el 29/12/2026), y se graba la evidencia antes de que termine | 20/12/2026 | Aprobado |
+| A-07 | En AWS solo va la SPA (S3 + CloudFront), con S3 en `us-east-2`; los archivos siguen en MinIO dentro de GCP. Modifica A-01 (archivos) y A-04 (región de AWS) | 21/12/2026 | Aprobado |
 
 Las demás decisiones del Plan P0 (secretos, permisos, presupuesto) siguen como **propuesta** hasta que el grupo las apruebe. Se agregarán aquí con su número cuando ocurra.
 
@@ -357,3 +358,41 @@ El plan proponía un proyecto nuevo y exclusivo para la Unidad III. El grupo ya 
 ### Dónde se usa en el informe
 
 11.1 y 11.2 (costos y financiamiento), 7.5 (estrategia de despliegue) y 12 (riesgos: vencimiento de la prueba).
+
+---
+
+## A-07. En AWS solo la SPA, con S3 en `us-east-2`
+
+**Fecha:** 21/12/2026 · **Estado:** aprobado · **Plan:** [P4](../etapa-4-segunda-plataforma/plan.md), decisiones D-4.1 y D-4.3 · **Modifica:** A-01 (archivos) y A-04 (región de AWS)
+
+### Contexto
+
+- **Región:** la cuenta de AWS (`353728888838`, plan gratuito) está dentro de una organización de AWS con una política que limita las regiones. El 21/12/2026, `s3:CreateBucket` fue rechazado en `us-east-1` y `sa-east-1` y aceptado en `us-east-2`. Evidencia: [region-scp-2026-12-21.txt](../etapa-4-segunda-plataforma/evidencias/region-scp-2026-12-21.txt). Con esta cuenta, la región `sa-east-1` de A-04 no es posible.
+- **Archivos:** la etapa 3 dejó los archivos en MinIO dentro de la VM, como solución provisional. Moverlos a S3 exige un usuario IAM, copiar objetos, cambiar las variables del núcleo y volver a probar subidas y descargas, a 3 días de la entrega.
+
+### Alternativas evaluadas
+
+| Alternativa | Resultado |
+|---|---|
+| **A. Solo la SPA en S3 + CloudFront** | **Elegida** |
+| B. SPA y archivos en S3 (A-01 completo) | Descartada para esta entrega: más trabajo y riesgo, y los archivos quedarían en Ohio, fuera de Sudamérica (debilita el argumento de A-04 sobre la Ley 29733) |
+
+### Decisión
+
+- En AWS se despliega **solo la SPA**: S3 en `us-east-2`, servida por CloudFront en `app.aurea.it.com`. El certificado sigue en `us-east-1`, como exige CloudFront.
+- Los archivos siguen en MinIO dentro de la VM de GCP (Santiago), servidos por Caddy en `api.aurea.it.com`.
+
+### Justificación
+
+1. Cumple la guía 4.3: AWS sirve un componente funcional (la aplicación web) que se comunica con la API en GCP por HTTPS.
+2. `us-east-2` es la única región probada que la cuenta permite. Para la SPA no influye, porque CloudFront sirve desde el punto de presencia más cercano (hay uno en Lima).
+3. Los datos de negocio y los archivos se quedan en Sudamérica.
+
+### Consecuencias
+
+- Los archivos en S3 pasan a **trabajo futuro**.
+- El informe declara «despliegue en dos plataformas con componentes funcionales comunicados» y sus limitaciones: dos puntos de falla, y un viaje extra de preflight CORS que se mide en la etapa 6.
+
+### Dónde se usa en el informe
+
+2.2.9, 4.7, 5.1, 7.6, 11.1 y Trabajo futuro.

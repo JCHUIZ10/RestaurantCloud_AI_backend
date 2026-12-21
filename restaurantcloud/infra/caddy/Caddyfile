@@ -46,6 +46,51 @@
 	}
 }
 
+# Etapa 4: nombre propio de la API cuando la SPA se sirve desde CloudFront (app.<dominio>). No sirve la SPA.
+# En QA y mientras no se defina SITIO_API, el valor por defecto interno evita que Caddy pida un dominio o certificado.
+{$SITIO_API:http://127.0.0.1:8091} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	handle /api/* {
+		reverse_proxy kong:8000 {
+			# SSE (KDS y notificaciones): entregar eventos sin buffer.
+			flush_interval -1
+			header_up X-Forwarded-For {remote_host}
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	handle /up {
+		reverse_proxy kong:8000 {
+			header_up X-Forwarded-For {remote_host}
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	# Los archivos siguen en MinIO (A-07): se sirven bajo /<bucket>/* en este mismo nombre.
+	handle /{$MINIO_DEFAULT_BUCKET:restaurantcloud}/* {
+		@catalogo path /{$MINIO_DEFAULT_BUCKET:restaurantcloud}/catalogo/*
+		header @catalogo Cache-Control "public, max-age=31536000, immutable"
+
+		reverse_proxy minio:9000 {
+			header_up Host minio:9000
+		}
+	}
+
+	handle {
+		respond "No encontrado" 404
+	}
+}
+
 # Producción: dominio dedicado para descargas firmadas de MinIO.
 # En QA, el valor por defecto interno evita que Caddy exija un segundo dominio o certificado.
 {$FILES_DOMAIN:http://127.0.0.1:8090} {
