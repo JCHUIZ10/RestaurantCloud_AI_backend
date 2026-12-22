@@ -135,7 +135,18 @@ Prácticamente cero: unas miles de peticiones pequeñas y pocos minutos de Cloud
 
 ## 10. Hallazgos al preparar el plan (22/12)
 
-**Estado al 22/12:** S1 y S2 corregidos en el código y con pruebas (`SeleccionCuentaTest`, `ProductoSinSedeTest`). **Falta publicarlos en producción**.
+**Estado al 22/12:** S1 y S2 corregidos en el código y con pruebas (`SeleccionCuentaTest`, `ProductoSinSedeTest`). Publicados en producción a las 08:22 UTC con la imagen `api:v3.0.3-68462b4` (`ETIQUETA_API` en el `.env` de la VM). Las 18 comprobaciones pasan: [publicacion-api-v3.0.3-2026-12-22.txt](evidencias/publicacion-api-v3.0.3-2026-12-22.txt).
+
+**Corte al publicar:** la API respondió 502 durante unos 75 segundos (08:22:18 a 08:23:33 UTC). Al recrearse, el contenedor `api` cambió de dirección interna y Kong siguió usando la anterior. Se resolvió con `kong reload`. El corte cuenta en la disponibilidad observada (T5) y no se descarta.
+
+**Procedimiento para publicar o revertir la API** (lo usará la etapa 7):
+
+1. Cambiar `ETIQUETA_API` en el `.env`. Para volver a la versión anterior, quitarla: se usa `ETIQUETA`.
+2. `docker compose -f docker-compose.prod.yml -f docker-compose.registro.yml -f docker-compose.nube.yml up -d --no-build --no-deps api queue scheduler`
+3. En cuanto `api` esté sana, `docker exec restaurantcloud-kong-1 kong reload`.
+4. Comprobar `https://api.aurea.it.com/up` **desde fuera**: que el contenedor esté sano no basta.
+
+Copia previa del `.env` y del compose en la VM: `~/respaldo-api-v303`.
 
 | # | Hallazgo | Gravedad | Propuesta |
 |---|---|---|---|

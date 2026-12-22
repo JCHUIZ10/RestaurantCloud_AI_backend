@@ -1,0 +1,19 @@
+Verificación tras publicar api:v3.0.3-68462b4 · 2026-12-22 08:23:41 UTC
+OK    200 (esperado 200) GET /up 
+OK    200 (esperado 200) GET /health 
+OK    200 (esperado 200) GET SPA 
+OK    200 (esperado 200) login demo propietario 
+OK    200 (esperado 200) login demo admin 
+OK    200 (esperado 200) login demo mozo 
+OK    200 (esperado 200) login demo cocina 
+OK    200 (esperado 200) login demo cajero 
+OK    401 (esperado 401) seleccionar-cuenta sin token SELECCION_EXPIRADA
+OK    401 (esperado 401) seleccionar-cuenta con temp_token inventado SELECCION_EXPIRADA
+OK    401 (esperado 401) seleccionar-cuenta con un token de sesión SELECCION_EXPIRADA
+OK    200 (esperado 200) auth/me admin 
+OK    200 (esperado 200) productos admin 
+OK    422 (esperado 422) productos propietario sin sede ERR_LOCAL_REQUERIDO
+OK    200 (esperado 200) productos propietario con sede 
+OK    200 (esperado 200) pronóstico último 
+OK    200 (esperado 200) analítica resumen 
+OK    200 (esperado 200) notificaciones 
