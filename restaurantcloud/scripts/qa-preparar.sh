@@ -144,7 +144,7 @@ $noModelo = 0; $total = 0;
 foreach ($preds as $pl) {
   foreach ($pl["dias"] ?? [] as $dia) {
     $total++;
-    if (($dia["metodo"] ?? "") !== "modelo") { $noModelo++; }
+    if (!in_array($dia["metodo"] ?? "", ["modelo", "cerrado"], true)) { $noModelo++; }
   }
 }
 if ($nivel !== 3 || $total === 0 || $noModelo > 0) {

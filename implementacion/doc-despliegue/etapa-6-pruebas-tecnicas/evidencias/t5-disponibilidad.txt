@@ -1,6 +1,10 @@
-Disponibilidad observada (T5) · consultado 2026-12-22T08:29:26Z
-Aurea API /api/v1/health: 55398/55434 correctos = 99.935 % · ventana 2026-12-21T06:45:10Z a 2026-12-22T08:29:00Z
-   fallos: 36 entre 2026-12-22T08:22:50Z y 2026-12-22T08:24:20Z
-Aurea API /up (Caddy y Kong en la VM): 55405/55447 correctos = 99.924 % · ventana 2026-12-21T06:44:50Z a 2026-12-22T08:29:00Z
-   fallos: 42 entre 2026-12-21T12:58:10Z y 2026-12-22T08:24:20Z
-Aurea SPA en CloudFront (/): 55355/55355 correctos = 100.000 % · ventana 2026-12-21T06:44:10Z a 2026-12-22T08:29:10Z
+# T5: disponibilidad observada con los chequeos de Cloud Monitoring (6 regiones, IP estáticas, cada 60 s;
+# cada región aporta unas 6 muestras por minuto). Ventana: 21/12/2026 06:45 UTC a 2026-12-22T23:40:00Z.
+
+chequeo | correctos/total | disponibilidad | fallos del corte al publicar (22/12 08:22) | otros fallos
+aurea-api-api-v1-health-T1 | 88106/88142 | 99.959 % | 36 | 0
+aurea-api-up-caddy-y-kong-en-la-vm | 88119/88161 | 99.952 % | 36 | 6
+aurea-spa-en-cloudfront | 87985/87985 | 100.000 % | 0 | 0
+
+Otros fallos: 6 muestras de /up el 21/12 de 12:58:10 a 12:59:00 UTC, solo desde usa-virginia; las otras 5
+regiones respondieron bien. No se investigó la causa.

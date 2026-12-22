@@ -437,7 +437,7 @@ $mal_p90 = 0; $no_modelo = 0; $filas = 0;
 foreach ($pron["predicciones"] as $pl) { foreach ($pl["dias"] as $dia) {
     $filas++;
     if ($dia["p90"] < $dia["p50"]) { $mal_p90++; }
-    if ($dia["metodo"] !== "modelo") { $no_modelo++; }
+    if (!in_array($dia["metodo"], ["modelo", "cerrado"], true)) { $no_modelo++; }
 } }
 $avisos = array_map(fn ($a) => is_array($a) ? ($a["codigo"] ?? json_encode($a)) : $a, $pron["advertencias"]);
 return [
@@ -463,8 +463,8 @@ cierto "En el nivel 3 no hay barra de avance (progreso nulo)" "${H[progreso_nulo
 afirmar "La confianza muestra el error del modelo vigente" "$MAE_ESPERADO" "${H[error_promedio]:-}"
 afirmar "La confianza muestra la mejora sobre el método ingenuo (%)" "$MEJORA_ESPERADA" "${H[mejora_pct]:-}"
 afirmar "Cada plato trae 7 días de pronóstico" $((${H[platos]:-0} * 7)) "${H[filas]:-}"
-afirmar "Todas las filas salen del modelo, ninguna del método base" 0 "${H[no_modelo]:-}"
-afirmar "El resumen cuenta tantas filas del modelo como hay" "${H[filas]:-}" "${H[resumen_modelo]:-}"
+afirmar "Todas las filas de días abiertos salen del modelo, ninguna del método base" 0 "${H[no_modelo]:-}"
+afirmar "El resumen cuenta como del modelo todas las filas de días abiertos" $((${H[filas]:-0} - ${H[sin_cerrados]:-0})) "${H[resumen_modelo]:-}"
 afirmar "Ningún P90 queda por debajo de su P50" 0 "${H[mal_p90]:-}"
 cierto "El historial informa días con ventas (>= 28)" "$([ "${H[dias_con_ventas]:-0}" -ge 28 ] && echo true || echo false)"
 if [ "${HISTORICO_ATRASADO:-0}" = 1 ]; then

@@ -1,0 +1,30 @@
+# T6: suites automatizadas, 22/12/2026 (entorno local, commit 3b9b4b2)
+# Todas sin fallos. La salida del núcleo es la de sus 6 partes corridas a la vez.
+
+Suite | Herramienta | Pruebas | Resultado
+Núcleo (Laravel) | PHPUnit, 6 partes | 797 | 797 pasan, 4754 aserciones
+Web (SPA) | Vitest y compilación | 360 | 360 pasan, compila
+ms-analítica | pytest | 201 | 201 pasan
+ms-pronóstico | pytest | 218 | 218 pasan
+Modelo rc_pronostico | pytest | 65 | 65 pasan
+ms-notificaciones | Vitest y comprobación de tipos | 231 | 231 pasan
+Total | | 1872 | 1872 pasan
+
+Nota: en una corrida anterior del mismo día, de madrugada (~03:00 hora de Lima), fallaron 3 pruebas de
+AdminFlujoCajaTest, también sin los cambios de la etapa. De día pasan: dependen de la hora de ejecución.
+
+## Núcleo por partes
+inicio 2026-12-22 20:01:23 (UTC)
+fin 2026-12-22 20:04:53 (UTC)
+== parte 1
+OK (197 tests, 1301 assertions)
+== parte 2
+OK (115 tests, 727 assertions)
+== parte 3
+OK (120 tests, 822 assertions)
+== parte 4
+OK (116 tests, 556 assertions)
+== parte 5
+OK (115 tests, 612 assertions)
+== parte 6
+OK (134 tests, 736 assertions)

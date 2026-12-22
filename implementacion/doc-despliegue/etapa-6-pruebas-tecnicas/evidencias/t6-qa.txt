@@ -1,0 +1,22 @@
+# T6: verificación de despliegue y pruebas de humo, 22/12/2026, 20:12 a 20:28 UTC
+# Entorno QA local (docker-compose.prod.yml con .env.qa), commit 3b9b4b2
+
+Guion | Comprobaciones | Resultado
+verificar-despliegue.sh (incluye los 4 de humo en modo despliegue) | 445 | 443 pasan, 2 fallan
+smoke-pronostico.sh | 108 | 106 pasan, 2 fallan
+smoke-analitica.sh | 39 | 39 pasan
+smoke-notificaciones.sh | 144 | 144 pasan
+smoke-gateway.sh | 138 | 138 pasan
+
+Las 2 fallas (las mismas en las dos ejecuciones) esperan que las 140 filas del pronóstico salgan del modelo.
+Salen 120: las otras 20 son los 20 platos el 25/12/2026, marcado como «cerrado» por ser feriado. Es el
+comportamiento correcto del producto; la comprobación no contempla días cerrados dentro del horizonte.
+qa-preparar.sh falla por la misma razón en su último paso.
+
+Ajuste temporal usado, fuera del repositorio: .env.qa apunta a gs://rc-modelos-demo-aurea, que ya no existe,
+así que ms-pronóstico se levantó con MODELOS_REPOSITORIO=file:///repositorio y model-ia/repositorio montado.
+
+Corregido después (22/12): el compose de QA usa por defecto file:///repositorio (model-ia/repositorio montado,
+no versionado) y las dos comprobaciones aceptan los días «cerrado». Con eso, sin ajustes temporales:
+qa-preparar.sh termina bien (nivel 3, 140 filas) y smoke-pronostico.sh pasa 108 de 108.
+verificar-despliegue.sh no se volvió a ejecutar completo.

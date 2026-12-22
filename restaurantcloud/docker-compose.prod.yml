@@ -423,10 +423,13 @@ services:
       DATABASE_URL: postgresql+psycopg://${PRONOSTICO_DB_APP_USER}:${PRONOSTICO_DB_APP_PASSWORD}@db-pronostico:5432/${PRONOSTICO_DB_NAME}
       SECRETO_INTERNO: ${PRONOSTICO_SECRETO:?PRONOSTICO_SECRETO requerido}
       ZONA_HORARIA: America/Lima
-      MODELOS_REPOSITORIO: ${MODELOS_REPOSITORIO:-gs://rc-modelos-demo-aurea}
-      MODELOS_GCS_ANONIMO: ${MODELOS_GCS_ANONIMO:-true}
+      MODELOS_REPOSITORIO: ${MODELOS_REPOSITORIO:-file:///repositorio}
+      MODELOS_GCS_ANONIMO: ${MODELOS_GCS_ANONIMO:-false}
       ANALITICA_URL: http://analitica:8001
       ANALITICA_SECRETO: ${ANALITICA_SECRETO:?ANALITICA_SECRETO requerido}
+    volumes:
+      # Modelo generado por los cuadernos de model-ia (no se versiona). Sin él, el pronóstico queda en nivel 2.
+      - ../model-ia/repositorio:/repositorio:ro
     depends_on:
       pronostico-migraciones:
         condition: service_completed_successfully
