@@ -13,5 +13,14 @@ services:
   # Para levantarlo de nuevo: --profile local.
   pronostico:
     profiles: ["local"]
+  # La API y la web pueden llevar una etiqueta propia para publicar una sola imagen sin tocar las demás.
+  migraciones:
+    image: ${REGISTRO}/api:${ETIQUETA_API:-${ETIQUETA}}
+  api:
+    image: ${REGISTRO}/api:${ETIQUETA_API:-${ETIQUETA}}
+  queue:
+    image: ${REGISTRO}/api:${ETIQUETA_API:-${ETIQUETA}}
+  scheduler:
+    image: ${REGISTRO}/api:${ETIQUETA_API:-${ETIQUETA}}
   web:
     image: ${REGISTRO}/web:${ETIQUETA_WEB:-${ETIQUETA}}

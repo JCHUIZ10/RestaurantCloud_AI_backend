@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Domains\Carta\Services\ProductoService;
 use App\Http\Controllers\Controller;
 use App\Support\ApiResponse;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -24,21 +25,23 @@ class ProductoController extends Controller
             'limite' => ['nullable', 'integer', 'min:1', 'max:50'],
         ]);
 
-        return ApiResponse::ok($this->productos->listado($request->user()->local_id, $filtros));
+        return ApiResponse::ok($this->productos->listado($this->sede($request), $filtros));
     }
 
     public function show(Request $request, string $id): JsonResponse
     {
-        $producto = $this->productos->obtener($id, $request->user()->local_id);
+        $producto = $this->productos->obtener($id, $this->sede($request));
 
         return $producto ? ApiResponse::ok($producto) : $this->notFound();
     }
 
     public function store(Request $request): JsonResponse
     {
-        return $this->run(function () use ($request): JsonResponse {
+        $sede = $this->sede($request);
+
+        return $this->run(function () use ($request, $sede): JsonResponse {
             return ApiResponse::ok(
-                $this->productos->crear($request->user()->local_id, $this->validarProducto($request)),
+                $this->productos->crear($sede, $this->validarProducto($request)),
                 201,
             );
         });
@@ -46,10 +49,12 @@ class ProductoController extends Controller
 
     public function update(Request $request, string $id): JsonResponse
     {
-        return $this->run(function () use ($request, $id): JsonResponse {
+        $sede = $this->sede($request);
+
+        return $this->run(function () use ($request, $id, $sede): JsonResponse {
             $producto = $this->productos->actualizar(
                 $id,
-                $request->user()->local_id,
+                $sede,
                 $this->validarProducto($request),
             );
 
@@ -62,7 +67,7 @@ class ProductoController extends Controller
         $data = $request->validate(['disponibilidad' => ['required', 'in:disponible,agotado']]);
         $producto = $this->productos->cambiarDisponibilidad(
             $id,
-            $request->user()->local_id,
+            $this->sede($request),
             $request->user()->id,
             $data['disponibilidad'],
         );
@@ -72,9 +77,21 @@ class ProductoController extends Controller
 
     public function destroy(Request $request, string $id): JsonResponse
     {
-        $resultado = $this->productos->archivar($id, $request->user()->local_id);
+        $resultado = $this->productos->archivar($id, $this->sede($request));
 
         return $resultado ? ApiResponse::ok($resultado) : $this->notFound();
+    }
+
+    /**
+     * El propietario puede no tener sede elegida: sin ella no hay carta que consultar ni modificar.
+     */
+    private function sede(Request $request): string
+    {
+        return $request->user()->local_id ?: throw new HttpResponseException(ApiResponse::error(
+            'ERR_LOCAL_REQUERIDO',
+            'Selecciona una sede para gestionar sus productos.',
+            422,
+        ));
     }
 
     private function validarProducto(Request $request): array

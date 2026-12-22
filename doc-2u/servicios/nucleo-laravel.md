@@ -121,7 +121,7 @@ CREATE INDEX ix_solicitud_pronostico_local ON solicitud_pronostico (local_id, cr
 
 | Método | Ruta | Cambio | Propósito |
 |---|---|---|---|
-| POST | `/api/v1/auth/login`, `/auth/seleccionar-cuenta`, `/auth/refresh` | Modificado | La respuesta incluye además el JWT para microservicios (también la activación de cuenta y el autologin del registro) |
+| POST | `/api/v1/auth/login`, `/auth/seleccionar-cuenta`, `/auth/refresh` | Modificado | La respuesta incluye además el JWT para microservicios (también la activación de cuenta y el autologin del registro). `seleccionar-cuenta` exige el `temp_token` del login en `Authorization: Bearer`: sin él, vencido o ya usado responde 401 `SELECCION_EXPIRADA`; con una cuenta que ese login no autorizó, 403 `CUENTA_NO_AUTORIZADA` |
 | POST | `/api/v1/auth/token-servicios` | Nuevo | Renueva solo el JWT, sin rotar la sesión |
 | GET | `/api/v1/auth/clave-publica` | Nuevo | Clave pública con la que se validan los JWT |
 | POST | `/api/v1/admin/pronosticos` | Nuevo | Pide un pronóstico a ms-pronóstico y calcula la reposición |

@@ -180,7 +180,14 @@ class AuthController extends Controller
                     'cuentas_ids' => $usuariosActivos->pluck('id')->all(),
                 ]));
             } catch (\Throwable $e) {
-                // Silencioso
+                // Sin el token guardado no se podría confirmar la cuenta: se avisa aquí y no en el paso siguiente.
+                report($e);
+
+                return ApiResponse::error(
+                    'SERVICIO_SESION_NO_DISPONIBLE',
+                    'No fue posible iniciar la sesión. Intenta nuevamente en unos minutos.',
+                    503
+                );
             }
 
             return ApiResponse::ok([
@@ -200,12 +207,34 @@ class AuthController extends Controller
 
     /**
      * Endpoint para confirmar la selección de sede en el flujo multi-cuenta (CU-AUTH-01 Paso 2).
+     *
+     * El `temp_token` del login (cabecera Authorization) prueba que la contraseña ya se verificó y limita la
+     * elección a las cuentas que esa contraseña abrió. Sirve para un solo inicio de sesión.
      */
     public function seleccionarCuenta(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'usuario_id' => ['required', 'string', 'uuid'],
         ]);
+
+        $tempToken = (string) $request->bearerToken();
+        $cuentasPermitidas = $this->cuentasDelTokenTemporal($tempToken);
+
+        if ($cuentasPermitidas === null) {
+            return ApiResponse::error(
+                'SELECCION_EXPIRADA',
+                'El tiempo para elegir la cuenta terminó. Vuelve a iniciar sesión.',
+                401
+            );
+        }
+
+        if (! in_array($validated['usuario_id'], $cuentasPermitidas, true)) {
+            return ApiResponse::error(
+                'CUENTA_NO_AUTORIZADA',
+                'La cuenta elegida no corresponde a este inicio de sesión.',
+                403
+            );
+        }
 
         $user = ContextoBd::comoSistema(fn () => Usuario::find($validated['usuario_id']));
 
@@ -236,7 +265,41 @@ class AuthController extends Controller
             }
         }
 
-        return $this->generarRespuestaSesionExitosa($user);
+        $respuesta = $this->generarRespuestaSesionExitosa($user);
+
+        // Solo se gasta si la sesión se abrió: con una cuenta bloqueada todavía se puede elegir otra.
+        if ($respuesta->isSuccessful()) {
+            try {
+                Redis::del("auth:temp:{$tempToken}");
+            } catch (\Throwable $e) {
+                // Si no se borra, vence solo a los 5 minutos.
+                report($e);
+            }
+        }
+
+        return $respuesta;
+    }
+
+    /**
+     * Cuentas que autorizó el login con ese token, o null si el token falta, venció o ya se usó.
+     *
+     * @return list<string>|null
+     */
+    private function cuentasDelTokenTemporal(string $tempToken): ?array
+    {
+        if (! str_starts_with($tempToken, 'rc_temp_')) {
+            return null;
+        }
+
+        try {
+            $datos = json_decode((string) Redis::get("auth:temp:{$tempToken}"), true);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return null;
+        }
+
+        return is_array($datos['cuentas_ids'] ?? null) ? array_values($datos['cuentas_ids']) : null;
     }
 
     /**
