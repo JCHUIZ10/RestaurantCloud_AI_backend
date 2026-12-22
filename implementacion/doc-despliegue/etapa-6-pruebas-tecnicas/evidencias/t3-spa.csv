@@ -1,0 +1,661 @@
+carga,origen,recurso,codigo,ttfb_ms,total_ms,tls_ms,bytes,x_cache,compresion
+1,cloudfront,/,200,238.367,238.513,55.129999999999995,641,RefreshHit from cloudfront,gzip
+1,cloudfront,/favicon.ico,200,198.22799999999998,198.356,0.0,4154,Miss from cloudfront,
+1,cloudfront,/assets/index-DufUoWsN.js,200,234.46200000000002,281.738,0.0,97931,Miss from cloudfront,gzip
+1,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,236.816,277.21299999999997,0.0,68763,Miss from cloudfront,gzip
+1,cloudfront,/assets/query-CsLDKdCX.js,200,194.459,205.16400000000002,0.0,8750,Miss from cloudfront,gzip
+1,cloudfront,/assets/motion-CcuRJz5E.js,200,237.36499999999998,262.976,0.0,38475,Miss from cloudfront,gzip
+1,cloudfront,/assets/icons-BpLAtJAg.js,200,235.854,258.30199999999996,0.0,16405,Miss from cloudfront,gzip
+1,cloudfront,/assets/qr-CI9jeHDP.js,200,201.079,229.58999999999997,0.0,51677,Miss from cloudfront,gzip
+1,cloudfront,/assets/stripe-JLE2UfbC.js,200,377.523,378.107,0.0,5044,Miss from cloudfront,gzip
+1,cloudfront,/assets/recharts-DZfxmTEC.js,200,244.022,296.009,0.0,115768,Miss from cloudfront,gzip
+1,cloudfront,/assets/index-CB5LWuB4.css,200,218.37699999999998,231.275,0.0,30626,Miss from cloudfront,gzip
+1,vm,/,200,200.18,200.31199999999998,115.244,642,,gzip
+1,vm,/favicon.ico,200,55.175000000000004,55.641000000000005,0.0,3243,,gzip
+1,vm,/assets/index-AU0Pr7rI.js,200,55.516999999999996,212.542,0.0,100402,,gzip
+1,vm,/assets/react-vendor-DN5SPx8-.js,200,56.537,110.043,0.0,70151,,gzip
+1,vm,/assets/query-CsLDKdCX.js,200,55.692,55.821999999999996,0.0,8992,,gzip
+1,vm,/assets/motion-CcuRJz5E.js,200,56.38,58.381,0.0,39317,,gzip
+1,vm,/assets/icons-BpLAtJAg.js,200,55.148,55.424,0.0,16842,,gzip
+1,vm,/assets/qr-CI9jeHDP.js,200,57.188,58.906,0.0,56127,,gzip
+1,vm,/assets/stripe-JLE2UfbC.js,200,53.757,53.896,0.0,5113,,gzip
+1,vm,/assets/recharts-DZfxmTEC.js,200,56.578,62.188,0.0,118209,,gzip
+1,vm,/assets/index-CB5LWuB4.css,200,54.655,57.058,0.0,32260,,gzip
+2,cloudfront,/,200,225.458,225.607,44.574000000000005,641,RefreshHit from cloudfront,gzip
+2,cloudfront,/favicon.ico,200,106.818,106.934,0.0,4154,Hit from cloudfront,
+2,cloudfront,/assets/index-DufUoWsN.js,200,107.33,129.72,0.0,97931,Hit from cloudfront,gzip
+2,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,108.007,134.269,0.0,68763,Hit from cloudfront,gzip
+2,cloudfront,/assets/query-CsLDKdCX.js,200,107.32600000000001,107.424,0.0,8750,Hit from cloudfront,gzip
+2,cloudfront,/assets/motion-CcuRJz5E.js,200,106.078,121.63499999999999,0.0,38475,Hit from cloudfront,gzip
+2,cloudfront,/assets/icons-BpLAtJAg.js,200,106.803,113.513,0.0,16405,Hit from cloudfront,gzip
+2,cloudfront,/assets/qr-CI9jeHDP.js,200,106.835,112.996,0.0,51677,Hit from cloudfront,gzip
+2,cloudfront,/assets/stripe-JLE2UfbC.js,200,106.945,107.268,0.0,5044,Hit from cloudfront,gzip
+2,cloudfront,/assets/recharts-DZfxmTEC.js,200,107.82300000000001,117.51,0.0,115768,Hit from cloudfront,gzip
+2,cloudfront,/assets/index-CB5LWuB4.css,200,107.409,108.627,0.0,30626,Hit from cloudfront,gzip
+2,vm,/,200,184.606,184.67700000000002,126.28200000000001,642,,gzip
+2,vm,/favicon.ico,200,57.31,57.384,0.0,3243,,gzip
+2,vm,/assets/index-AU0Pr7rI.js,200,58.33,232.306,0.0,100402,,gzip
+2,vm,/assets/react-vendor-DN5SPx8-.js,200,58.87,115.771,0.0,70151,,gzip
+2,vm,/assets/query-CsLDKdCX.js,200,56.318,56.467999999999996,0.0,8992,,gzip
+2,vm,/assets/motion-CcuRJz5E.js,200,58.581,59.025,0.0,39317,,gzip
+2,vm,/assets/icons-BpLAtJAg.js,200,56.219,56.457,0.0,16842,,gzip
+2,vm,/assets/qr-CI9jeHDP.js,200,58.778,60.968,0.0,56127,,gzip
+2,vm,/assets/stripe-JLE2UfbC.js,200,55.967999999999996,56.107,0.0,5113,,gzip
+2,vm,/assets/recharts-DZfxmTEC.js,200,57.592999999999996,65.61,0.0,118209,,gzip
+2,vm,/assets/index-CB5LWuB4.css,200,56.737,59.359,0.0,32260,,gzip
+3,cloudfront,/,200,230.14100000000002,230.254,52.355,641,RefreshHit from cloudfront,gzip
+3,cloudfront,/favicon.ico,200,13.351999999999999,13.457,0.0,4154,Hit from cloudfront,
+3,cloudfront,/assets/index-DufUoWsN.js,200,12.85,32.925000000000004,0.0,97931,Hit from cloudfront,gzip
+3,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,13.116,19.559,0.0,68763,Hit from cloudfront,gzip
+3,cloudfront,/assets/query-CsLDKdCX.js,200,12.657,13.424,0.0,8750,Hit from cloudfront,gzip
+3,cloudfront,/assets/motion-CcuRJz5E.js,200,12.751999999999999,15.378,0.0,38475,Hit from cloudfront,gzip
+3,cloudfront,/assets/icons-BpLAtJAg.js,200,11.395999999999999,12.482999999999999,0.0,16405,Hit from cloudfront,gzip
+3,cloudfront,/assets/qr-CI9jeHDP.js,200,11.559,15.506,0.0,51677,Hit from cloudfront,gzip
+3,cloudfront,/assets/stripe-JLE2UfbC.js,200,11.337,11.917,0.0,5044,Hit from cloudfront,gzip
+3,cloudfront,/assets/recharts-DZfxmTEC.js,200,13.075,23.268,0.0,115768,Hit from cloudfront,gzip
+3,cloudfront,/assets/index-CB5LWuB4.css,200,11.618,12.712,0.0,30626,Hit from cloudfront,gzip
+3,vm,/,200,161.882,161.962,110.10499999999999,642,,gzip
+3,vm,/favicon.ico,200,51.181999999999995,51.577999999999996,0.0,3243,,gzip
+3,vm,/assets/index-AU0Pr7rI.js,200,51.606,201.53099999999998,0.0,100402,,gzip
+3,vm,/assets/react-vendor-DN5SPx8-.js,200,52.702,103.964,0.0,70151,,gzip
+3,vm,/assets/query-CsLDKdCX.js,200,50.281,50.677,0.0,8992,,gzip
+3,vm,/assets/motion-CcuRJz5E.js,200,52.714999999999996,53.54,0.0,39317,,gzip
+3,vm,/assets/icons-BpLAtJAg.js,200,51.282000000000004,51.646,0.0,16842,,gzip
+3,vm,/assets/qr-CI9jeHDP.js,200,52.002,54.187,0.0,56127,,gzip
+3,vm,/assets/stripe-JLE2UfbC.js,200,49.963,50.11,0.0,5113,,gzip
+3,vm,/assets/recharts-DZfxmTEC.js,200,52.024,57.33,0.0,118209,,gzip
+3,vm,/assets/index-CB5LWuB4.css,200,50.936,52.778999999999996,0.0,32260,,gzip
+4,cloudfront,/,200,407.743,408.251,47.730000000000004,641,RefreshHit from cloudfront,gzip
+4,cloudfront,/favicon.ico,200,12.529,12.671999999999999,0.0,4154,Hit from cloudfront,
+4,cloudfront,/assets/index-DufUoWsN.js,200,13.276,34.13,0.0,97931,Hit from cloudfront,gzip
+4,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,11.671000000000001,17.183,0.0,68763,Hit from cloudfront,gzip
+4,cloudfront,/assets/query-CsLDKdCX.js,200,11.106,11.631,0.0,8750,Hit from cloudfront,gzip
+4,cloudfront,/assets/motion-CcuRJz5E.js,200,12.806,15.855,0.0,38475,Hit from cloudfront,gzip
+4,cloudfront,/assets/icons-BpLAtJAg.js,200,12.263,13.450999999999999,0.0,16405,Hit from cloudfront,gzip
+4,cloudfront,/assets/qr-CI9jeHDP.js,200,11.914,14.661999999999999,0.0,51677,Hit from cloudfront,gzip
+4,cloudfront,/assets/stripe-JLE2UfbC.js,200,12.531,12.959999999999999,0.0,5044,Hit from cloudfront,gzip
+4,cloudfront,/assets/recharts-DZfxmTEC.js,200,12.288,22.035,0.0,115768,Hit from cloudfront,gzip
+4,cloudfront,/assets/index-CB5LWuB4.css,200,12.45,14.273,0.0,30626,Hit from cloudfront,gzip
+4,vm,/,200,161.552,161.64999999999998,111.442,642,,gzip
+4,vm,/favicon.ico,200,52.269999999999996,52.727000000000004,0.0,3243,,gzip
+4,vm,/assets/index-AU0Pr7rI.js,200,52.232,203.529,0.0,100402,,gzip
+4,vm,/assets/react-vendor-DN5SPx8-.js,200,53.424,56.149,0.0,70151,,gzip
+4,vm,/assets/query-CsLDKdCX.js,200,51.228,51.375,0.0,8992,,gzip
+4,vm,/assets/motion-CcuRJz5E.js,200,53.003,54.059000000000005,0.0,39317,,gzip
+4,vm,/assets/icons-BpLAtJAg.js,200,51.674,52.667,0.0,16842,,gzip
+4,vm,/assets/qr-CI9jeHDP.js,200,51.81,53.623,0.0,56127,,gzip
+4,vm,/assets/stripe-JLE2UfbC.js,200,52.419,52.541,0.0,5113,,gzip
+4,vm,/assets/recharts-DZfxmTEC.js,200,52.32,107.352,0.0,118209,,gzip
+4,vm,/assets/index-CB5LWuB4.css,200,50.715,52.651,0.0,32260,,gzip
+5,cloudfront,/,200,239.60999999999999,239.694,56.829,641,RefreshHit from cloudfront,gzip
+5,cloudfront,/favicon.ico,200,13.317,13.422,0.0,4154,Hit from cloudfront,
+5,cloudfront,/assets/index-DufUoWsN.js,200,13.2,33.501999999999995,0.0,97931,Hit from cloudfront,gzip
+5,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,12.596,18.296,0.0,68763,Hit from cloudfront,gzip
+5,cloudfront,/assets/query-CsLDKdCX.js,200,11.231,11.676,0.0,8750,Hit from cloudfront,gzip
+5,cloudfront,/assets/motion-CcuRJz5E.js,200,12.913,15.338,0.0,38475,Hit from cloudfront,gzip
+5,cloudfront,/assets/icons-BpLAtJAg.js,200,11.634,12.391,0.0,16405,Hit from cloudfront,gzip
+5,cloudfront,/assets/qr-CI9jeHDP.js,200,12.371,15.440000000000001,0.0,51677,Hit from cloudfront,gzip
+5,cloudfront,/assets/stripe-JLE2UfbC.js,200,12.049000000000001,12.138,0.0,5044,Hit from cloudfront,gzip
+5,cloudfront,/assets/recharts-DZfxmTEC.js,200,12.841999999999999,21.45,0.0,115768,Hit from cloudfront,gzip
+5,cloudfront,/assets/index-CB5LWuB4.css,200,12.447,12.99,0.0,30626,Hit from cloudfront,gzip
+5,vm,/,200,159.213,159.326,108.806,642,,gzip
+5,vm,/favicon.ico,200,49.836999999999996,49.931999999999995,0.0,3243,,gzip
+5,vm,/assets/index-AU0Pr7rI.js,200,51.463,198.035,0.0,100402,,gzip
+5,vm,/assets/react-vendor-DN5SPx8-.js,200,51.087,100.351,0.0,70151,,gzip
+5,vm,/assets/query-CsLDKdCX.js,200,50.401,50.489,0.0,8992,,gzip
+5,vm,/assets/motion-CcuRJz5E.js,200,51.25,52.413000000000004,0.0,39317,,gzip
+5,vm,/assets/icons-BpLAtJAg.js,200,49.635,50.016999999999996,0.0,16842,,gzip
+5,vm,/assets/qr-CI9jeHDP.js,200,51.448,54.108000000000004,0.0,56127,,gzip
+5,vm,/assets/stripe-JLE2UfbC.js,200,54.243,54.322,0.0,5113,,gzip
+5,vm,/assets/recharts-DZfxmTEC.js,200,52.683,61.342,0.0,118209,,gzip
+5,vm,/assets/index-CB5LWuB4.css,200,50.949,51.70099999999999,0.0,32260,,gzip
+6,cloudfront,/,200,226.804,226.952,53.462,641,RefreshHit from cloudfront,gzip
+6,cloudfront,/favicon.ico,200,13.439,13.572000000000001,0.0,4154,Hit from cloudfront,
+6,cloudfront,/assets/index-DufUoWsN.js,200,13.404,34.223000000000006,0.0,97931,Hit from cloudfront,gzip
+6,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,11.233,17.243000000000002,0.0,68763,Hit from cloudfront,gzip
+6,cloudfront,/assets/query-CsLDKdCX.js,200,11.426,11.969999999999999,0.0,8750,Hit from cloudfront,gzip
+6,cloudfront,/assets/motion-CcuRJz5E.js,200,12.391,14.645999999999999,0.0,38475,Hit from cloudfront,gzip
+6,cloudfront,/assets/icons-BpLAtJAg.js,200,11.41,12.485,0.0,16405,Hit from cloudfront,gzip
+6,cloudfront,/assets/qr-CI9jeHDP.js,200,12.120000000000001,14.982000000000001,0.0,51677,Hit from cloudfront,gzip
+6,cloudfront,/assets/stripe-JLE2UfbC.js,200,12.221,12.64,0.0,5044,Hit from cloudfront,gzip
+6,cloudfront,/assets/recharts-DZfxmTEC.js,200,13.388,21.676000000000002,0.0,115768,Hit from cloudfront,gzip
+6,cloudfront,/assets/index-CB5LWuB4.css,200,11.978000000000002,13.524,0.0,30626,Hit from cloudfront,gzip
+6,vm,/,200,166.104,166.168,112.776,642,,gzip
+6,vm,/favicon.ico,200,51.848,52.307,0.0,3243,,gzip
+6,vm,/assets/index-AU0Pr7rI.js,200,52.992999999999995,204.656,0.0,100402,,gzip
+6,vm,/assets/react-vendor-DN5SPx8-.js,200,52.886,55.763,0.0,70151,,gzip
+6,vm,/assets/query-CsLDKdCX.js,200,50.86,50.971000000000004,0.0,8992,,gzip
+6,vm,/assets/motion-CcuRJz5E.js,200,53.203,54.139,0.0,39317,,gzip
+6,vm,/assets/icons-BpLAtJAg.js,200,52.191,52.796,0.0,16842,,gzip
+6,vm,/assets/qr-CI9jeHDP.js,200,52.666,54.769,0.0,56127,,gzip
+6,vm,/assets/stripe-JLE2UfbC.js,200,50.569,50.657000000000004,0.0,5113,,gzip
+6,vm,/assets/recharts-DZfxmTEC.js,200,52.05,106.312,0.0,118209,,gzip
+6,vm,/assets/index-CB5LWuB4.css,200,51.918,53.259,0.0,32260,,gzip
+7,cloudfront,/,200,403.53099999999995,403.68399999999997,49.668,641,RefreshHit from cloudfront,gzip
+7,cloudfront,/favicon.ico,200,13.068,13.149,0.0,4154,Hit from cloudfront,
+7,cloudfront,/assets/index-DufUoWsN.js,200,13.325,33.333,0.0,97931,Hit from cloudfront,gzip
+7,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,11.126999999999999,16.907999999999998,0.0,68763,Hit from cloudfront,gzip
+7,cloudfront,/assets/query-CsLDKdCX.js,200,11.153,11.762,0.0,8750,Hit from cloudfront,gzip
+7,cloudfront,/assets/motion-CcuRJz5E.js,200,12.263,14.513,0.0,38475,Hit from cloudfront,gzip
+7,cloudfront,/assets/icons-BpLAtJAg.js,200,11.306999999999999,12.809,0.0,16405,Hit from cloudfront,gzip
+7,cloudfront,/assets/qr-CI9jeHDP.js,200,12.290000000000001,15.418,0.0,51677,Hit from cloudfront,gzip
+7,cloudfront,/assets/stripe-JLE2UfbC.js,200,12.0,12.145,0.0,5044,Hit from cloudfront,gzip
+7,cloudfront,/assets/recharts-DZfxmTEC.js,200,12.675,21.711000000000002,0.0,115768,Hit from cloudfront,gzip
+7,cloudfront,/assets/index-CB5LWuB4.css,200,12.784,14.486,0.0,30626,Hit from cloudfront,gzip
+7,vm,/,200,167.793,167.887,115.982,642,,gzip
+7,vm,/favicon.ico,200,52.746,52.839,0.0,3243,,gzip
+7,vm,/assets/index-AU0Pr7rI.js,200,53.953,209.57500000000002,0.0,100402,,gzip
+7,vm,/assets/react-vendor-DN5SPx8-.js,200,54.133,59.829,0.0,70151,,gzip
+7,vm,/assets/query-CsLDKdCX.js,200,52.401999999999994,52.485,0.0,8992,,gzip
+7,vm,/assets/motion-CcuRJz5E.js,200,53.739000000000004,55.114000000000004,0.0,39317,,gzip
+7,vm,/assets/icons-BpLAtJAg.js,200,53.229,53.513999999999996,0.0,16842,,gzip
+7,vm,/assets/qr-CI9jeHDP.js,200,53.559000000000005,56.266999999999996,0.0,56127,,gzip
+7,vm,/assets/stripe-JLE2UfbC.js,200,51.577999999999996,51.666999999999994,0.0,5113,,gzip
+7,vm,/assets/recharts-DZfxmTEC.js,200,53.335,110.112,0.0,118209,,gzip
+7,vm,/assets/index-CB5LWuB4.css,200,51.588,53.394,0.0,32260,,gzip
+8,cloudfront,/,200,432.212,432.358,54.447,641,RefreshHit from cloudfront,gzip
+8,cloudfront,/favicon.ico,200,12.757,12.852,0.0,4154,Hit from cloudfront,
+8,cloudfront,/assets/index-DufUoWsN.js,200,12.616999999999999,33.263,0.0,97931,Hit from cloudfront,gzip
+8,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,11.967,16.288,0.0,68763,Hit from cloudfront,gzip
+8,cloudfront,/assets/query-CsLDKdCX.js,200,12.465,12.934,0.0,8750,Hit from cloudfront,gzip
+8,cloudfront,/assets/motion-CcuRJz5E.js,200,12.978,16.205000000000002,0.0,38475,Hit from cloudfront,gzip
+8,cloudfront,/assets/icons-BpLAtJAg.js,200,11.863999999999999,13.287,0.0,16405,Hit from cloudfront,gzip
+8,cloudfront,/assets/qr-CI9jeHDP.js,200,12.099,15.485000000000001,0.0,51677,Hit from cloudfront,gzip
+8,cloudfront,/assets/stripe-JLE2UfbC.js,200,12.562,12.689,0.0,5044,Hit from cloudfront,gzip
+8,cloudfront,/assets/recharts-DZfxmTEC.js,200,13.573,22.143,0.0,115768,Hit from cloudfront,gzip
+8,cloudfront,/assets/index-CB5LWuB4.css,200,11.589,12.489,0.0,30626,Hit from cloudfront,gzip
+8,vm,/,200,171.96800000000002,172.077,121.365,642,,gzip
+8,vm,/favicon.ico,200,50.085,50.186,0.0,3243,,gzip
+8,vm,/assets/index-AU0Pr7rI.js,200,50.659000000000006,197.995,0.0,100402,,gzip
+8,vm,/assets/react-vendor-DN5SPx8-.js,200,50.995,101.397,0.0,70151,,gzip
+8,vm,/assets/query-CsLDKdCX.js,200,48.504,48.819,0.0,8992,,gzip
+8,vm,/assets/motion-CcuRJz5E.js,200,51.096999999999994,52.001,0.0,39317,,gzip
+8,vm,/assets/icons-BpLAtJAg.js,200,49.660000000000004,50.083000000000006,0.0,16842,,gzip
+8,vm,/assets/qr-CI9jeHDP.js,200,52.016,53.439,0.0,56127,,gzip
+8,vm,/assets/stripe-JLE2UfbC.js,200,49.232,49.308,0.0,5113,,gzip
+8,vm,/assets/recharts-DZfxmTEC.js,200,50.461,56.009,0.0,118209,,gzip
+8,vm,/assets/index-CB5LWuB4.css,200,48.834,50.64,0.0,32260,,gzip
+9,cloudfront,/,200,219.698,219.81400000000002,41.701,641,RefreshHit from cloudfront,gzip
+9,cloudfront,/favicon.ico,200,13.15,13.231,0.0,4154,Hit from cloudfront,
+9,cloudfront,/assets/index-DufUoWsN.js,200,14.471,34.068,0.0,97931,Hit from cloudfront,gzip
+9,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,11.953,17.374000000000002,0.0,68763,Hit from cloudfront,gzip
+9,cloudfront,/assets/query-CsLDKdCX.js,200,13.818999999999999,13.897,0.0,8750,Hit from cloudfront,gzip
+9,cloudfront,/assets/motion-CcuRJz5E.js,200,13.358,14.561,0.0,38475,Hit from cloudfront,gzip
+9,cloudfront,/assets/icons-BpLAtJAg.js,200,12.032,12.38,0.0,16405,Hit from cloudfront,gzip
+9,cloudfront,/assets/qr-CI9jeHDP.js,200,13.197000000000001,14.95,0.0,51677,Hit from cloudfront,gzip
+9,cloudfront,/assets/stripe-JLE2UfbC.js,200,12.723999999999998,12.865,0.0,5044,Hit from cloudfront,gzip
+9,cloudfront,/assets/recharts-DZfxmTEC.js,200,13.599,21.312,0.0,115768,Hit from cloudfront,gzip
+9,cloudfront,/assets/index-CB5LWuB4.css,200,11.805,12.56,0.0,30626,Hit from cloudfront,gzip
+9,vm,/,200,166.967,167.05800000000002,114.607,642,,gzip
+9,vm,/favicon.ico,200,54.267999999999994,54.375,0.0,3243,,gzip
+9,vm,/assets/index-AU0Pr7rI.js,200,54.330000000000005,213.081,0.0,100402,,gzip
+9,vm,/assets/react-vendor-DN5SPx8-.js,200,55.159,57.988,0.0,70151,,gzip
+9,vm,/assets/query-CsLDKdCX.js,200,52.302,52.418,0.0,8992,,gzip
+9,vm,/assets/motion-CcuRJz5E.js,200,55.315000000000005,55.523999999999994,0.0,39317,,gzip
+9,vm,/assets/icons-BpLAtJAg.js,200,54.284,54.659,0.0,16842,,gzip
+9,vm,/assets/qr-CI9jeHDP.js,200,55.213,57.113,0.0,56127,,gzip
+9,vm,/assets/stripe-JLE2UfbC.js,200,52.482,52.581999999999994,0.0,5113,,gzip
+9,vm,/assets/recharts-DZfxmTEC.js,200,54.349000000000004,109.908,0.0,118209,,gzip
+9,vm,/assets/index-CB5LWuB4.css,200,53.735,55.171,0.0,32260,,gzip
+10,cloudfront,/,200,216.199,216.548,43.173,641,RefreshHit from cloudfront,gzip
+10,cloudfront,/favicon.ico,200,12.588999999999999,12.663,0.0,4154,Hit from cloudfront,
+10,cloudfront,/assets/index-DufUoWsN.js,200,13.162999999999998,33.796,0.0,97931,Hit from cloudfront,gzip
+10,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,11.287,16.687,0.0,68763,Hit from cloudfront,gzip
+10,cloudfront,/assets/query-CsLDKdCX.js,200,11.843,12.985,0.0,8750,Hit from cloudfront,gzip
+10,cloudfront,/assets/motion-CcuRJz5E.js,200,11.878,14.824,0.0,38475,Hit from cloudfront,gzip
+10,cloudfront,/assets/icons-BpLAtJAg.js,200,11.194,12.1,0.0,16405,Hit from cloudfront,gzip
+10,cloudfront,/assets/qr-CI9jeHDP.js,200,12.134,16.419,0.0,51677,Hit from cloudfront,gzip
+10,cloudfront,/assets/stripe-JLE2UfbC.js,200,12.097,12.185,0.0,5044,Hit from cloudfront,gzip
+10,cloudfront,/assets/recharts-DZfxmTEC.js,200,13.025,22.193,0.0,115768,Hit from cloudfront,gzip
+10,cloudfront,/assets/index-CB5LWuB4.css,200,11.868,13.516,0.0,30626,Hit from cloudfront,gzip
+10,vm,/,200,168.38400000000001,168.465,114.298,642,,gzip
+10,vm,/favicon.ico,200,54.016,54.148,0.0,3243,,gzip
+10,vm,/assets/index-AU0Pr7rI.js,200,54.721,211.197,0.0,100402,,gzip
+10,vm,/assets/react-vendor-DN5SPx8-.js,200,55.468999999999994,59.26,0.0,70151,,gzip
+10,vm,/assets/query-CsLDKdCX.js,200,52.525000000000006,52.593,0.0,8992,,gzip
+10,vm,/assets/motion-CcuRJz5E.js,200,55.127,56.679,0.0,39317,,gzip
+10,vm,/assets/icons-BpLAtJAg.js,200,52.842,53.244,0.0,16842,,gzip
+10,vm,/assets/qr-CI9jeHDP.js,200,54.226000000000006,56.247,0.0,56127,,gzip
+10,vm,/assets/stripe-JLE2UfbC.js,200,52.532000000000004,52.619,0.0,5113,,gzip
+10,vm,/assets/recharts-DZfxmTEC.js,200,53.39,109.91,0.0,118209,,gzip
+10,vm,/assets/index-CB5LWuB4.css,200,52.542,54.843999999999994,0.0,32260,,gzip
+11,cloudfront,/,200,413.736,413.819,57.105999999999995,641,RefreshHit from cloudfront,gzip
+11,cloudfront,/favicon.ico,200,12.782,12.841999999999999,0.0,4154,Hit from cloudfront,
+11,cloudfront,/assets/index-DufUoWsN.js,200,12.703000000000001,32.844,0.0,97931,Hit from cloudfront,gzip
+11,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,11.467,16.455000000000002,0.0,68763,Hit from cloudfront,gzip
+11,cloudfront,/assets/query-CsLDKdCX.js,200,11.482,11.93,0.0,8750,Hit from cloudfront,gzip
+11,cloudfront,/assets/motion-CcuRJz5E.js,200,13.228,15.016,0.0,38475,Hit from cloudfront,gzip
+11,cloudfront,/assets/icons-BpLAtJAg.js,200,11.661,13.715,0.0,16405,Hit from cloudfront,gzip
+11,cloudfront,/assets/qr-CI9jeHDP.js,200,10.938,13.911,0.0,51677,Hit from cloudfront,gzip
+11,cloudfront,/assets/stripe-JLE2UfbC.js,200,11.200999999999999,11.734,0.0,5044,Hit from cloudfront,gzip
+11,cloudfront,/assets/recharts-DZfxmTEC.js,200,12.228,20.274,0.0,115768,Hit from cloudfront,gzip
+11,cloudfront,/assets/index-CB5LWuB4.css,200,10.994,12.609,0.0,30626,Hit from cloudfront,gzip
+11,vm,/,200,170.284,170.39000000000001,116.715,642,,gzip
+11,vm,/favicon.ico,200,53.729,53.867,0.0,3243,,gzip
+11,vm,/assets/index-AU0Pr7rI.js,200,54.875,212.076,0.0,100402,,gzip
+11,vm,/assets/react-vendor-DN5SPx8-.js,200,55.376000000000005,57.507999999999996,0.0,70151,,gzip
+11,vm,/assets/query-CsLDKdCX.js,200,52.5,52.647,0.0,8992,,gzip
+11,vm,/assets/motion-CcuRJz5E.js,200,54.491,55.967000000000006,0.0,39317,,gzip
+11,vm,/assets/icons-BpLAtJAg.js,200,53.379999999999995,53.483999999999995,0.0,16842,,gzip
+11,vm,/assets/qr-CI9jeHDP.js,200,55.368,57.194,0.0,56127,,gzip
+11,vm,/assets/stripe-JLE2UfbC.js,200,52.333,52.43,0.0,5113,,gzip
+11,vm,/assets/recharts-DZfxmTEC.js,200,54.702,111.697,0.0,118209,,gzip
+11,vm,/assets/index-CB5LWuB4.css,200,53.263,55.745999999999995,0.0,32260,,gzip
+12,cloudfront,/,200,413.148,413.3,59.005,641,RefreshHit from cloudfront,gzip
+12,cloudfront,/favicon.ico,200,13.235,13.378,0.0,4154,Hit from cloudfront,
+12,cloudfront,/assets/index-DufUoWsN.js,200,13.131,33.308,0.0,97931,Hit from cloudfront,gzip
+12,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,11.536,16.374,0.0,68763,Hit from cloudfront,gzip
+12,cloudfront,/assets/query-CsLDKdCX.js,200,12.131,12.558,0.0,8750,Hit from cloudfront,gzip
+12,cloudfront,/assets/motion-CcuRJz5E.js,200,13.789,15.28,0.0,38475,Hit from cloudfront,gzip
+12,cloudfront,/assets/icons-BpLAtJAg.js,200,11.370999999999999,12.382000000000001,0.0,16405,Hit from cloudfront,gzip
+12,cloudfront,/assets/qr-CI9jeHDP.js,200,13.221,15.577,0.0,51677,Hit from cloudfront,gzip
+12,cloudfront,/assets/stripe-JLE2UfbC.js,200,11.916,12.058,0.0,5044,Hit from cloudfront,gzip
+12,cloudfront,/assets/recharts-DZfxmTEC.js,200,12.619,21.136,0.0,115768,Hit from cloudfront,gzip
+12,cloudfront,/assets/index-CB5LWuB4.css,200,12.687000000000001,13.684,0.0,30626,Hit from cloudfront,gzip
+12,vm,/,200,168.601,168.751,115.97,642,,gzip
+12,vm,/favicon.ico,200,53.731,53.818999999999996,0.0,3243,,gzip
+12,vm,/assets/index-AU0Pr7rI.js,200,54.772,211.315,0.0,100402,,gzip
+12,vm,/assets/react-vendor-DN5SPx8-.js,200,54.828,108.77499999999999,0.0,70151,,gzip
+12,vm,/assets/query-CsLDKdCX.js,200,52.859,52.958999999999996,0.0,8992,,gzip
+12,vm,/assets/motion-CcuRJz5E.js,200,54.303999999999995,55.508,0.0,39317,,gzip
+12,vm,/assets/icons-BpLAtJAg.js,200,53.782999999999994,54.169000000000004,0.0,16842,,gzip
+12,vm,/assets/qr-CI9jeHDP.js,200,54.732,56.422,0.0,56127,,gzip
+12,vm,/assets/stripe-JLE2UfbC.js,200,52.269999999999996,52.367,0.0,5113,,gzip
+12,vm,/assets/recharts-DZfxmTEC.js,200,54.644999999999996,60.345000000000006,0.0,118209,,gzip
+12,vm,/assets/index-CB5LWuB4.css,200,53.037,54.892,0.0,32260,,gzip
+13,cloudfront,/,200,229.71800000000002,230.14499999999998,52.057,641,RefreshHit from cloudfront,gzip
+13,cloudfront,/favicon.ico,200,12.791,12.9,0.0,4154,Hit from cloudfront,
+13,cloudfront,/assets/index-DufUoWsN.js,200,12.645999999999999,32.731,0.0,97931,Hit from cloudfront,gzip
+13,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,12.385,19.042,0.0,68763,Hit from cloudfront,gzip
+13,cloudfront,/assets/query-CsLDKdCX.js,200,11.778,12.272,0.0,8750,Hit from cloudfront,gzip
+13,cloudfront,/assets/motion-CcuRJz5E.js,200,12.370000000000001,15.157,0.0,38475,Hit from cloudfront,gzip
+13,cloudfront,/assets/icons-BpLAtJAg.js,200,12.403,13.871,0.0,16405,Hit from cloudfront,gzip
+13,cloudfront,/assets/qr-CI9jeHDP.js,200,11.465,15.28,0.0,51677,Hit from cloudfront,gzip
+13,cloudfront,/assets/stripe-JLE2UfbC.js,200,11.738,12.073,0.0,5044,Hit from cloudfront,gzip
+13,cloudfront,/assets/recharts-DZfxmTEC.js,200,12.708,21.16,0.0,115768,Hit from cloudfront,gzip
+13,cloudfront,/assets/index-CB5LWuB4.css,200,11.398,13.478,0.0,30626,Hit from cloudfront,gzip
+13,vm,/,200,162.64700000000002,162.723,110.526,642,,gzip
+13,vm,/favicon.ico,200,51.49,51.619,0.0,3243,,gzip
+13,vm,/assets/index-AU0Pr7rI.js,200,51.659,202.00199999999998,0.0,100402,,gzip
+13,vm,/assets/react-vendor-DN5SPx8-.js,200,51.978,103.085,0.0,70151,,gzip
+13,vm,/assets/query-CsLDKdCX.js,200,51.119,51.217999999999996,0.0,8992,,gzip
+13,vm,/assets/motion-CcuRJz5E.js,200,52.282000000000004,52.794000000000004,0.0,39317,,gzip
+13,vm,/assets/icons-BpLAtJAg.js,200,50.893,51.456,0.0,16842,,gzip
+13,vm,/assets/qr-CI9jeHDP.js,200,53.635000000000005,57.364,0.0,56127,,gzip
+13,vm,/assets/stripe-JLE2UfbC.js,200,50.577,50.657000000000004,0.0,5113,,gzip
+13,vm,/assets/recharts-DZfxmTEC.js,200,51.887,57.42,0.0,118209,,gzip
+13,vm,/assets/index-CB5LWuB4.css,200,49.67,51.327,0.0,32260,,gzip
+14,cloudfront,/,200,411.543,411.649,55.101,641,RefreshHit from cloudfront,gzip
+14,cloudfront,/favicon.ico,200,13.328,13.465,0.0,4154,Hit from cloudfront,
+14,cloudfront,/assets/index-DufUoWsN.js,200,14.527999999999999,33.327000000000005,0.0,97931,Hit from cloudfront,gzip
+14,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,12.371,17.438,0.0,68763,Hit from cloudfront,gzip
+14,cloudfront,/assets/query-CsLDKdCX.js,200,11.763,11.817,0.0,8750,Hit from cloudfront,gzip
+14,cloudfront,/assets/motion-CcuRJz5E.js,200,13.618,14.763,0.0,38475,Hit from cloudfront,gzip
+14,cloudfront,/assets/icons-BpLAtJAg.js,200,12.46,12.555,0.0,16405,Hit from cloudfront,gzip
+14,cloudfront,/assets/qr-CI9jeHDP.js,200,12.831,15.239,0.0,51677,Hit from cloudfront,gzip
+14,cloudfront,/assets/stripe-JLE2UfbC.js,200,11.724,11.867,0.0,5044,Hit from cloudfront,gzip
+14,cloudfront,/assets/recharts-DZfxmTEC.js,200,13.719,21.389,0.0,115768,Hit from cloudfront,gzip
+14,cloudfront,/assets/index-CB5LWuB4.css,200,11.824,11.917,0.0,30626,Hit from cloudfront,gzip
+14,vm,/,200,160.413,160.50300000000001,110.159,642,,gzip
+14,vm,/favicon.ico,200,49.660999999999994,49.785999999999994,0.0,3243,,gzip
+14,vm,/assets/index-AU0Pr7rI.js,200,50.522,198.156,0.0,100402,,gzip
+14,vm,/assets/react-vendor-DN5SPx8-.js,200,49.829,53.273,0.0,70151,,gzip
+14,vm,/assets/query-CsLDKdCX.js,200,48.282,48.432,0.0,8992,,gzip
+14,vm,/assets/motion-CcuRJz5E.js,200,50.201,51.194,0.0,39317,,gzip
+14,vm,/assets/icons-BpLAtJAg.js,200,49.160000000000004,49.522999999999996,0.0,16842,,gzip
+14,vm,/assets/qr-CI9jeHDP.js,200,50.403000000000006,52.553999999999995,0.0,56127,,gzip
+14,vm,/assets/stripe-JLE2UfbC.js,200,48.243,48.362,0.0,5113,,gzip
+14,vm,/assets/recharts-DZfxmTEC.js,200,50.337,103.395,0.0,118209,,gzip
+14,vm,/assets/index-CB5LWuB4.css,200,48.910000000000004,50.902,0.0,32260,,gzip
+15,cloudfront,/,200,220.746,220.842,52.213,641,RefreshHit from cloudfront,gzip
+15,cloudfront,/favicon.ico,200,13.635,13.748,0.0,4154,Hit from cloudfront,
+15,cloudfront,/assets/index-DufUoWsN.js,200,15.116,33.868,0.0,97931,Hit from cloudfront,gzip
+15,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,12.094000000000001,17.68,0.0,68763,Hit from cloudfront,gzip
+15,cloudfront,/assets/query-CsLDKdCX.js,200,12.701,12.952,0.0,8750,Hit from cloudfront,gzip
+15,cloudfront,/assets/motion-CcuRJz5E.js,200,13.808000000000002,15.405000000000001,0.0,38475,Hit from cloudfront,gzip
+15,cloudfront,/assets/icons-BpLAtJAg.js,200,12.520999999999999,12.703000000000001,0.0,16405,Hit from cloudfront,gzip
+15,cloudfront,/assets/qr-CI9jeHDP.js,200,13.639,16.549,0.0,51677,Hit from cloudfront,gzip
+15,cloudfront,/assets/stripe-JLE2UfbC.js,200,12.516,12.654,0.0,5044,Hit from cloudfront,gzip
+15,cloudfront,/assets/recharts-DZfxmTEC.js,200,13.998999999999999,22.147,0.0,115768,Hit from cloudfront,gzip
+15,cloudfront,/assets/index-CB5LWuB4.css,200,13.010000000000002,13.213000000000001,0.0,30626,Hit from cloudfront,gzip
+15,vm,/,200,166.70399999999998,166.804,113.63,642,,gzip
+15,vm,/favicon.ico,200,54.233000000000004,54.361,0.0,3243,,gzip
+15,vm,/assets/index-AU0Pr7rI.js,200,55.336000000000006,212.972,0.0,100402,,gzip
+15,vm,/assets/react-vendor-DN5SPx8-.js,200,54.798,107.736,0.0,70151,,gzip
+15,vm,/assets/query-CsLDKdCX.js,200,54.851,55.003,0.0,8992,,gzip
+15,vm,/assets/motion-CcuRJz5E.js,200,55.272,56.524,0.0,39317,,gzip
+15,vm,/assets/icons-BpLAtJAg.js,200,52.613,52.956,0.0,16842,,gzip
+15,vm,/assets/qr-CI9jeHDP.js,200,55.118,57.272999999999996,0.0,56127,,gzip
+15,vm,/assets/stripe-JLE2UfbC.js,200,52.38,52.547000000000004,0.0,5113,,gzip
+15,vm,/assets/recharts-DZfxmTEC.js,200,54.883,61.259,0.0,118209,,gzip
+15,vm,/assets/index-CB5LWuB4.css,200,54.087,55.961999999999996,0.0,32260,,gzip
+16,cloudfront,/,200,433.454,433.593,65.72699999999999,641,RefreshHit from cloudfront,gzip
+16,cloudfront,/favicon.ico,200,13.223,13.305000000000001,0.0,4154,Hit from cloudfront,
+16,cloudfront,/assets/index-DufUoWsN.js,200,12.822,33.93,0.0,97931,Hit from cloudfront,gzip
+16,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,13.010000000000002,19.285,0.0,68763,Hit from cloudfront,gzip
+16,cloudfront,/assets/query-CsLDKdCX.js,200,10.925,11.455,0.0,8750,Hit from cloudfront,gzip
+16,cloudfront,/assets/motion-CcuRJz5E.js,200,12.307,15.494000000000002,0.0,38475,Hit from cloudfront,gzip
+16,cloudfront,/assets/icons-BpLAtJAg.js,200,12.061,13.445,0.0,16405,Hit from cloudfront,gzip
+16,cloudfront,/assets/qr-CI9jeHDP.js,200,12.142999999999999,15.932000000000002,0.0,51677,Hit from cloudfront,gzip
+16,cloudfront,/assets/stripe-JLE2UfbC.js,200,13.198,13.337,0.0,5044,Hit from cloudfront,gzip
+16,cloudfront,/assets/recharts-DZfxmTEC.js,200,12.694,21.455,0.0,115768,Hit from cloudfront,gzip
+16,cloudfront,/assets/index-CB5LWuB4.css,200,11.459,13.11,0.0,30626,Hit from cloudfront,gzip
+16,vm,/,200,197.50699999999998,197.639,132.382,642,,gzip
+16,vm,/favicon.ico,200,53.247,53.379999999999995,0.0,3243,,gzip
+16,vm,/assets/index-AU0Pr7rI.js,200,53.368,209.262,0.0,100402,,gzip
+16,vm,/assets/react-vendor-DN5SPx8-.js,200,54.605000000000004,107.672,0.0,70151,,gzip
+16,vm,/assets/query-CsLDKdCX.js,200,52.178000000000004,52.511,0.0,8992,,gzip
+16,vm,/assets/motion-CcuRJz5E.js,200,54.379,55.341,0.0,39317,,gzip
+16,vm,/assets/icons-BpLAtJAg.js,200,53.612,53.919000000000004,0.0,16842,,gzip
+16,vm,/assets/qr-CI9jeHDP.js,200,54.699999999999996,56.028,0.0,56127,,gzip
+16,vm,/assets/stripe-JLE2UfbC.js,200,52.299,52.412,0.0,5113,,gzip
+16,vm,/assets/recharts-DZfxmTEC.js,200,55.354,60.057,0.0,118209,,gzip
+16,vm,/assets/index-CB5LWuB4.css,200,54.392,56.628,0.0,32260,,gzip
+17,cloudfront,/,200,241.43800000000002,241.559,58.491,641,RefreshHit from cloudfront,gzip
+17,cloudfront,/favicon.ico,200,13.242,13.272,0.0,4154,Hit from cloudfront,
+17,cloudfront,/assets/index-DufUoWsN.js,200,13.854,34.325,0.0,97931,Hit from cloudfront,gzip
+17,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,13.302,18.29,0.0,68763,Hit from cloudfront,gzip
+17,cloudfront,/assets/query-CsLDKdCX.js,200,11.76,11.880999999999998,0.0,8750,Hit from cloudfront,gzip
+17,cloudfront,/assets/motion-CcuRJz5E.js,200,13.618,14.132,0.0,38475,Hit from cloudfront,gzip
+17,cloudfront,/assets/icons-BpLAtJAg.js,200,12.883000000000001,12.975999999999999,0.0,16405,Hit from cloudfront,gzip
+17,cloudfront,/assets/qr-CI9jeHDP.js,200,13.476,15.317,0.0,51677,Hit from cloudfront,gzip
+17,cloudfront,/assets/stripe-JLE2UfbC.js,200,11.607,11.724,0.0,5044,Hit from cloudfront,gzip
+17,cloudfront,/assets/recharts-DZfxmTEC.js,200,13.419,21.436,0.0,115768,Hit from cloudfront,gzip
+17,cloudfront,/assets/index-CB5LWuB4.css,200,13.435,13.495999999999999,0.0,30626,Hit from cloudfront,gzip
+17,vm,/,200,173.011,173.10600000000002,117.845,642,,gzip
+17,vm,/favicon.ico,200,55.32,55.452,0.0,3243,,gzip
+17,vm,/assets/index-AU0Pr7rI.js,200,55.117,215.944,0.0,100402,,gzip
+17,vm,/assets/react-vendor-DN5SPx8-.js,200,55.345,110.058,0.0,70151,,gzip
+17,vm,/assets/query-CsLDKdCX.js,200,54.919999999999995,55.019999999999996,0.0,8992,,gzip
+17,vm,/assets/motion-CcuRJz5E.js,200,55.192,56.265,0.0,39317,,gzip
+17,vm,/assets/icons-BpLAtJAg.js,200,54.385000000000005,54.598,0.0,16842,,gzip
+17,vm,/assets/qr-CI9jeHDP.js,200,55.370000000000005,57.487,0.0,56127,,gzip
+17,vm,/assets/stripe-JLE2UfbC.js,200,52.763,52.827,0.0,5113,,gzip
+17,vm,/assets/recharts-DZfxmTEC.js,200,54.778,66.42,0.0,118209,,gzip
+17,vm,/assets/index-CB5LWuB4.css,200,53.681,54.564,0.0,32260,,gzip
+18,cloudfront,/,200,184.971,185.07199999999997,53.409,641,RefreshHit from cloudfront,gzip
+18,cloudfront,/favicon.ico,200,12.849,12.971,0.0,4154,Hit from cloudfront,
+18,cloudfront,/assets/index-DufUoWsN.js,200,12.841999999999999,32.959,0.0,97931,Hit from cloudfront,gzip
+18,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,11.958,16.569,0.0,68763,Hit from cloudfront,gzip
+18,cloudfront,/assets/query-CsLDKdCX.js,200,11.852,12.116,0.0,8750,Hit from cloudfront,gzip
+18,cloudfront,/assets/motion-CcuRJz5E.js,200,13.171999999999999,15.608,0.0,38475,Hit from cloudfront,gzip
+18,cloudfront,/assets/icons-BpLAtJAg.js,200,12.895999999999999,13.315000000000001,0.0,16405,Hit from cloudfront,gzip
+18,cloudfront,/assets/qr-CI9jeHDP.js,200,13.28,16.336,0.0,51677,Hit from cloudfront,gzip
+18,cloudfront,/assets/stripe-JLE2UfbC.js,200,12.574,12.701,0.0,5044,Hit from cloudfront,gzip
+18,cloudfront,/assets/recharts-DZfxmTEC.js,200,12.834999999999999,21.315,0.0,115768,Hit from cloudfront,gzip
+18,cloudfront,/assets/index-CB5LWuB4.css,200,13.296000000000001,14.01,0.0,30626,Hit from cloudfront,gzip
+18,vm,/,200,167.852,167.966,114.501,642,,gzip
+18,vm,/favicon.ico,200,54.421,54.627,0.0,3243,,gzip
+18,vm,/assets/index-AU0Pr7rI.js,200,54.466,210.15900000000002,0.0,100402,,gzip
+18,vm,/assets/react-vendor-DN5SPx8-.js,200,55.608,59.492999999999995,0.0,70151,,gzip
+18,vm,/assets/query-CsLDKdCX.js,200,52.633,52.76,0.0,8992,,gzip
+18,vm,/assets/motion-CcuRJz5E.js,200,54.931,56.64,0.0,39317,,gzip
+18,vm,/assets/icons-BpLAtJAg.js,200,52.909,53.016,0.0,16842,,gzip
+18,vm,/assets/qr-CI9jeHDP.js,200,55.459,57.079,0.0,56127,,gzip
+18,vm,/assets/stripe-JLE2UfbC.js,200,52.506,52.598,0.0,5113,,gzip
+18,vm,/assets/recharts-DZfxmTEC.js,200,55.326,111.837,0.0,118209,,gzip
+18,vm,/assets/index-CB5LWuB4.css,200,53.043,54.929,0.0,32260,,gzip
+19,cloudfront,/,200,234.74200000000002,234.86,55.844,641,RefreshHit from cloudfront,gzip
+19,cloudfront,/favicon.ico,200,13.126000000000001,13.261999999999999,0.0,4154,Hit from cloudfront,
+19,cloudfront,/assets/index-DufUoWsN.js,200,13.202,33.396,0.0,97931,Hit from cloudfront,gzip
+19,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,11.82,18.145000000000003,0.0,68763,Hit from cloudfront,gzip
+19,cloudfront,/assets/query-CsLDKdCX.js,200,12.723,13.024000000000001,0.0,8750,Hit from cloudfront,gzip
+19,cloudfront,/assets/motion-CcuRJz5E.js,200,12.959999999999999,16.215,0.0,38475,Hit from cloudfront,gzip
+19,cloudfront,/assets/icons-BpLAtJAg.js,200,12.286,12.857999999999999,0.0,16405,Hit from cloudfront,gzip
+19,cloudfront,/assets/qr-CI9jeHDP.js,200,12.786000000000001,16.987,0.0,51677,Hit from cloudfront,gzip
+19,cloudfront,/assets/stripe-JLE2UfbC.js,200,11.424999999999999,11.884,0.0,5044,Hit from cloudfront,gzip
+19,cloudfront,/assets/recharts-DZfxmTEC.js,200,12.354000000000001,21.229000000000003,0.0,115768,Hit from cloudfront,gzip
+19,cloudfront,/assets/index-CB5LWuB4.css,200,12.305,13.109,0.0,30626,Hit from cloudfront,gzip
+19,vm,/,200,170.004,170.08200000000002,115.606,642,,gzip
+19,vm,/favicon.ico,200,53.462,53.593,0.0,3243,,gzip
+19,vm,/assets/index-AU0Pr7rI.js,200,55.684999999999995,211.69199999999998,0.0,100402,,gzip
+19,vm,/assets/react-vendor-DN5SPx8-.js,200,54.604,57.672000000000004,0.0,70151,,gzip
+19,vm,/assets/query-CsLDKdCX.js,200,53.798,53.921,0.0,8992,,gzip
+19,vm,/assets/motion-CcuRJz5E.js,200,58.326,59.614,0.0,39317,,gzip
+19,vm,/assets/icons-BpLAtJAg.js,200,52.254000000000005,52.689,0.0,16842,,gzip
+19,vm,/assets/qr-CI9jeHDP.js,200,54.417,56.733,0.0,56127,,gzip
+19,vm,/assets/stripe-JLE2UfbC.js,200,51.98,52.066,0.0,5113,,gzip
+19,vm,/assets/recharts-DZfxmTEC.js,200,54.494,110.325,0.0,118209,,gzip
+19,vm,/assets/index-CB5LWuB4.css,200,53.758,55.516999999999996,0.0,32260,,gzip
+20,cloudfront,/,200,224.378,224.524,49.255,641,RefreshHit from cloudfront,gzip
+20,cloudfront,/favicon.ico,200,12.979,13.091000000000001,0.0,4154,Hit from cloudfront,
+20,cloudfront,/assets/index-DufUoWsN.js,200,12.667,32.683,0.0,97931,Hit from cloudfront,gzip
+20,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,11.712,16.6,0.0,68763,Hit from cloudfront,gzip
+20,cloudfront,/assets/query-CsLDKdCX.js,200,11.526,11.921,0.0,8750,Hit from cloudfront,gzip
+20,cloudfront,/assets/motion-CcuRJz5E.js,200,12.754,14.968,0.0,38475,Hit from cloudfront,gzip
+20,cloudfront,/assets/icons-BpLAtJAg.js,200,12.156,13.537,0.0,16405,Hit from cloudfront,gzip
+20,cloudfront,/assets/qr-CI9jeHDP.js,200,11.972,15.379999999999999,0.0,51677,Hit from cloudfront,gzip
+20,cloudfront,/assets/stripe-JLE2UfbC.js,200,11.991999999999999,12.126,0.0,5044,Hit from cloudfront,gzip
+20,cloudfront,/assets/recharts-DZfxmTEC.js,200,12.841999999999999,20.767,0.0,115768,Hit from cloudfront,gzip
+20,cloudfront,/assets/index-CB5LWuB4.css,200,11.943,13.581,0.0,30626,Hit from cloudfront,gzip
+20,vm,/,200,158.725,158.841,109.33800000000001,642,,gzip
+20,vm,/favicon.ico,200,50.566,50.698,0.0,3243,,gzip
+20,vm,/assets/index-AU0Pr7rI.js,200,51.152,199.28,0.0,100402,,gzip
+20,vm,/assets/react-vendor-DN5SPx8-.js,200,51.608000000000004,100.827,0.0,70151,,gzip
+20,vm,/assets/query-CsLDKdCX.js,200,50.754,50.826,0.0,8992,,gzip
+20,vm,/assets/motion-CcuRJz5E.js,200,51.482,52.947,0.0,39317,,gzip
+20,vm,/assets/icons-BpLAtJAg.js,200,49.961,50.428,0.0,16842,,gzip
+20,vm,/assets/qr-CI9jeHDP.js,200,51.909,54.067,0.0,56127,,gzip
+20,vm,/assets/stripe-JLE2UfbC.js,200,49.863,49.965,0.0,5113,,gzip
+20,vm,/assets/recharts-DZfxmTEC.js,200,51.317,56.453,0.0,118209,,gzip
+20,vm,/assets/index-CB5LWuB4.css,200,49.126999999999995,50.668,0.0,32260,,gzip
+21,cloudfront,/,200,417.003,417.153,47.184,641,RefreshHit from cloudfront,gzip
+21,cloudfront,/favicon.ico,200,13.476,13.568999999999999,0.0,4154,Hit from cloudfront,
+21,cloudfront,/assets/index-DufUoWsN.js,200,15.379,34.202000000000005,0.0,97931,Hit from cloudfront,gzip
+21,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,12.209,17.871000000000002,0.0,68763,Hit from cloudfront,gzip
+21,cloudfront,/assets/query-CsLDKdCX.js,200,12.703000000000001,12.833,0.0,8750,Hit from cloudfront,gzip
+21,cloudfront,/assets/motion-CcuRJz5E.js,200,13.783999999999999,15.566999999999998,0.0,38475,Hit from cloudfront,gzip
+21,cloudfront,/assets/icons-BpLAtJAg.js,200,11.916,12.024,0.0,16405,Hit from cloudfront,gzip
+21,cloudfront,/assets/qr-CI9jeHDP.js,200,13.645,16.285,0.0,51677,Hit from cloudfront,gzip
+21,cloudfront,/assets/stripe-JLE2UfbC.js,200,11.350000000000001,11.414,0.0,5044,Hit from cloudfront,gzip
+21,cloudfront,/assets/recharts-DZfxmTEC.js,200,13.983,21.762,0.0,115768,Hit from cloudfront,gzip
+21,cloudfront,/assets/index-CB5LWuB4.css,200,12.063,12.237,0.0,30626,Hit from cloudfront,gzip
+21,vm,/,200,161.862,161.992,111.973,642,,gzip
+21,vm,/favicon.ico,200,50.553,50.658,0.0,3243,,gzip
+21,vm,/assets/index-AU0Pr7rI.js,200,51.516,199.595,0.0,100402,,gzip
+21,vm,/assets/react-vendor-DN5SPx8-.js,200,52.44,103.518,0.0,70151,,gzip
+21,vm,/assets/query-CsLDKdCX.js,200,49.799,49.955,0.0,8992,,gzip
+21,vm,/assets/motion-CcuRJz5E.js,200,52.03,53.297,0.0,39317,,gzip
+21,vm,/assets/icons-BpLAtJAg.js,200,50.086,50.469,0.0,16842,,gzip
+21,vm,/assets/qr-CI9jeHDP.js,200,51.403999999999996,52.987,0.0,56127,,gzip
+21,vm,/assets/stripe-JLE2UfbC.js,200,50.099,50.172000000000004,0.0,5113,,gzip
+21,vm,/assets/recharts-DZfxmTEC.js,200,52.077999999999996,59.02,0.0,118209,,gzip
+21,vm,/assets/index-CB5LWuB4.css,200,51.787,53.358999999999995,0.0,32260,,gzip
+22,cloudfront,/,200,218.45600000000002,218.601,43.854,641,RefreshHit from cloudfront,gzip
+22,cloudfront,/favicon.ico,200,12.959999999999999,13.096,0.0,4154,Hit from cloudfront,
+22,cloudfront,/assets/index-DufUoWsN.js,200,14.382000000000001,33.826,0.0,97931,Hit from cloudfront,gzip
+22,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,11.437,16.544,0.0,68763,Hit from cloudfront,gzip
+22,cloudfront,/assets/query-CsLDKdCX.js,200,11.762,11.818999999999999,0.0,8750,Hit from cloudfront,gzip
+22,cloudfront,/assets/motion-CcuRJz5E.js,200,12.999,14.069999999999999,0.0,38475,Hit from cloudfront,gzip
+22,cloudfront,/assets/icons-BpLAtJAg.js,200,11.488999999999999,11.857,0.0,16405,Hit from cloudfront,gzip
+22,cloudfront,/assets/qr-CI9jeHDP.js,200,13.539000000000001,15.195,0.0,51677,Hit from cloudfront,gzip
+22,cloudfront,/assets/stripe-JLE2UfbC.js,200,12.297,12.425,0.0,5044,Hit from cloudfront,gzip
+22,cloudfront,/assets/recharts-DZfxmTEC.js,200,12.901,20.793,0.0,115768,Hit from cloudfront,gzip
+22,cloudfront,/assets/index-CB5LWuB4.css,200,13.431999999999999,14.193000000000001,0.0,30626,Hit from cloudfront,gzip
+22,vm,/,200,166.177,166.286,117.10900000000001,642,,gzip
+22,vm,/favicon.ico,200,50.1,50.230999999999995,0.0,3243,,gzip
+22,vm,/assets/index-AU0Pr7rI.js,200,51.934,198.083,0.0,100402,,gzip
+22,vm,/assets/react-vendor-DN5SPx8-.js,200,51.577999999999996,101.279,0.0,70151,,gzip
+22,vm,/assets/query-CsLDKdCX.js,200,49.867000000000004,50.006,0.0,8992,,gzip
+22,vm,/assets/motion-CcuRJz5E.js,200,51.333,51.604,0.0,39317,,gzip
+22,vm,/assets/icons-BpLAtJAg.js,200,50.902,51.371,0.0,16842,,gzip
+22,vm,/assets/qr-CI9jeHDP.js,200,51.516,53.24,0.0,56127,,gzip
+22,vm,/assets/stripe-JLE2UfbC.js,200,48.537,48.635999999999996,0.0,5113,,gzip
+22,vm,/assets/recharts-DZfxmTEC.js,200,51.557,58.54,0.0,118209,,gzip
+22,vm,/assets/index-CB5LWuB4.css,200,49.222,50.692,0.0,32260,,gzip
+23,cloudfront,/,200,397.916,398.097,53.269999999999996,641,RefreshHit from cloudfront,gzip
+23,cloudfront,/favicon.ico,200,12.985999999999999,13.117,0.0,4154,Hit from cloudfront,
+23,cloudfront,/assets/index-DufUoWsN.js,200,13.165,33.276,0.0,97931,Hit from cloudfront,gzip
+23,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,12.86,18.89,0.0,68763,Hit from cloudfront,gzip
+23,cloudfront,/assets/query-CsLDKdCX.js,200,12.465,12.718,0.0,8750,Hit from cloudfront,gzip
+23,cloudfront,/assets/motion-CcuRJz5E.js,200,13.440000000000001,16.062,0.0,38475,Hit from cloudfront,gzip
+23,cloudfront,/assets/icons-BpLAtJAg.js,200,13.155,14.227,0.0,16405,Hit from cloudfront,gzip
+23,cloudfront,/assets/qr-CI9jeHDP.js,200,12.675,15.167,0.0,51677,Hit from cloudfront,gzip
+23,cloudfront,/assets/stripe-JLE2UfbC.js,200,10.97,11.808000000000002,0.0,5044,Hit from cloudfront,gzip
+23,cloudfront,/assets/recharts-DZfxmTEC.js,200,12.854000000000001,20.962,0.0,115768,Hit from cloudfront,gzip
+23,cloudfront,/assets/index-CB5LWuB4.css,200,11.411,11.959,0.0,30626,Hit from cloudfront,gzip
+23,vm,/,200,168.26,168.359,113.986,642,,gzip
+23,vm,/favicon.ico,200,53.612,53.994,0.0,3243,,gzip
+23,vm,/assets/index-AU0Pr7rI.js,200,54.207,211.81900000000002,0.0,100402,,gzip
+23,vm,/assets/react-vendor-DN5SPx8-.js,200,55.35,58.568000000000005,0.0,70151,,gzip
+23,vm,/assets/query-CsLDKdCX.js,200,53.394,53.532000000000004,0.0,8992,,gzip
+23,vm,/assets/motion-CcuRJz5E.js,200,56.167,57.55,0.0,39317,,gzip
+23,vm,/assets/icons-BpLAtJAg.js,200,53.519999999999996,53.903,0.0,16842,,gzip
+23,vm,/assets/qr-CI9jeHDP.js,200,55.724999999999994,57.177,0.0,56127,,gzip
+23,vm,/assets/stripe-JLE2UfbC.js,200,53.712999999999994,53.818,0.0,5113,,gzip
+23,vm,/assets/recharts-DZfxmTEC.js,200,54.504999999999995,110.89,0.0,118209,,gzip
+23,vm,/assets/index-CB5LWuB4.css,200,52.375,54.055,0.0,32260,,gzip
+24,cloudfront,/,200,411.365,411.52,53.991,641,RefreshHit from cloudfront,gzip
+24,cloudfront,/favicon.ico,200,13.749,13.891,0.0,4154,Hit from cloudfront,
+24,cloudfront,/assets/index-DufUoWsN.js,200,14.844,33.664,0.0,97931,Hit from cloudfront,gzip
+24,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,12.094000000000001,17.198,0.0,68763,Hit from cloudfront,gzip
+24,cloudfront,/assets/query-CsLDKdCX.js,200,11.652,11.77,0.0,8750,Hit from cloudfront,gzip
+24,cloudfront,/assets/motion-CcuRJz5E.js,200,13.459999999999999,14.562999999999999,0.0,38475,Hit from cloudfront,gzip
+24,cloudfront,/assets/icons-BpLAtJAg.js,200,11.873,12.319,0.0,16405,Hit from cloudfront,gzip
+24,cloudfront,/assets/qr-CI9jeHDP.js,200,13.605,15.259,0.0,51677,Hit from cloudfront,gzip
+24,cloudfront,/assets/stripe-JLE2UfbC.js,200,11.468,11.533,0.0,5044,Hit from cloudfront,gzip
+24,cloudfront,/assets/recharts-DZfxmTEC.js,200,14.205,21.87,0.0,115768,Hit from cloudfront,gzip
+24,cloudfront,/assets/index-CB5LWuB4.css,200,13.2,13.357000000000001,0.0,30626,Hit from cloudfront,gzip
+24,vm,/,200,172.225,172.328,117.10900000000001,642,,gzip
+24,vm,/favicon.ico,200,54.721,54.793,0.0,3243,,gzip
+24,vm,/assets/index-AU0Pr7rI.js,200,56.178,217.31400000000002,0.0,100402,,gzip
+24,vm,/assets/react-vendor-DN5SPx8-.js,200,55.839,111.176,0.0,70151,,gzip
+24,vm,/assets/query-CsLDKdCX.js,200,55.299,55.405,0.0,8992,,gzip
+24,vm,/assets/motion-CcuRJz5E.js,200,56.046,57.485,0.0,39317,,gzip
+24,vm,/assets/icons-BpLAtJAg.js,200,55.053,55.202,0.0,16842,,gzip
+24,vm,/assets/qr-CI9jeHDP.js,200,56.112,58.507999999999996,0.0,56127,,gzip
+24,vm,/assets/stripe-JLE2UfbC.js,200,53.807,53.909,0.0,5113,,gzip
+24,vm,/assets/recharts-DZfxmTEC.js,200,56.187,61.333,0.0,118209,,gzip
+24,vm,/assets/index-CB5LWuB4.css,200,53.701,55.484,0.0,32260,,gzip
+25,cloudfront,/,200,217.076,217.212,45.316,641,RefreshHit from cloudfront,gzip
+25,cloudfront,/favicon.ico,200,12.57,12.678999999999998,0.0,4154,Hit from cloudfront,
+25,cloudfront,/assets/index-DufUoWsN.js,200,12.788,33.805,0.0,97931,Hit from cloudfront,gzip
+25,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,12.520999999999999,18.526,0.0,68763,Hit from cloudfront,gzip
+25,cloudfront,/assets/query-CsLDKdCX.js,200,10.995,11.5,0.0,8750,Hit from cloudfront,gzip
+25,cloudfront,/assets/motion-CcuRJz5E.js,200,13.046000000000001,14.938999999999998,0.0,38475,Hit from cloudfront,gzip
+25,cloudfront,/assets/icons-BpLAtJAg.js,200,11.77,12.947999999999999,0.0,16405,Hit from cloudfront,gzip
+25,cloudfront,/assets/qr-CI9jeHDP.js,200,12.120000000000001,15.872,0.0,51677,Hit from cloudfront,gzip
+25,cloudfront,/assets/stripe-JLE2UfbC.js,200,11.901,12.387,0.0,5044,Hit from cloudfront,gzip
+25,cloudfront,/assets/recharts-DZfxmTEC.js,200,12.568,20.837999999999997,0.0,115768,Hit from cloudfront,gzip
+25,cloudfront,/assets/index-CB5LWuB4.css,200,11.825000000000001,13.107000000000001,0.0,30626,Hit from cloudfront,gzip
+25,vm,/,200,167.314,167.44500000000002,117.779,642,,gzip
+25,vm,/favicon.ico,200,50.642,50.742000000000004,0.0,3243,,gzip
+25,vm,/assets/index-AU0Pr7rI.js,200,51.522,199.867,0.0,100402,,gzip
+25,vm,/assets/react-vendor-DN5SPx8-.js,200,51.565,100.987,0.0,70151,,gzip
+25,vm,/assets/query-CsLDKdCX.js,200,53.847,53.994,0.0,8992,,gzip
+25,vm,/assets/motion-CcuRJz5E.js,200,51.566,52.013,0.0,39317,,gzip
+25,vm,/assets/icons-BpLAtJAg.js,200,50.958999999999996,51.296,0.0,16842,,gzip
+25,vm,/assets/qr-CI9jeHDP.js,200,52.538000000000004,54.358999999999995,0.0,56127,,gzip
+25,vm,/assets/stripe-JLE2UfbC.js,200,48.77,48.819,0.0,5113,,gzip
+25,vm,/assets/recharts-DZfxmTEC.js,200,51.686,61.272,0.0,118209,,gzip
+25,vm,/assets/index-CB5LWuB4.css,200,53.305,55.468999999999994,0.0,32260,,gzip
+26,cloudfront,/,200,410.346,410.495,50.956,641,RefreshHit from cloudfront,gzip
+26,cloudfront,/favicon.ico,200,13.139,13.275,0.0,4154,Hit from cloudfront,
+26,cloudfront,/assets/index-DufUoWsN.js,200,15.145000000000001,34.762,0.0,97931,Hit from cloudfront,gzip
+26,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,12.575,17.696,0.0,68763,Hit from cloudfront,gzip
+26,cloudfront,/assets/query-CsLDKdCX.js,200,11.861,12.011000000000001,0.0,8750,Hit from cloudfront,gzip
+26,cloudfront,/assets/motion-CcuRJz5E.js,200,13.284,14.46,0.0,38475,Hit from cloudfront,gzip
+26,cloudfront,/assets/icons-BpLAtJAg.js,200,12.318000000000001,12.619,0.0,16405,Hit from cloudfront,gzip
+26,cloudfront,/assets/qr-CI9jeHDP.js,200,14.142,15.625,0.0,51677,Hit from cloudfront,gzip
+26,cloudfront,/assets/stripe-JLE2UfbC.js,200,11.256,11.359,0.0,5044,Hit from cloudfront,gzip
+26,cloudfront,/assets/recharts-DZfxmTEC.js,200,13.876,21.424,0.0,115768,Hit from cloudfront,gzip
+26,cloudfront,/assets/index-CB5LWuB4.css,200,11.705,11.858,0.0,30626,Hit from cloudfront,gzip
+26,vm,/,200,158.994,159.08700000000002,108.20200000000001,642,,gzip
+26,vm,/favicon.ico,200,49.979,50.046,0.0,3243,,gzip
+26,vm,/assets/index-AU0Pr7rI.js,200,51.583999999999996,197.93099999999998,0.0,100402,,gzip
+26,vm,/assets/react-vendor-DN5SPx8-.js,200,51.556,101.843,0.0,70151,,gzip
+26,vm,/assets/query-CsLDKdCX.js,200,49.878,49.977000000000004,0.0,8992,,gzip
+26,vm,/assets/motion-CcuRJz5E.js,200,51.143,52.235,0.0,39317,,gzip
+26,vm,/assets/icons-BpLAtJAg.js,200,50.024,51.377,0.0,16842,,gzip
+26,vm,/assets/qr-CI9jeHDP.js,200,51.077,54.747,0.0,56127,,gzip
+26,vm,/assets/stripe-JLE2UfbC.js,200,49.184,49.297,0.0,5113,,gzip
+26,vm,/assets/recharts-DZfxmTEC.js,200,51.178000000000004,56.63,0.0,118209,,gzip
+26,vm,/assets/index-CB5LWuB4.css,200,49.016,50.608,0.0,32260,,gzip
+27,cloudfront,/,200,412.354,412.461,54.767,641,RefreshHit from cloudfront,gzip
+27,cloudfront,/favicon.ico,200,13.535,13.637,0.0,4154,Hit from cloudfront,
+27,cloudfront,/assets/index-DufUoWsN.js,200,14.539,34.126,0.0,97931,Hit from cloudfront,gzip
+27,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,11.756,17.214,0.0,68763,Hit from cloudfront,gzip
+27,cloudfront,/assets/query-CsLDKdCX.js,200,12.499,12.565,0.0,8750,Hit from cloudfront,gzip
+27,cloudfront,/assets/motion-CcuRJz5E.js,200,13.497,14.696000000000002,0.0,38475,Hit from cloudfront,gzip
+27,cloudfront,/assets/icons-BpLAtJAg.js,200,12.057,12.122000000000002,0.0,16405,Hit from cloudfront,gzip
+27,cloudfront,/assets/qr-CI9jeHDP.js,200,13.48,15.613,0.0,51677,Hit from cloudfront,gzip
+27,cloudfront,/assets/stripe-JLE2UfbC.js,200,11.608,11.66,0.0,5044,Hit from cloudfront,gzip
+27,cloudfront,/assets/recharts-DZfxmTEC.js,200,13.716000000000001,21.58,0.0,115768,Hit from cloudfront,gzip
+27,cloudfront,/assets/index-CB5LWuB4.css,200,13.395000000000001,14.609,0.0,30626,Hit from cloudfront,gzip
+27,vm,/,200,174.404,174.51,117.782,642,,gzip
+27,vm,/favicon.ico,200,56.179,56.253,0.0,3243,,gzip
+27,vm,/assets/index-AU0Pr7rI.js,200,56.675999999999995,219.092,0.0,100402,,gzip
+27,vm,/assets/react-vendor-DN5SPx8-.js,200,56.346000000000004,112.55199999999999,0.0,70151,,gzip
+27,vm,/assets/query-CsLDKdCX.js,200,54.5,54.565000000000005,0.0,8992,,gzip
+27,vm,/assets/motion-CcuRJz5E.js,200,56.748,57.914,0.0,39317,,gzip
+27,vm,/assets/icons-BpLAtJAg.js,200,55.21,56.222,0.0,16842,,gzip
+27,vm,/assets/qr-CI9jeHDP.js,200,56.782,59.797999999999995,0.0,56127,,gzip
+27,vm,/assets/stripe-JLE2UfbC.js,200,55.408,55.543,0.0,5113,,gzip
+27,vm,/assets/recharts-DZfxmTEC.js,200,56.938,68.761,0.0,118209,,gzip
+27,vm,/assets/index-CB5LWuB4.css,200,55.148,57.348000000000006,0.0,32260,,gzip
+28,cloudfront,/,200,234.623,234.768,55.695,641,RefreshHit from cloudfront,gzip
+28,cloudfront,/favicon.ico,200,13.565000000000001,13.683,0.0,4154,Hit from cloudfront,
+28,cloudfront,/assets/index-DufUoWsN.js,200,14.855,34.511,0.0,97931,Hit from cloudfront,gzip
+28,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,12.35,18.372,0.0,68763,Hit from cloudfront,gzip
+28,cloudfront,/assets/query-CsLDKdCX.js,200,13.076,13.197000000000001,0.0,8750,Hit from cloudfront,gzip
+28,cloudfront,/assets/motion-CcuRJz5E.js,200,13.633,15.441,0.0,38475,Hit from cloudfront,gzip
+28,cloudfront,/assets/icons-BpLAtJAg.js,200,13.811,14.167000000000002,0.0,16405,Hit from cloudfront,gzip
+28,cloudfront,/assets/qr-CI9jeHDP.js,200,13.457,16.412,0.0,51677,Hit from cloudfront,gzip
+28,cloudfront,/assets/stripe-JLE2UfbC.js,200,12.207,12.296,0.0,5044,Hit from cloudfront,gzip
+28,cloudfront,/assets/recharts-DZfxmTEC.js,200,13.368,21.5,0.0,115768,Hit from cloudfront,gzip
+28,cloudfront,/assets/index-CB5LWuB4.css,200,11.942,12.356,0.0,30626,Hit from cloudfront,gzip
+28,vm,/,200,166.355,166.457,113.994,642,,gzip
+28,vm,/favicon.ico,200,53.382,53.461,0.0,3243,,gzip
+28,vm,/assets/index-AU0Pr7rI.js,200,55.453,212.145,0.0,100402,,gzip
+28,vm,/assets/react-vendor-DN5SPx8-.js,200,54.443,106.89800000000001,0.0,70151,,gzip
+28,vm,/assets/query-CsLDKdCX.js,200,53.900999999999996,54.345,0.0,8992,,gzip
+28,vm,/assets/motion-CcuRJz5E.js,200,54.273,55.654,0.0,39317,,gzip
+28,vm,/assets/icons-BpLAtJAg.js,200,53.915,54.752,0.0,16842,,gzip
+28,vm,/assets/qr-CI9jeHDP.js,200,54.03,56.190999999999995,0.0,56127,,gzip
+28,vm,/assets/stripe-JLE2UfbC.js,200,51.2,51.31,0.0,5113,,gzip
+28,vm,/assets/recharts-DZfxmTEC.js,200,53.760000000000005,62.156000000000006,0.0,118209,,gzip
+28,vm,/assets/index-CB5LWuB4.css,200,52.071,53.238,0.0,32260,,gzip
+29,cloudfront,/,200,224.268,224.737,45.922,641,RefreshHit from cloudfront,gzip
+29,cloudfront,/favicon.ico,200,12.947999999999999,13.053,0.0,4154,Hit from cloudfront,
+29,cloudfront,/assets/index-DufUoWsN.js,200,12.468,32.362,0.0,97931,Hit from cloudfront,gzip
+29,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,11.235,16.337999999999997,0.0,68763,Hit from cloudfront,gzip
+29,cloudfront,/assets/query-CsLDKdCX.js,200,11.039,11.525,0.0,8750,Hit from cloudfront,gzip
+29,cloudfront,/assets/motion-CcuRJz5E.js,200,13.020999999999999,15.512,0.0,38475,Hit from cloudfront,gzip
+29,cloudfront,/assets/icons-BpLAtJAg.js,200,11.061,12.005999999999998,0.0,16405,Hit from cloudfront,gzip
+29,cloudfront,/assets/qr-CI9jeHDP.js,200,12.298,15.377,0.0,51677,Hit from cloudfront,gzip
+29,cloudfront,/assets/stripe-JLE2UfbC.js,200,12.231,12.307,0.0,5044,Hit from cloudfront,gzip
+29,cloudfront,/assets/recharts-DZfxmTEC.js,200,12.85,20.92,0.0,115768,Hit from cloudfront,gzip
+29,cloudfront,/assets/index-CB5LWuB4.css,200,11.351999999999999,11.873999999999999,0.0,30626,Hit from cloudfront,gzip
+29,vm,/,200,156.554,156.63,107.95200000000001,642,,gzip
+29,vm,/favicon.ico,200,49.923,50.006,0.0,3243,,gzip
+29,vm,/assets/index-AU0Pr7rI.js,200,50.558,197.67399999999998,0.0,100402,,gzip
+29,vm,/assets/react-vendor-DN5SPx8-.js,200,50.895999999999994,101.096,0.0,70151,,gzip
+29,vm,/assets/query-CsLDKdCX.js,200,49.705,49.794,0.0,8992,,gzip
+29,vm,/assets/motion-CcuRJz5E.js,200,51.534000000000006,52.62,0.0,39317,,gzip
+29,vm,/assets/icons-BpLAtJAg.js,200,49.766,50.17400000000001,0.0,16842,,gzip
+29,vm,/assets/qr-CI9jeHDP.js,200,51.291999999999994,53.406,0.0,56127,,gzip
+29,vm,/assets/stripe-JLE2UfbC.js,200,49.213,49.325,0.0,5113,,gzip
+29,vm,/assets/recharts-DZfxmTEC.js,200,51.246,57.677,0.0,118209,,gzip
+29,vm,/assets/index-CB5LWuB4.css,200,50.202,52.604,0.0,32260,,gzip
+30,cloudfront,/,200,404.159,404.31899999999996,38.866,641,RefreshHit from cloudfront,gzip
+30,cloudfront,/favicon.ico,200,12.893,12.982000000000001,0.0,4154,Hit from cloudfront,
+30,cloudfront,/assets/index-DufUoWsN.js,200,12.804,32.919,0.0,97931,Hit from cloudfront,gzip
+30,cloudfront,/assets/react-vendor-DN5SPx8-.js,200,12.213999999999999,17.330000000000002,0.0,68763,Hit from cloudfront,gzip
+30,cloudfront,/assets/query-CsLDKdCX.js,200,11.25,11.690000000000001,0.0,8750,Hit from cloudfront,gzip
+30,cloudfront,/assets/motion-CcuRJz5E.js,200,12.446,14.801,0.0,38475,Hit from cloudfront,gzip
+30,cloudfront,/assets/icons-BpLAtJAg.js,200,11.263,12.655,0.0,16405,Hit from cloudfront,gzip
+30,cloudfront,/assets/qr-CI9jeHDP.js,200,11.36,15.424999999999999,0.0,51677,Hit from cloudfront,gzip
+30,cloudfront,/assets/stripe-JLE2UfbC.js,200,11.771,12.166,0.0,5044,Hit from cloudfront,gzip
+30,cloudfront,/assets/recharts-DZfxmTEC.js,200,13.363,20.465,0.0,115768,Hit from cloudfront,gzip
+30,cloudfront,/assets/index-CB5LWuB4.css,200,12.841,13.411,0.0,30626,Hit from cloudfront,gzip
+30,vm,/,200,166.92499999999998,167.044,117.086,642,,gzip
+30,vm,/favicon.ico,200,52.294,52.411,0.0,3243,,gzip
+30,vm,/assets/index-AU0Pr7rI.js,200,55.506,201.987,0.0,100402,,gzip
+30,vm,/assets/react-vendor-DN5SPx8-.js,200,51.825,55.628,0.0,70151,,gzip
+30,vm,/assets/query-CsLDKdCX.js,200,50.306999999999995,50.39,0.0,8992,,gzip
+30,vm,/assets/motion-CcuRJz5E.js,200,51.367000000000004,51.691,0.0,39317,,gzip
+30,vm,/assets/icons-BpLAtJAg.js,200,49.847,50.18,0.0,16842,,gzip
+30,vm,/assets/qr-CI9jeHDP.js,200,52.289,53.479,0.0,56127,,gzip
+30,vm,/assets/stripe-JLE2UfbC.js,200,49.777,49.867000000000004,0.0,5113,,gzip
+30,vm,/assets/recharts-DZfxmTEC.js,200,51.19,104.7,0.0,118209,,gzip
+30,vm,/assets/index-CB5LWuB4.css,200,50.554,52.193999999999996,0.0,32260,,gzip

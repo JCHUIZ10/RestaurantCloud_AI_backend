@@ -1,0 +1,85 @@
+--- k6-corrida-1-10u inicio 2026-12-22T08:29:17Z
+
+=== 10 usuarios · fase estable 120s ===
+total              n=  387  p50=77 ms  p95=142 ms  max=183 ms
+nucleo             n=  310  p50=80 ms  p95=143 ms  max=183 ms
+analitica          n=   36  p50=87 ms  p95=109 ms  max=142 ms
+notificaciones     n=   41  p50=60 ms  p95=67 ms  max=75 ms
+  productos        n=  141  p50=126 ms  p95=154 ms  max=183 ms
+  pisos            n=   74  p50=73 ms  p95=91 ms  max=140 ms
+  me               n=   55  p50=65 ms  p95=70 ms  max=85 ms
+  planes           n=   40  p50=60 ms  p95=69 ms  max=97 ms
+  resumen          n=   36  p50=87 ms  p95=109 ms  max=142 ms
+  bandeja          n=   41  p50=60 ms  p95=67 ms  max=75 ms
+rendimiento        3.23 peticiones/s (387 en 120s)
+errores 5xx/red    0.00 %
+429: 0 · otros 4xx: 0
+--- k6-corrida-1-10u fin 2026-12-22T08:31:38Z salida=0
+--- k6-corrida-2-25u inicio 2026-12-22T08:31:38Z
+
+=== 25 usuarios · fase estable 120s ===
+total              n=  977  p50=81 ms  p95=155 ms  max=749 ms
+nucleo             n=  766  p50=82 ms  p95=158 ms  max=749 ms
+analitica          n=  111  p50=86 ms  p95=165 ms  max=536 ms
+notificaciones     n=  100  p50=60 ms  p95=86 ms  max=171 ms
+  productos        n=  343  p50=130 ms  p95=195 ms  max=749 ms
+  pisos            n=  194  p50=74 ms  p95=102 ms  max=664 ms
+  me               n=  135  p50=66 ms  p95=90 ms  max=449 ms
+  planes           n=   94  p50=62 ms  p95=74 ms  max=226 ms
+  resumen          n=  111  p50=86 ms  p95=165 ms  max=536 ms
+  bandeja          n=  100  p50=60 ms  p95=86 ms  max=171 ms
+rendimiento        8.14 peticiones/s (977 en 120s)
+errores 5xx/red    0.00 %
+429: 0 · otros 4xx: 0
+--- k6-corrida-2-25u fin 2026-12-22T08:33:58Z salida=0
+--- k6-corrida-3-40u inicio 2026-12-22T08:33:58Z
+
+=== 40 usuarios · fase estable 120s ===
+total              n= 1558  p50=79 ms  p95=147 ms  max=249 ms
+nucleo             n= 1248  p50=82 ms  p95=148 ms  max=249 ms
+analitica          n=  156  p50=89 ms  p95=140 ms  max=185 ms
+notificaciones     n=  154  p50=59 ms  p95=66 ms  max=75 ms
+  productos        n=  542  p50=130 ms  p95=162 ms  max=249 ms
+  pisos            n=  314  p50=75 ms  p95=98 ms  max=169 ms
+  me               n=  234  p50=67 ms  p95=88 ms  max=119 ms
+  planes           n=  158  p50=61 ms  p95=69 ms  max=97 ms
+  resumen          n=  156  p50=89 ms  p95=140 ms  max=185 ms
+  bandeja          n=  154  p50=59 ms  p95=66 ms  max=75 ms
+rendimiento        12.98 peticiones/s (1558 en 120s)
+errores 5xx/red    0.00 %
+429: 0 · otros 4xx: 0
+--- k6-corrida-3-40u fin 2026-12-22T08:36:18Z salida=0
+--- k6-corrida-4-40u inicio 2026-12-22T08:36:18Z
+
+=== 40 usuarios · fase estable 120s ===
+total              n= 1555  p50=81 ms  p95=145 ms  max=268 ms
+nucleo             n= 1253  p50=85 ms  p95=147 ms  max=268 ms
+analitica          n=  161  p50=87 ms  p95=125 ms  max=194 ms
+notificaciones     n=  141  p50=60 ms  p95=65 ms  max=76 ms
+  productos        n=  575  p50=131 ms  p95=156 ms  max=268 ms
+  pisos            n=  313  p50=75 ms  p95=98 ms  max=169 ms
+  me               n=  214  p50=67 ms  p95=79 ms  max=144 ms
+  planes           n=  151  p50=62 ms  p95=70 ms  max=154 ms
+  resumen          n=  161  p50=87 ms  p95=125 ms  max=194 ms
+  bandeja          n=  141  p50=60 ms  p95=65 ms  max=76 ms
+rendimiento        12.96 peticiones/s (1555 en 120s)
+errores 5xx/red    0.00 %
+429: 0 · otros 4xx: 0
+--- k6-corrida-4-40u fin 2026-12-22T08:38:39Z salida=0
+--- k6-corrida-5-40u inicio 2026-12-22T08:38:39Z
+
+=== 40 usuarios · fase estable 120s ===
+total              n= 1560  p50=77 ms  p95=141 ms  max=204 ms
+nucleo             n= 1273  p50=76 ms  p95=142 ms  max=204 ms
+analitica          n=  161  p50=87 ms  p95=141 ms  max=170 ms
+notificaciones     n=  126  p50=58 ms  p95=65 ms  max=72 ms
+  productos        n=  514  p50=129 ms  p95=153 ms  max=204 ms
+  pisos            n=  343  p50=74 ms  p95=95 ms  max=176 ms
+  me               n=  251  p50=66 ms  p95=76 ms  max=104 ms
+  planes           n=  165  p50=61 ms  p95=70 ms  max=93 ms
+  resumen          n=  161  p50=87 ms  p95=141 ms  max=170 ms
+  bandeja          n=  126  p50=58 ms  p95=65 ms  max=72 ms
+rendimiento        13.00 peticiones/s (1560 en 120s)
+errores 5xx/red    0.00 %
+429: 0 · otros 4xx: 0
+--- k6-corrida-5-40u fin 2026-12-22T08:41:00Z salida=0

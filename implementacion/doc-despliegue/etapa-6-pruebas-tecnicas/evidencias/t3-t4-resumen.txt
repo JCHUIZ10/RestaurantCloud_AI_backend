@@ -1,0 +1,4 @@
+T3: 30 cargas por origen; errores: 0
+  cloudfront HTML ttfb p50=239 p95=425 ms | carga completa p50=487 p95=1034 ms | 11 recursos, 438234 bytes | gzip en 10 | Hit 290/330
+  vm         HTML ttfb p50=167 p95=192 ms | carga completa p50=925 p95=977 ms | 11 recursos, 451298 bytes | gzip en 11 | Hit 0/330
+T4: 30 pares; OPTIONS p50=51 p95=56 ms | GET p50=59 p95=62 ms | códigos [200] [200]
