@@ -108,7 +108,8 @@ En la copia, para no escribir en producción:
 | O1 | Hecha el 22/12: 2 min 25 s hasta `/up` en 200; R2 y R3 cumplidos ([evidencia](evidencias/restauracion-snapshot.txt)) |
 | O2b | Hecha con 500 avisos sintéticos ([evidencia](evidencias/restauracion-mongo.txt)); falta repetir el archivo real con el respaldo del 23/12, porque el del 22/12 no tenía avisos |
 | O2 | Pendiente para el 23/12: el snapshot del 22/12 no trae la imagen `v3.0.3` |
-| O3, O4, O5 y D3 | Pendientes |
+| O3 | Datos preliminares de GCP al 22/12 ([por servicio](evidencias/costos-gcp-por-servicio.csv), [por SKU](evidencias/costos-gcp-por-sku.csv)): S/ 16,40 de uso, cubierto por el crédito. **S/ 8,74 son de Áurea** y S/ 7,66 son ajenos: S/ 7,63 de una práctica del curso hecha el 21/12 en el mismo proyecto (Bigtable, Spanner, Cloud SQL y la VM `vm1`, ya borrados; confirmado por el grupo) y S/ 0,03 de los snapshots antiguos. Se vuelve a descargar el 23/12 |
+| O4, O5 y D3 | Pendientes |
 
 La copia del 22/12 se borró al terminar.
 
