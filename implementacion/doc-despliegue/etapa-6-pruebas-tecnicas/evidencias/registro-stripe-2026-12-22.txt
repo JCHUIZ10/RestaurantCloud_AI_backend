@@ -10,3 +10,6 @@ Consulta de solo lectura en la base de producción (sin datos personales):
   pago         exitoso, S/ 40.00, identificador de Stripe de tipo PaymentIntent (pi_)
   usuario      propietario, activo
 Errores de envío de correo en los logs de la API (últimas 6 h): 0
+
+Captura: capturas/captura-pru-05-registro-stripe.png (constancia en la SPA y pago en el panel de Stripe,
+en UTC: 23/12 01:27 = 22/12 20:27 Lima; correo e identificador de la cuenta de Stripe tapados).

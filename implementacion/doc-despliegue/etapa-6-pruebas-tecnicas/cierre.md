@@ -36,3 +36,21 @@ El compose de QA y el de producción comparten archivo; en la VM `pronostico` qu
 | R4 | Las 3 pruebas de flujo de caja que dependen de la hora |
 | Informe | Pasar los resultados a 8.2, 8.3, 8.4 y a la Tabla 110 |
 | Etapa 7 | Escribir el plan P7 y aprobarlo antes de ejecutar |
+
+## 6. Prueba posterior al cierre: registro de empresa con pago (22/12)
+
+Al probar el registro de un propietario en producción se vio que el código de verificación nunca se enviaba: la pantalla decía que sí, pero solo se escribía en el log, así que nadie podía completar el registro.
+
+| Punto | Resultado |
+|---|---|
+| Corrección | El código se envía por correo, se avisa si el envío falla, se limita la cantidad de envíos y ya no se escribe en los logs (commit `1ee08f4`) |
+| Pruebas | 11 de 11 del registro. Suite de la API: 801 de 802; la que falló (reentrega de eventos) pasa al ejecutar su archivo solo |
+| Publicación | `api`, `queue` y `scheduler` en `v3.0.4-1ee08f4`, sin migraciones. La anterior segura es `v3.0.3-68462b4` |
+| Registro en producción | Correo recibido, cobro de S/ 40.00 en modo de prueba de Stripe, empresa y suscripción activas |
+
+Evidencias: [registro-stripe-2026-12-22.txt](evidencias/registro-stripe-2026-12-22.txt) y `captura-pru-05`.
+
+Quedan dos detalles conocidos, sin corregir:
+
+- La pantalla final dice que se enviaron las credenciales al correo, pero el registro no envía ningún correo al terminar.
+- Al tercer código errado se anuncia que se superó el límite, pero la API sigue aceptando intentos (el código vence en 10 minutos).

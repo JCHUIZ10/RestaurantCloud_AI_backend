@@ -86,7 +86,7 @@ Quedan abiertos:
 **Del usuario / grupo**
 - Opcional: si llegó un correo de la alerta A1 por el corte del 22/12 a las 03:22 (Lima), guardar `captura-obs-10-alerta-A1.png` en la carpeta de capturas de la etapa 5.
 - Capturas de la etapa 4: `captura-aws-01-presupuesto.png` a `captura-aws-06-spa-desde-cloudfront.png` (descripción en `etapa-4-segunda-plataforma/cierre.md`, sección 5).
-- ~~Pago de prueba con Stripe~~: hecho el 22/12 (etapa 7, `evidencias/registro-stripe-2026-12-22.txt`).
+- ~~Pago de prueba con Stripe~~: hecho el 22/12 (etapa 6, `evidencias/registro-stripe-2026-12-22.txt`).
 - Equipo de pruebas: recorrer `pruebas-funcionales-testers.md`. 
 - MFA del usuario raíz de AWS y del propietario de GCP; correos y rol de los integrantes para el IAM de GCP; decisión de la tilde; grabar un video del sistema antes del 29/12, porque GCP se detiene (A-08).
 
