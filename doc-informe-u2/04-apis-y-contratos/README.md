@@ -6,7 +6,7 @@ Esta carpeta concentra las especificaciones **OpenAPI** y la **Colección Postma
 
 | Archivo | Servicio | Cómo se generó |
 |---|---|---|
-| [`openapi-nucleo-laravel.yaml`](openapi-nucleo-laravel.yaml) | Núcleo Laravel 13 (`/api/v1/*`) | Especificación OpenAPI 3.1 desde `apps/api/routes/api.php` y `doc-2u/servicios/nucleo-laravel.md` |
+| [`openapi-nucleo-laravel.yaml`](openapi-nucleo-laravel.yaml) | Núcleo Laravel 13 (`/api/v1/*`) | Especificación OpenAPI 3.1 con las 237 operaciones de la API v3.0.4: campos, códigos de error y roles tomados de los controladores |
 | [`openapi-ms-analitica.json`](openapi-ms-analitica.json) | `ms-analitica` (FastAPI) | Exportado directamente de `app.openapi()` |
 | [`openapi-ms-pronostico.json`](openapi-ms-pronostico.json) | `ms-pronostico` (FastAPI) | Exportado directamente de `app.openapi()` |
 | [`openapi-ms-notificaciones.yaml`](openapi-ms-notificaciones.yaml) | `ms-notificaciones` (Fastify) | Especificación OpenAPI 3.1 desde `doc-2u/servicios/ms-notificaciones.md` |
