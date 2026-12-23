@@ -141,7 +141,7 @@ Prácticamente cero: unas miles de peticiones pequeñas y pocos minutos de Cloud
 
 **Procedimiento para publicar o revertir la API** (lo usará la etapa 7):
 
-1. Cambiar `ETIQUETA_API` en el `.env`. Para volver a la versión anterior, quitarla: se usa `ETIQUETA`.
+1. Cambiar `ETIQUETA_API` en el `.env`. **No quitarla para revertir:** se usaría `ETIQUETA` (`v3.0.0`), que reabre el fallo S1 (ver [operacion.md](../etapa-7-operacion-cierre/operacion.md), sección 3).
 2. `docker compose -f docker-compose.prod.yml -f docker-compose.registro.yml -f docker-compose.nube.yml up -d --no-build --no-deps api queue scheduler`
 3. En cuanto `api` esté sana, `docker exec restaurantcloud-kong-1 kong reload`.
 4. Comprobar `https://api.aurea.it.com/up` **desde fuera**: que el contenedor esté sano no basta.

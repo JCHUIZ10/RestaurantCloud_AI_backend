@@ -19,7 +19,7 @@ Se hicieron las seis pruebas del plan (T1–T6). Todas las métricas con objetiv
 
 | Cambio | Cómo revertirlo |
 |---|---|
-| `api`, `queue` y `scheduler` pasan a la imagen `v3.0.3-68462b4` (S1 y S2), con un corte de unos 75 s | Quitar `ETIQUETA_API` del `.env` de la VM, recrear los tres y ejecutar `kong reload` (plan, sección 10) |
+| `api`, `queue` y `scheduler` pasan a la imagen `v3.0.3-68462b4` (S1 y S2), con un corte de unos 75 s | **No revertir a `v3.0.0`:** reabre el fallo S1 (acceso sin contraseña). Se publica una corrección, según [operacion.md](../etapa-7-operacion-cierre/operacion.md), sección 3 |
 | Unos 25 pronósticos nuevos en la empresa demo | No hace falta |
 
 ## 4. Cambios en el repositorio

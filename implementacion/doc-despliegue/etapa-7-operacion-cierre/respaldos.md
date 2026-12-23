@@ -81,6 +81,8 @@ Los 4 volcados pesan unos 5,5 MB por día; con 30 días de retención son unos 1
 
 ## 9. Qué queda de la etapa 7 (no se hizo)
 
+> **Actualización del 22/12:** todo lo de esta lista se hizo, salvo la comprobación del día de la entrega. Ver [cierre.md](cierre.md).
+
 - Reversión por etiqueta de imagen, y probarla.
 - Tabla de costos con la facturación real de GCP y AWS.
 - Confirmar que el clúster de GKE está apagado y que las URLs funcionan el día de la entrega.

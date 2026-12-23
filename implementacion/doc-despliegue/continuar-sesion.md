@@ -33,7 +33,7 @@ Este documento sirve para retomar el trabajo en un chat nuevo. Pégalo al inicio
 | 4 AWS (SPA) | **Cerrada** el 21/12 (commit `fc1a48f`), con pendientes del grupo |
 | 5 Seguridad y observabilidad | Cerrada; pendientes H3 (correos y rol de los integrantes para IAM; propuesto Visor) y H4 (MFA del propietario de GCP) |
 | 6 Pruebas técnicas | **Cerrada** el 22/12 (`cierre.md`, `resultados.md`); quedan R3 y R4 (ver 3.1) |
-| 7 Operación y costos | Parcial (respaldos y restauración adelantados); falta el plan P7, tabla de costos, restauración de snapshot y MongoDB, prueba de reversión por etiqueta |
+| 7 Operación y costos | **Cerrada** el 22/12 (`cierre.md`, `costos.md`, `operacion.md`). Falta la comprobación del 24/12 y decidir D5 |
 
 Commits: ver `git log` (rama `betta`, locales).
 
@@ -92,7 +92,7 @@ Quedan abiertos:
 
 **De Claude**
 1. Pasar los resultados de la etapa 6 al informe (8.2, 8.3, 8.4, Tabla 110) cuando se pida.
-2. Etapa 7: plan P7, tabla de costos (GCP y AWS, etiqueta `app=restaurantcloud`), restauración de snapshot y de MongoDB, prueba de reversión por etiqueta de imagen, y confirmar el día de la entrega que GKE sigue apagado y las URL responden.
+2. El 24/12: comprobar las URLs, que GKE siga apagado y el respaldo del día, y anotarlo en `etapa-7-operacion-cierre/evidencias/`. Los costos están cerrados al 22/12.
 3. Cierres de las etapas 0 y 3 (`cierre.md`).
 4. Opcionales: ocultar `X-Powered-By`; revisar los dos buckets de App Engine; excluir los logs ruidosos de MongoDB; `X-Request-Id` en el log de acceso de Kong.
 
@@ -110,4 +110,4 @@ Quedan abiertos:
 1. Leer `implementacion/doc-despliegue/README.md` y `etapa-6-pruebas-tecnicas/cierre.md`.
 2. `git status` y `git log --oneline -5`.
 3. Comprobar que producción responde (`https://app.aurea.it.com/`, `https://api.aurea.it.com/up`).
-4. Siguiente paso: escribir el **plan P7** (etapa 7) y pedir su aprobación.
+4. Siguiente paso: los cierres de las etapas 0 y 3, y pasar los resultados de las etapas 6 y 7 al informe cuando se pida.

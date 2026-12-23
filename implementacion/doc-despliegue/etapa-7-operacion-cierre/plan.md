@@ -1,6 +1,6 @@
 # Etapa 7 – Operación, recuperación, costos y cierre: plan (P7)
 
-**Fecha:** 22/12/2026 · **Estado:** aprobado el 22/12 (D1 a D4 según lo propuesto; D5 la decide el grupo), en ejecución · **Entrega:** 24/12/2026 · **Fin de la prueba gratuita de GCP:** 29/12/2026
+**Fecha:** 22/12/2026 · **Estado:** aprobado el 22/12 (D1 a D4 según lo propuesto; D5 la decide el grupo) y ejecutado el mismo día; ver [cierre.md](cierre.md) · **Entrega:** 24/12/2026 · **Fin de la prueba gratuita de GCP:** 29/12/2026
 **Alimenta:** capítulos XI (11.1 y 11.2) y XII (12.1, 12.2 y 12.3) del informe, y el manual técnico y de despliegue.
 
 ## 1. Qué pide la guía
@@ -66,7 +66,7 @@ En la misma copia, con las dos imágenes de la API ya guardadas en su disco:
 
 **Criterio:** los dos cambios terminan con `/up` en 200, y se informa el tiempo de corte de cada uno.
 
-**Regla para producción:** no volver a `v3.0.0`. Hoy no hay una versión anterior segura de la API, así que un fallo se resuelve publicando una corrección. Si fuera inevitable volver, primero se bloquea `POST /auth/seleccionar-cuenta` en Kong. Hay que corregir el [cierre de la etapa 6](../etapa-6-pruebas-tecnicas/cierre.md) (sección 3) y el [P6](../etapa-6-pruebas-tecnicas/plan.md) (sección 10), que indican quitar `ETIQUETA_API` sin esta advertencia.
+**Regla para producción:** no volver a `v3.0.0`. Hoy no hay una versión anterior segura de la API, así que un fallo se resuelve publicando una corrección. Si fuera inevitable volver, primero se bloquea `POST /auth/seleccionar-cuenta` en Kong. El [cierre de la etapa 6](../etapa-6-pruebas-tecnicas/cierre.md) y el [P6](../etapa-6-pruebas-tecnicas/plan.md) ya llevan esta advertencia (22/12).
 
 La reversión de la SPA (DNS hacia la VM) se documenta **sin probarla**.
 
@@ -106,12 +106,14 @@ En la copia, para no escribir en producción:
 |---|---|
 | D4 | Hecha el 22/12: regla `rc-permitir-gke-a-datos` borrada |
 | O1 | Hecha el 22/12: 2 min 25 s hasta `/up` en 200; R2 y R3 cumplidos ([evidencia](evidencias/restauracion-snapshot.txt)) |
-| O2b | Hecha con 500 avisos sintéticos ([evidencia](evidencias/restauracion-mongo.txt)); falta repetir el archivo real con el respaldo del 23/12, porque el del 22/12 no tenía avisos |
-| O2 | Pendiente para el 23/12: el snapshot del 22/12 no trae la imagen `v3.0.3` |
-| O3 | Datos preliminares de GCP al 22/12 ([por servicio](evidencias/costos-gcp-por-servicio.csv), [por SKU](evidencias/costos-gcp-por-sku.csv)): S/ 16,40 de uso, cubierto por el crédito. **S/ 8,74 son de Áurea** y S/ 7,66 son ajenos: S/ 7,63 de una práctica del curso hecha el 21/12 en el mismo proyecto (Bigtable, Spanner, Cloud SQL y la VM `vm1`, ya borrados; confirmado por el grupo) y S/ 0,03 de los snapshots antiguos. Se vuelve a descargar el 23/12 |
-| O4, O5 y D3 | Pendientes |
+| O2b | Hecha el 22/12 con 500 avisos sintéticos y con el respaldo real ([evidencia](evidencias/restauracion-mongo.txt)) |
+| O2 | Hecha el 22/12 en una segunda copia, desde el snapshot manual `rc-manual-o2`: cortes de 4,2 y 3,4 s ([evidencia](evidencias/reversion-etiqueta.txt)) |
+| O3 | Hecha, con corte al 22/12 por decisión del grupo: [costos.md](costos.md). Áurea: S/ 8,74 en GCP y US$ 0,0057 en AWS, cubiertos por los créditos |
+| O4 | Hecha: [operacion.md](operacion.md) |
+| D3 | Hecha el 22/12: respaldo descargado al equipo del propietario y verificado |
+| O5 | Verificación hecha el 22/12 y [cierre.md](cierre.md) escrito; se repite el 24/12 |
 
-La copia del 22/12 se borró al terminar.
+Las dos copias y el snapshot manual se borraron al terminar.
 
 ## 5. Orden
 
