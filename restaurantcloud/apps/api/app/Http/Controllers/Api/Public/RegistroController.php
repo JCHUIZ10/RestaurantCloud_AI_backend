@@ -7,15 +7,18 @@ use App\Domains\Suscripcion\Services\ReciboSuscripcionService;
 use App\Domains\Suscripcion\Services\StripeGatewayService;
 use App\Domains\Tenant\Services\TenantProvisioningService;
 use App\Http\Controllers\Controller;
+use App\Mail\CodigoRegistroMail;
 use App\Models\Usuario;
 use App\Support\ApiResponse;
 use App\Support\ContextoBd;
+use App\Support\CorreoTransaccional;
 use App\Support\Identificador;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Redis;
 use RuntimeException;
 
@@ -140,10 +143,20 @@ class RegistroController extends Controller
             Redis::setex("registro:otp:{$registroId}", 600, $otp);
         } catch (\Throwable $e) {
             Log::error("Fallo de conexión a Redis en inicio de registro: {$e->getMessage()}");
+
+            return ApiResponse::error(
+                'REGISTRO_NO_DISPONIBLE',
+                'No pudimos iniciar el registro. Intenta nuevamente en unos minutos.',
+                503
+            );
         }
 
-        // Loguear OTP para pruebas locales si aplica
-        Log::info("OTP generado para registro {$registroId} ({$validated['correo']}): {$otp}");
+        if ($error = $this->enviarCodigo($request, $sessionData['correo'], $sessionData['nombre_propietario'], $otp)) {
+            Redis::del("registro:onboarding:{$registroId}");
+            Redis::del("registro:otp:{$registroId}");
+
+            return $error;
+        }
 
         return ApiResponse::ok([
             'registro_id' => $registroId,
@@ -153,6 +166,42 @@ class RegistroController extends Controller
             'cooldown_reenvio_segundos' => 60,
             'otp_debug' => (config('app.env') !== 'production') ? $otp : null,
         ]);
+    }
+
+    /**
+     * Envía el código al correo y devuelve la respuesta de error si no se pudo.
+     * El límite cuenta solo envíos: la ruta es pública y no debe servir para llenar buzones ajenos.
+     */
+    private function enviarCodigo(Request $request, string $correo, string $nombre, string $otp): ?JsonResponse
+    {
+        $limites = [
+            'registro:envios:ip:'.$request->ip() => [10, 600],
+            'registro:envios:correo:'.sha1($correo) => [5, 3600],
+        ];
+
+        foreach ($limites as $clave => [$maximo]) {
+            if (RateLimiter::tooManyAttempts($clave, $maximo)) {
+                return ApiResponse::error(
+                    'DEMASIADOS_ENVIOS',
+                    'Se solicitaron demasiados códigos. Espera un momento antes de volver a intentar.',
+                    429
+                );
+            }
+        }
+
+        foreach ($limites as $clave => [, $segundos]) {
+            RateLimiter::hit($clave, $segundos);
+        }
+
+        if (! CorreoTransaccional::enviarSeguro($correo, new CodigoRegistroMail($nombre, $otp, 10), ['flujo' => 'registro_empresa'])) {
+            return ApiResponse::error(
+                'CORREO_NO_ENVIADO',
+                'No pudimos enviar el código a tu correo. Revisa la dirección e intenta nuevamente.',
+                503
+            );
+        }
+
+        return null;
     }
 
     /**
@@ -190,10 +239,12 @@ class RegistroController extends Controller
 
         $otp = str_pad((string) random_int(100000, 999999), 6, '0', STR_PAD_LEFT);
 
+        if ($error = $this->enviarCodigo($request, $nuevoCorreo, $sessionData['nombre_propietario'], $otp)) {
+            return $error;
+        }
+
         Redis::setex("registro:onboarding:{$registroId}", 1800, json_encode($sessionData));
         Redis::setex("registro:otp:{$registroId}", 600, $otp);
-
-        Log::info("Nuevo OTP para {$nuevoCorreo}: {$otp}");
 
         return ApiResponse::ok([
             'registro_id' => $registroId,
@@ -241,11 +292,13 @@ class RegistroController extends Controller
 
         $otp = str_pad((string) random_int(100000, 999999), 6, '0', STR_PAD_LEFT);
 
+        if ($error = $this->enviarCodigo($request, $sessionData['correo'], $sessionData['nombre_propietario'], $otp)) {
+            return $error;
+        }
+
         Redis::setex("registro:onboarding:{$registroId}", 1800, json_encode($sessionData));
         Redis::setex("registro:otp:{$registroId}", 600, $otp);
         Redis::setex($cooldownKey, 60, '1');
-
-        Log::info("OTP reenviado para registro {$registroId} ({$sessionData['correo']}): {$otp}");
 
         return ApiResponse::ok([
             'registro_id' => $registroId,

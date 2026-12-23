@@ -67,3 +67,15 @@ Todos los flujos mantienen `invitacion_token` e `invitacion_url` en la respuesta
 Ambos se envían por la cola `correos` (requiere el contenedor `queue`) y van cifrados en Redis. El código vence en 10 minutos.
 
 **Producción:** definir un `MAIL_MAILER` real (`smtp`). El valor por defecto de `docker-compose.prod.yml` es `log`, que escribe el código en los logs y no lo entrega.
+
+---
+
+## 6. Registro de empresa (CU-PROP-01)
+
+| Mailable | Cuándo se envía | Plantillas |
+|---|---|---|
+| `CodigoRegistroMail` | `POST /api/v1/public/registro/iniciar`, `.../reenviar-otp` y `PATCH .../modificar-correo` | `codigo_registro.blade.php` y `_texto` |
+
+Se envía en la misma petición, sin cola, para avisar en pantalla si falla (`CORREO_NO_ENVIADO`, 503). El código vence en 10 minutos y no se escribe en los logs.
+
+Límite de envíos (`DEMASIADOS_ENVIOS`, 429): 5 por hora a un mismo correo y 10 cada 10 minutos desde una misma IP.
