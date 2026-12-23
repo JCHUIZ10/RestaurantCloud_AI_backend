@@ -1,0 +1,16 @@
+ETAPA 7 - O2b: restauracion de MongoDB (22/12/2026, 23:56 UTC), dentro de la copia rc-vm-prueba
+
+1) DATOS SINTETICOS
+   500 avisos validos segun el esquema del servicio, insertados en la copia. Volcado con el mismo
+   mongodump de respaldar.sh (21 290 bytes) y restaurado con mongorestore en un contenedor mongo:7
+   aparte y sin red.
+                 documentos  indices  dbHash (md5)
+   origen        500         6        f35c744dc74cfb73b25fd1eedd59f78a
+   restaurado    500         6        f35c744dc74cfb73b25fd1eedd59f78a      IGUALES
+
+2) RESPALDO REAL DEL BUCKET (22/12, 08:30 UTC)
+   SHA256 correcto. Se restaura sin errores la coleccion con sus 6 indices, pero con 0 documentos:
+   a esa hora produccion no tenia avisos. Se repite con el respaldo del 23/12.
+
+Los dos primeros intentos de siembra fallaron por errores del guion de prueba (no habia documento modelo;
+UUID en formato binario), no del respaldo.
