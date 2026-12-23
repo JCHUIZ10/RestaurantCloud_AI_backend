@@ -64,8 +64,14 @@ paths:
           description: Sesión iniciada (incluye `token`, `refresh_token`, `jwt`, `jwt_expira_en`, `usuario`)
         '401':
           description: Credenciales inválidas
+        '403':
+          description: Rol, plan o sede no permitidos (`ADMIN_SIN_LOCAL_ASIGNADO`, `USUARIO_INACTIVO`)
         '422':
           description: Error de validación
+        '429':
+          description: Demasiadas peticiones (`DEMASIADOS_INTENTOS`)
+        '503':
+          description: Servicio no disponible (`SERVICIO_SESION_NO_DISPONIBLE`)
   /api/v1/auth/seleccionar-cuenta:
     post:
       tags:
@@ -80,6 +86,15 @@ paths:
       responses:
         '200':
           description: Sesión iniciada con JWT para microservicios
+        '401':
+          description: Sin sesión válida (`SELECCION_EXPIRADA`)
+        '403':
+          description: Rol, plan o sede no permitidos (`ADMIN_SIN_LOCAL_ASIGNADO`, `CUENTA_NO_AUTORIZADA`, `EMPRESA_SUSPENDIDA`,
+            `USUARIO_INACTIVO`)
+        '404':
+          description: No encontrado (`CUENTA_NO_ENCONTRADA`)
+        '503':
+          description: Servicio no disponible (`SERVICIO_SESION_NO_DISPONIBLE`)
   /api/v1/auth/refresh:
     post:
       tags:
@@ -99,6 +114,12 @@ paths:
       responses:
         '200':
           description: Tokens renovados
+        '401':
+          description: Sin sesión válida (`REFRESH_TOKEN_CORRUPTO`, `REFRESH_TOKEN_INVALIDO`)
+        '403':
+          description: Rol, plan o sede no permitidos (`ADMIN_SIN_LOCAL_ASIGNADO`, `USUARIO_INACTIVO`)
+        '503':
+          description: Servicio no disponible (`SERVICIO_SESION_NO_DISPONIBLE`)
   /api/v1/auth/clave-publica:
     get:
       tags:
@@ -159,6 +180,8 @@ paths:
                         format: date-time
         '401':
           description: Sesión inválida (`TOKEN_INVALIDO_O_EXPIRADO`)
+        '403':
+          description: Rol, plan o sede no permitidos (`EMPRESA_SUSPENDIDA`)
         '503':
           description: Claves JWT no configuradas (`ERR_JWT_NO_CONFIGURADO`)
   /api/v1/admin/pronosticos:
@@ -190,10 +213,12 @@ paths:
       responses:
         '201':
           description: Pronóstico generado y recomendaciones calculadas
-        '200':
-          description: Reintento idempotente con mismo `solicitud_id`
+        '400':
+          description: Petición no válida
         '403':
           description: Plan sin módulo `incluye_prediccion_ia` o rol no autorizado
+        '422':
+          description: Error de validación (`ERR_VALIDACION`)
         '502':
           description: Serie inválida (ERR_SERIE_INVALIDA)
         '503':
@@ -210,6 +235,8 @@ paths:
       responses:
         '200':
           description: Última solicitud, nivel (0–3), confianza y recomendaciones
+        '400':
+          description: Petición no válida
   /api/v1/admin/pronosticos/ultimo/exportar:
     get:
       tags:
@@ -230,6 +257,10 @@ paths:
       responses:
         '200':
           description: Archivo binario descargable
+        '400':
+          description: Petición no válida
+        '404':
+          description: No encontrado (`ERR_SIN_COMPRA`)
         '422':
           description: Formato no soportado
     post:
@@ -327,6 +358,8 @@ paths:
       responses:
         '200':
           description: Decisión registrada
+        '400':
+          description: Petición no válida
         '409':
           description: La recomendación ya fue decidida previamente
         '422':
@@ -371,8 +404,12 @@ paths:
       responses:
         '200':
           description: Lote aplicado
+        '400':
+          description: Petición no válida
         '409':
           description: Al menos una recomendación ya estaba decidida (transacción revertida)
+        '422':
+          description: Error de validación (`ERR_LOCAL_REQUERIDO`, `ERR_VALIDACION`)
   /api/v1/propietario/pronosticos:
     get:
       tags:
@@ -395,6 +432,8 @@ paths:
       responses:
         '200':
           description: Resumen financiero
+        '400':
+          description: Petición no válida (`ERR_LOCAL_REQUERIDO`)
   /api/v1/admin/compras:
     get:
       tags:
@@ -405,6 +444,8 @@ paths:
       responses:
         '200':
           description: Listado
+        '400':
+          description: Petición no válida (`ERR_LOCAL_REQUERIDO`)
     post:
       tags:
       - AdminOperacion
@@ -414,6 +455,8 @@ paths:
       responses:
         '201':
           description: Compra registrada
+        '400':
+          description: Petición no válida (`ERR_LOCAL_REQUERIDO`)
         '422':
           description: Error de validación
       requestBody:
@@ -510,6 +553,8 @@ paths:
       responses:
         '200':
           description: Actualizado
+        '404':
+          description: No encontrado (`ERR_PRODUCTO_NO_ENCONTRADO`)
         '422':
           description: Error de validación
       requestBody:
@@ -553,6 +598,12 @@ paths:
       responses:
         '201':
           description: Pedido enviado
+        '400':
+          description: Petición no válida
+        '404':
+          description: No encontrado
+        '409':
+          description: Conflicto con el estado actual (`ERR_CAJA_NO_ABIERTA`, `ERR_MESA_NO_DISPONIBLE`)
         '422':
           description: Error de validación
       requestBody:
@@ -621,6 +672,8 @@ paths:
       responses:
         '200':
           description: Producto marcado agotado
+        '404':
+          description: No encontrado (`PRODUCTO_NO_ENCONTRADO`)
   /api/v1/caja/cobrar:
     post:
       tags:
@@ -629,10 +682,20 @@ paths:
       security:
       - SessionBearer: []
       responses:
-        '201':
+        '200':
           description: Comprobante emitido
+        '400':
+          description: Petición no válida (`NO_HAY_ITEMS_PENDIENTES`)
+        '404':
+          description: No encontrado (`PEDIDO_NO_ENCONTRADO`, `SUBCUENTA_NO_ENCONTRADA`)
+        '409':
+          description: Conflicto con el estado actual (`ERR_CAJA_CERRADA`, `ERR_METODO_PAGO_NO_DISPONIBLE`, `ERR_SERIE_NO_CONFIGURADA`,
+            `NUMERO_OPERACION_DUPLICADO`, `PEDIDO_CON_PLATOS_PENDIENTES`, `PEDIDO_YA_COBRADO`, `PROMOCION_NO_APLICABLE`,
+            `SUBCUENTA_CON_PLATOS_PENDIENTES`, `SUBCUENTA_YA_COBRADA`)
         '422':
           description: Error de validación
+        '500':
+          description: Error interno (`ERR_COBRO_FALLIDO`)
       requestBody:
         required: true
         content:
@@ -710,8 +773,12 @@ paths:
           type: string
           format: uuid
       responses:
-        '201':
+        '200':
           description: Nota de crédito emitida
+        '404':
+          description: No encontrado (`COMPROBANTE_NO_ENCONTRADO`)
+        '409':
+          description: Conflicto con el estado actual (`COMPROBANTE_YA_ANULADO`, `ERR_CAJA_CERRADA`)
         '422':
           description: Error de validación
       requestBody:
@@ -778,6 +845,8 @@ paths:
       responses:
         '200':
           description: Carta pública
+        '404':
+          description: No encontrado (`ERR_CARTA_NO_ENCONTRADA`)
   /api/v1/public/comprobantes/{token}:
     get:
       tags:
@@ -792,6 +861,8 @@ paths:
       responses:
         '200':
           description: Comprobante
+        '404':
+          description: No encontrado (`COMPROBANTE_NO_ENCONTRADO`)
   /api/v1/saas/tenants:
     get:
       tags:
