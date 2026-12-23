@@ -46,7 +46,7 @@ La restauración de PostgreSQL se había probado el 20/12 ([respaldos.md](respal
 | Punto | Responsable |
 |---|---|
 | 24/12: comprobar las URLs, que GKE siga apagado y el respaldo del día | Claude, cuando el grupo lo pida |
-| D5: pasar GCP a pago o dejar que se detenga el 29/12. **Si se detiene, las URLs dejan de responder** | Grupo |
+| D5, decidido el 22/12: GCP **se detiene el 29/12** (acuerdo [A-08](../etapa-0-preparacion/acuerdos.md)). Antes: grabar un video del sistema y descargar un último respaldo | Grupo y Claude |
 | Pasar los resultados a los capítulos XI y XII y a los manuales | Grupo y Claude |
 
 ## 6. Qué no se puede afirmar

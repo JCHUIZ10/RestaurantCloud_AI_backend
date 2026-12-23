@@ -38,7 +38,7 @@ En esta etapa no se despliega nada. Se toman las decisiones que **cuestan caro c
 
 ### D1. Cuentas y facturación
 
-- **GCP (confirmado el 20/12/2026):** se usa la **prueba gratuita** de la cuenta `escorpioyvirgo18@gmail.com`, con **US$200 de crédito** y **9 días restantes** (hasta el 29/12/2026). La cuenta de facturación `01FA29-09F7A7-969B3B` factura en **soles (PEN)**.
+- **GCP (confirmado el 20/12/2026):** se usa la **prueba gratuita** de la cuenta `<correo-del-propietario>`, con **US$200 de crédito** y **9 días restantes** (hasta el 29/12/2026). La cuenta de facturación `<cuenta-de-facturacion>` factura en **soles (PEN)**.
   - Un presupuesto con alertas no consume ni quita créditos; solo avisa. Los créditos terminan por tiempo (29/12) o por gasto.
   - Al terminar la prueba los recursos se detienen. Seguir exige pasar a cuenta de pago (con tarjeta) o aceptar que se pierdan. Hay que decidirlo antes del 29/12 y, mientras tanto, **grabar la evidencia** (A-06).
 - **AWS:** las cuentas nuevas entran al plan gratuito, con hasta USD 200 de crédito durante un máximo de 6 meses. Al terminar ese plazo la cuenta se cierra si no se pasa a pago. Para una entrega de fin de año alcanza, pero hay que saberlo.

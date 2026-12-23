@@ -1,0 +1,12 @@
+Registro de propietario con pago de prueba en Stripe - producción
+Fecha: 22/12/2026, 20:27 (Lima). API: v3.0.4-1ee08f4. Stripe en modo de prueba.
+
+El integrante del grupo hizo el registro en https://app.aurea.it.com y confirmó que
+recibió el código por correo y que el pago pasó.
+
+Consulta de solo lectura en la base de producción (sin datos personales):
+  empresa      activa
+  suscripción  activa
+  pago         exitoso, S/ 40.00, identificador de Stripe de tipo PaymentIntent (pi_)
+  usuario      propietario, activo
+Errores de envío de correo en los logs de la API (últimas 6 h): 0

@@ -37,7 +37,7 @@ Desde `restaurantcloud/`: `DISTRIBUCION_ID=<id> bash infra/aws/publicar-spa.sh`.
 
 > **No volver a `api:v3.0.0-ed8ff77`.** Permite entrar en una cuenta sin contraseña (hallazgo S1 de la etapa 6). Quitar `ETIQUETA_API` del `.env` lleva justo a esa versión.
 
-La versión actual, `v3.0.3-68462b4`, es la primera segura: **hoy no hay una anterior a la que volver**. Un fallo se resuelve publicando una corrección (sección 1). A partir de la próxima versión:
+La versión actual es `v3.0.4-1ee08f4` (22/12: envía por correo el código del registro, sin migraciones). La anterior segura es `v3.0.3-68462b4`. Para revertir:
 
 1. Poner en `ETIQUETA_API` la última etiqueta segura.
 2. Repetir los pasos 4 a 6 de la sección 1.

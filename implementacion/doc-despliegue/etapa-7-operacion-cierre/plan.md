@@ -164,4 +164,4 @@ En `evidencias/`: `restauracion-snapshot.txt`, `reversion-etiqueta.txt`, `restau
 | D2 | Probar la reversión en la copia y no en producción | **Sí** (sección 3) |
 | D3 | Guardar una copia de los respaldos fuera de GCP antes del 29/12 | **Sí**, en el equipo del propietario y fuera del repositorio |
 | D4 | Borrar la regla `rc-permitir-gke-a-datos`, que quedó del laboratorio y ya no tiene clúster | **Sí:** cierra un acceso sin uso a la base del pronóstico y a ms-analítica |
-| D5 | Qué hacer con GCP al terminar la prueba el 29/12: pasar a pago o dejar que se detenga | **La decide el grupo.** Depende de si el docente revisará las URLs después de esa fecha |
+| D5 | Qué hacer con GCP al terminar la prueba el 29/12: pasar a pago o dejar que se detenga | **Decidido por el grupo el 22/12: se detiene** ([A-08](../etapa-0-preparacion/acuerdos.md)) |

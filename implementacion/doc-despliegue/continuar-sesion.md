@@ -26,14 +26,14 @@ Este documento sirve para retomar el trabajo en un chat nuevo. Pégalo al inicio
 
 | Etapa | Estado |
 |---|---|
-| 0 Preparación | Ejecutada en la práctica; **falta `etapa-0-preparacion/cierre.md`** y confirmar la verificación en dos pasos (MFA) del usuario raíz de AWS |
+| 0 Preparación | **Cerrada** el 22/12; pendientes la MFA del usuario raíz de AWS y el acceso de los integrantes |
 | 1 Artifact Registry | Cerrada |
 | 2 GKE (laboratorio) | Cerrada; el clúster `lab-aurea` se borró |
-| 3 VM + Cloud Run | En producción; **falta el pago de prueba de Stripe del usuario** y escribir `cierre.md` |
+| 3 VM + Cloud Run | **Cerrada** el 22/12 |
 | 4 AWS (SPA) | **Cerrada** el 21/12 (commit `fc1a48f`), con pendientes del grupo |
 | 5 Seguridad y observabilidad | Cerrada; pendientes H3 (correos y rol de los integrantes para IAM; propuesto Visor) y H4 (MFA del propietario de GCP) |
 | 6 Pruebas técnicas | **Cerrada** el 22/12 (`cierre.md`, `resultados.md`); quedan R3 y R4 (ver 3.1) |
-| 7 Operación y costos | **Cerrada** el 22/12 (`cierre.md`, `costos.md`, `operacion.md`). Falta la comprobación del 24/12 y decidir D5 |
+| 7 Operación y costos | **Cerrada** el 22/12 (`cierre.md`, `costos.md`, `operacion.md`). Falta la comprobación del 24/12 |
 
 Commits: ver `git log` (rama `betta`, locales).
 
@@ -60,7 +60,7 @@ Quedan abiertos:
 - Publicar la SPA: desde `restaurantcloud/`, `DISTRIBUCION_ID=E2T90SO9JTQYNZ bash infra/aws/publicar-spa.sh` (con Git Bash y la CLI en el PATH).
 
 **GCP** (proyecto `eloquent-optics-510915-b3`, número `929243525639`, región `southamerica-west1`, cuenta de facturación en soles):
-- VM `rc-vm-prod` (e2-medium, IP 34.176.79.211, `/opt/restaurantcloud`), Docker Compose: `docker-compose.prod.yml` + `docker-compose.registro.yml` + `docker-compose.nube.yml`. Variables en `.env`: `ETIQUETA=v3.0.0-ed8ff77`, `ETIQUETA_API=v3.0.3-68462b4` (copia previa en `~/respaldo-api-v303`), `ETIQUETA_WEB=v3.0.2-1c3d2ba`, `SITIO_API=https://api.aurea.it.com`, `KONG_CORS_ORIGENES=https://app.aurea.it.com`, `LOG_CHANNEL=stderr`.
+- VM `rc-vm-prod` (e2-medium, IP 34.176.79.211, `/opt/restaurantcloud`), Docker Compose: `docker-compose.prod.yml` + `docker-compose.registro.yml` + `docker-compose.nube.yml`. Variables en `.env`: `ETIQUETA=v3.0.0-ed8ff77`, `ETIQUETA_API=v3.0.4-1ee08f4` (22/12, envío del código de registro por correo; copia previa en `.env.antes-v3.0.4`), `ETIQUETA_WEB=v3.0.2-1c3d2ba`, `SITIO_API=https://api.aurea.it.com`, `KONG_CORS_ORIGENES=https://app.aurea.it.com`, `LOG_CHANNEL=stderr`.
 - Caddy (TLS) → Kong 3.9.1 → núcleo Laravel (`apps/api`), `ms-analitica`, `ms-notificaciones`; PostgreSQL ×3, MongoDB, Redis y MinIO en la VM; RLS con FORCE.
 - Cloud Run `rc-pronostico` (ms-pronóstico), Artifact Registry `rc-registro`, buckets de modelos y respaldos, Secret Manager (3 secretos).
 - Observabilidad: Ops Agent, métricas basadas en logs, chequeos de disponibilidad (`Aurea API /up`, `Aurea API /api/v1/health`, `Aurea SPA en CloudFront (/)`), panel «Áurea · Operación», alertas A1 (API o VM caída), A2 (login bloqueado; **la única disparada de verdad**), A3, A4 y A5 (SPA caída).
@@ -86,14 +86,14 @@ Quedan abiertos:
 **Del usuario / grupo**
 - Opcional: si llegó un correo de la alerta A1 por el corte del 22/12 a las 03:22 (Lima), guardar `captura-obs-10-alerta-A1.png` en la carpeta de capturas de la etapa 5.
 - Capturas de la etapa 4: `captura-aws-01-presupuesto.png` a `captura-aws-06-spa-desde-cloudfront.png` (descripción en `etapa-4-segunda-plataforma/cierre.md`, sección 5).
-- Pago de prueba con Stripe (tarjeta `4242 4242 4242 4242`, registro del propietario) → luego se verifica el cobro y la suscripción en la base.
+- ~~Pago de prueba con Stripe~~: hecho el 22/12 (etapa 7, `evidencias/registro-stripe-2026-12-22.txt`).
 - Equipo de pruebas: recorrer `pruebas-funcionales-testers.md`. 
-- MFA del usuario raíz de AWS y del propietario de GCP; correos y rol de los integrantes para el IAM de GCP; decisión de la tilde; decisión de pasar AWS y GCP a plan de pago tras el 29/12.
+- MFA del usuario raíz de AWS y del propietario de GCP; correos y rol de los integrantes para el IAM de GCP; decisión de la tilde; grabar un video del sistema antes del 29/12, porque GCP se detiene (A-08).
 
 **De Claude**
 1. Pasar los resultados de la etapa 6 al informe (8.2, 8.3, 8.4, Tabla 110) cuando se pida.
 2. El 24/12: comprobar las URLs, que GKE siga apagado y el respaldo del día, y anotarlo en `etapa-7-operacion-cierre/evidencias/`. Los costos están cerrados al 22/12.
-3. Cierres de las etapas 0 y 3 (`cierre.md`).
+3. Antes del 29/12, cuando se pida: último respaldo descargado al equipo. **GCP se detiene ese día** (acuerdo A-08).
 4. Opcionales: ocultar `X-Powered-By`; revisar los dos buckets de App Engine; excluir los logs ruidosos de MongoDB; `X-Request-Id` en el log de acceso de Kong.
 
 ## 7. Qué NO afirmar en el informe (limitaciones ya registradas)
@@ -110,4 +110,4 @@ Quedan abiertos:
 1. Leer `implementacion/doc-despliegue/README.md` y `etapa-6-pruebas-tecnicas/cierre.md`.
 2. `git status` y `git log --oneline -5`.
 3. Comprobar que producción responde (`https://app.aurea.it.com/`, `https://api.aurea.it.com/up`).
-4. Siguiente paso: los cierres de las etapas 0 y 3, y pasar los resultados de las etapas 6 y 7 al informe cuando se pida.
+4. Siguiente paso: pasar los resultados de las etapas 6 y 7 al informe cuando se pida.

@@ -20,6 +20,7 @@ Cada acuerdo sigue el mismo formato: contexto, alternativas, decisión, justific
 | A-05 | Red: VPC propia con plan de direcciones para todas las etapas, subred exclusiva para Cloud Run, SSH solo por IAP y tres reglas de firewall | 20/12/2026 | Aprobado |
 | A-06 | Se reutiliza el proyecto de GCP existente, financiado con la prueba gratuita (US$200, hasta el 29/12/2026), y se graba la evidencia antes de que termine | 20/12/2026 | Aprobado |
 | A-07 | En AWS solo va la SPA (S3 + CloudFront), con S3 en `us-east-2`; los archivos siguen en MinIO dentro de GCP. Modifica A-01 (archivos) y A-04 (región de AWS) | 21/12/2026 | Aprobado |
+| A-08 | GCP no pasa a cuenta de pago: el proyecto se detiene al terminar la prueba, el 29/12/2026. Resuelve lo pendiente de A-06 | 22/12/2026 | Aprobado |
 
 Las demás decisiones del Plan P0 (secretos, permisos, presupuesto) siguen como **propuesta** hasta que el grupo las apruebe. Se agregarán aquí con su número cuando ocurra.
 
@@ -337,7 +338,7 @@ El plan proponía un proyecto nuevo y exclusivo para la Unidad III. El grupo ya 
 
 ### Decisión
 
-- Se usa el proyecto `eloquent-optics-510915-b3` (nombre `AplicacionesNube2026`, creado el 07/10/2026), con la cuenta `escorpioyvirgo18@gmail.com` y la cuenta de facturación `01FA29-09F7A7-969B3B`, que factura en soles (PEN).
+- Se usa el proyecto `eloquent-optics-510915-b3` (nombre `AplicacionesNube2026`, creado el 07/10/2026), con la cuenta `<correo-del-propietario>` y la cuenta de facturación `<cuenta-de-facturacion>`, que factura en soles (PEN).
 - **Financiamiento:** prueba gratuita con **US$200 de crédito y vigencia hasta el 29/12/2026** (9 días restantes al 20/12/2026).
 - **Presupuesto:** `rc-presupuesto-mensual`, S/ 220 (≈ US$60), con alertas al 50, 80 y 100 %. Solo avisa; un presupuesto no consume ni quita créditos.
 - **Limpieza previa:** se eliminaron la red `vpc1` (con sus subredes y su regla de firewall) y el presupuesto `Presupuesto-UNS-GB`, que no tenían carga asociada. Quedan los buckets de App Engine y la red `default`, sin uso.
@@ -396,3 +397,32 @@ El plan proponía un proyecto nuevo y exclusivo para la Unidad III. El grupo ya 
 ### Dónde se usa en el informe
 
 2.2.9, 4.7, 5.1, 7.6, 11.1 y Trabajo futuro.
+
+---
+
+## A-08. GCP se detiene al terminar la prueba gratuita
+
+**Fecha:** 22/12/2026 · **Estado:** aprobado · **Resuelve:** la decisión pendiente de A-06 (D5 del plan P7)
+
+### Decisión
+
+El proyecto de GCP no pasa a cuenta de pago. Se deja que la prueba gratuita termine el 29/12/2026.
+
+### Consecuencias
+
+- **La API y las bases dejan de funcionar.** `app.aurea.it.com` puede seguir cargando desde AWS, pero sin iniciar sesión ni mostrar datos.
+- La entrega (24/12) cae dentro del plazo. **Una sustentación o una revisión posterior al 29/12 no podrá usar las URLs:** haría falta un video grabado antes o el entorno QA local.
+- El panel, las métricas y los registros de GCP tampoco se podrán consultar. Lo que no esté guardado como evidencia se pierde.
+- Los respaldos y los snapshots están en el mismo proyecto. Solo queda a salvo lo descargado: el respaldo del 23/12 (UTC).
+
+### Antes del 29/12
+
+| Tarea | Responsable |
+|---|---|
+| Grabar un video del flujo central en las URLs reales, y del panel de observabilidad | Grupo |
+| Descargar un último respaldo de las bases | Claude, cuando el grupo lo pida |
+| Informar al docente de la fecha hasta la que funcionan las URLs, también en el informe | Grupo |
+
+### Dónde se usa en el informe
+
+Portada (vigencia de las URLs), 11.2 (límites) y Limitaciones.
