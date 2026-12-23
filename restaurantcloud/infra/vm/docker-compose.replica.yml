@@ -1,0 +1,6 @@
+# Ajustes propios de la réplica de demostración (rc-vm-web). Ver implementacion/doc-despliegue/extra/plan.md.
+# Uso: añadir este archivo después de docker-compose.nube.yml.
+services:
+  # Sin cobros ni tareas programadas: la réplica tiene una copia de las suscripciones de producción.
+  scheduler:
+    profiles: ["cobros"]

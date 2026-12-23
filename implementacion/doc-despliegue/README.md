@@ -4,6 +4,7 @@ Carpeta de trabajo del despliegue en la nube. Aquí se planifica cada etapa, se 
 
 - **Análisis de etapas:** [00-analisis-etapas.md](00-analisis-etapas.md) — cuántas etapas hay y qué se espera de cada una.
 - **Este README:** cuándo se escribe cada plan, cómo se organiza cada etapa y en qué estado está.
+- **Extra:** [réplica todo en GCP en EE. UU.](extra/README.md), fuera de las etapas, para la demostración (aprobado el 22/12).
 
 ---
 

@@ -5,10 +5,10 @@ services:
   # Solo se publican en la IP interna; el firewall rc-permitir-run-a-datos los limita a 10.10.1.0/26.
   db-pronostico:
     ports:
-      - "10.10.0.2:5434:5432"
+      - "${IP_INTERNA:-10.10.0.2}:5434:5432"
   analitica:
     ports:
-      - "10.10.0.2:8001:8001"
+      - "${IP_INTERNA:-10.10.0.2}:8001:8001"
   # El pronostico de la VM queda fuera: el nucleo usa PRONOSTICO_URL (Cloud Run).
   # Para levantarlo de nuevo: --profile local.
   pronostico:
