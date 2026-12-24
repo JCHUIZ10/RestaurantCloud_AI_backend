@@ -9,7 +9,7 @@ Esta carpeta ordena los entregables que pide la guía (`producto-documento/Traba
 | Carpeta | Entregable de la guía | Estado |
 |---|---|---|
 | [01-informe](01-informe/README.md) | Informe técnico final (17 secciones) | En curso; el Word vive en `producto-documento/` |
-| [02-plan-migracion](02-plan-migracion/README.md) | Plan de migración a la nube | Dentro del informe por ahora; separar al final |
+| [02-plan-migracion](02-plan-migracion/README.md) | Plan de migración a la nube | Word listo para revisión del grupo; documento separado del informe |
 | [03-articulo](03-articulo/README.md) | Artículo científico | Dentro del informe por ahora; sin redactar |
 | [04-codigo-y-despliegue](04-codigo-y-despliegue/README.md) | Código fuente, imágenes, despliegue en dos plataformas | Código listo para Artifact Registry; falta ejecutar en GCP |
 | [05-manuales](05-manuales/README.md) | Manual de usuario y manual técnico/de despliegue | Sin empezar como entregable |

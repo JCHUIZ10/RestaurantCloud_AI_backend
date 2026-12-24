@@ -75,11 +75,11 @@ save('fig28',1100,960,()=>{
  H(45,275,290,90,'s:caddy:1F88C0','Caddy 2.8.4',['TLS automático','Let’s Encrypt']);H(395,275,290,90,'l:kong-icon','Kong 3.9.1',['API Gateway']);A([[335,320],[395,320]]);
  zone(35,415,660,200,'Servicios de la aplicación','','#FBF7EF','#B0833A');A([[540,365],[540,415]]);
  V(50,460,200,140,'c:bell-ring:7C3AED','ms-notificaciones',['Node.js'],'l:nodejs-icon');V(265,460,200,140,'c:chart-column:0D9488','ms-analítica',['Python · FastAPI'],'l:python');V(480,460,200,140,'l:laravel','Núcleo Laravel',['Queue y Scheduler']);
- zone(35,725,660,195,'Datos','','#FFFFFF','#64748B');datos(770,[50,208,366,530],'Núcleo y analítica');A([[150,615],[150,725]]);
+ zone(35,725,660,195,'Datos','','#FFFFFF','#64748B',false,110);datos(770,[50,208,366,530],'3 bases');A([[75,615],[75,725]]);
  zone(755,215,305,170,'GKE · Laboratorio','l:kubernetes','#FFF8EE',AWS);H(770,270,275,95,'c:container:326CE5','Pods',['Deployment y Service']);
  zone(755,430,305,180,'Cloud Run · Serverless','l:google-cloud-run','#F0FBF8','#0D9488');H(770,488,275,100,'c:brain-circuit:1A73E8','ms-pronóstico',['IA · escala a cero']);
  A([[680,520],[770,520]]);B(725,546,'HMAC');
- A([[810,588],[810,670],[365,670],[365,600]],{c:GCP});B(600,670,'Lee las series de ventas',GCP);
+ A([[810,588],[810,670],[365,670],[365,600]],{c:GCP});A([[380,670],[125,670],[125,770]],{c:GCP});B(560,670,'Red privada: series y su base',GCP);
  H(770,770,290,95,'s:googlecloudstorage:1A73E8','Cloud Storage',['Bucket privado','Modelos de IA']);A([[950,588],[950,770]],{c:GCP});B(950,690,'Lectura con IAM',GCP);
  A([[745,72],[560,72],[560,215]],{d:true});A([[900,120],[900,215]],{d:true});A([[1060,72],[1084,72],[1084,538],[1045,538]],{d:true});B(560,150,'Despliega imágenes');B(900,168,'Despliega');
 });
