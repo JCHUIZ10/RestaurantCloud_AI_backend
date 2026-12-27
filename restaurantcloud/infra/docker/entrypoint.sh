@@ -50,9 +50,9 @@ else
     fi
 fi
 
-echo "Esperando que PostgreSQL esté listo..."
-until pg_isready -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USERNAME" -d "$DB_DATABASE" > /dev/null 2>&1; do
-    echo "PostgreSQL no está listo aún, esperando 2 segundos..."
+echo "Esperando que la base de datos esté lista..."
+until php -r '$p=getenv("DB_PORT")?:3306; exit(@fsockopen(getenv("DB_HOST"), (int) $p) ? 0 : 1);'; do
+    echo "La base de datos no está lista aún, esperando 2 segundos..."
     sleep 2
 done
 
@@ -63,8 +63,8 @@ fi
 
 if [ "$ROLE" = "migrar" ]; then
     echo "Aplicando migraciones pendientes..."
-    # Con el administrador del esquema: la aplicación usa un rol sujeto a RLS que no crea tablas.
-    exec php artisan migrate --database=pgsql_admin --force --no-interaction
+    # Con el administrador: el usuario de la aplicación no crea tablas.
+    exec php artisan migrate --force --no-interaction
 fi
 
 if [ "$RUNTIME" = "prod" ]; then
@@ -79,22 +79,22 @@ case "$ROLE" in
     api)
         SERVER="${APP_SERVER:-octane}"
         if [ "$SERVER" = "octane" ] && command -v frankenphp > /dev/null 2>&1; then
-            echo "PostgreSQL listo. Iniciando API Laravel con Octane (FrankenPHP) en el puerto 8080 (Workers: ${OCTANE_WORKERS:-2})..."
+            echo "Base de datos lista. Iniciando API Laravel con Octane (FrankenPHP) en el puerto 8080 (Workers: ${OCTANE_WORKERS:-2})..."
             if [ ! -f public/frankenphp-worker.php ]; then
                 php artisan octane:install --server=frankenphp --no-interaction || true
             fi
             exec php artisan octane:start --server=frankenphp --host=0.0.0.0 --port=8080 --workers=${OCTANE_WORKERS:-2} --max-requests=500
         else
-            echo "PostgreSQL listo. Iniciando API Laravel con servidor embebido en el puerto 8080..."
+            echo "Base de datos lista. Iniciando API Laravel con servidor embebido en el puerto 8080..."
             exec php artisan serve --host=0.0.0.0 --port=8080
         fi
         ;;
     queue)
-        echo "PostgreSQL listo. Iniciando worker de correos, documentos y eventos con phpredis..."
+        echo "Base de datos lista. Iniciando worker de correos, documentos y eventos con phpredis..."
         exec php artisan queue:work redis --queue=correos,documentos,eventos --tries=3 --timeout=120 --sleep=1 --memory=256
         ;;
     scheduler)
-        echo "PostgreSQL listo. Iniciando scheduler de Laravel..."
+        echo "Base de datos lista. Iniciando scheduler de Laravel..."
         exec php artisan schedule:work
         ;;
     *)

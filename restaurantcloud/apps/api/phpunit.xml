@@ -29,12 +29,12 @@
         <server name="BCRYPT_ROUNDS" value="4"/>
         <server name="BROADCAST_CONNECTION" value="null"/>
         <server name="CACHE_STORE" value="array"/>
-        <server name="DB_CONNECTION" value="pgsql"/>
+        <server name="DB_CONNECTION" value="mysql"/>
         <server name="DB_HOST" value="db"/>
-        <server name="DB_PORT" value="5432"/>
+        <server name="DB_PORT" value="3306"/>
         <server name="DB_DATABASE" value="restaurantcloud_test"/>
-        <server name="DB_USERNAME" value="saas_admin"/>
-        <server name="DB_PASSWORD" value="123"/>
+        <server name="DB_USERNAME" value="root"/>
+        <server name="DB_PASSWORD" value="root_local"/>
         <server name="REDIS_HOST" value="redis"/>
         <server name="REDIS_PORT" value="6379"/>
         <server name="REDIS_PASSWORD" value="rC_redis_secret_2026!"/>

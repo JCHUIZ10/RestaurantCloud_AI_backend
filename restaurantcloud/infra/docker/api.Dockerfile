@@ -7,7 +7,7 @@ RUN apk add --no-cache curl libpq-dev postgresql-client bash libzip-dev icu-dev
 ADD https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions /usr/local/bin/
 
 RUN chmod +x /usr/local/bin/install-php-extensions && \
-    install-php-extensions pdo_pgsql pgsql intl zip bcmath opcache pcntl redis gd exif
+    install-php-extensions pdo_mysql pdo_pgsql pgsql intl zip bcmath opcache pcntl redis gd exif
 
 ARG FRANKENPHP_VERSION=v1.13.5
 RUN arch="$(uname -m)" && \
@@ -68,8 +68,8 @@ COPY --from=builder /app /app
 RUN chmod -R 775 storage bootstrap/cache
 
 ENV APP_RUNTIME=prod \
-    DB_CONNECTION=pgsql \
-    DB_PORT=5432 \
+    DB_CONNECTION=mysql \
+    DB_PORT=3306 \
     OCTANE_SERVER=frankenphp \
     OCTANE_MAX_EXECUTION_TIME=0 \
     APP_LOCALE=es \

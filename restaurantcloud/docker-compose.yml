@@ -1,57 +1,30 @@
 name: restaurantcloud-ia
 
 services:
+  # Un solo MySQL con las tres bases, creado con el mismo script que se entrega a producción.
   db:
-    image: postgres:16-alpine
+    image: mysql:8.4
     container_name: restaurantcloudIA_db
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8"
-      PGCLIENTENCODING: "UTF8"  
-      # Los usa 01-usuarios.sh para crear el rol de la aplicación sujeto a RLS (solo al inicializar el volumen).
-      POSTGRES_APP_USER: ${POSTGRES_APP_USER}
-      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD}
-    command:
-      - "postgres"
-      - "-c"
-      - "random_page_cost=1.1"
-      - "-c"
-      - "effective_io_concurrency=200"
-      - "-c"
-      - "wal_compression=on"
-      - "-c"
-      - "checkpoint_completion_target=0.9"
-      - "-c"
-      - "min_wal_size=512MB"
-      - "-c"
-      - "max_wal_size=2GB"
-      - "-c"
-      - "wal_buffers=16MB"
-      - "-c"
-      - "track_io_timing=on"
-      - "-c"
-      - "shared_buffers=256MB"
-      - "-c"
-      - "effective_cache_size=1GB"
-      - "-c"
-      - "work_mem=16MB"
-      - "-c"
-      - "maintenance_work_mem=128MB"
-      - "-c"
-      - "max_parallel_workers_per_gather=2"
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_local}
+      # Claves locales que 02-local.sh asigna a los usuarios del script (solo al crear el volumen).
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:-cambiar_en_local}
+      ANALITICA_DB_APP_PASSWORD: ${ANALITICA_DB_APP_PASSWORD:-cambiar_en_local}
+      PRONOSTICO_DB_APP_PASSWORD: ${PRONOSTICO_DB_APP_PASSWORD:-cambiar_en_local}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "${MYSQL_PORT:-3306}:3306"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./infra/postgres/core:/docker-entrypoint-initdb.d:ro
+      - mysql_data:/var/lib/mysql
+      - ../entregables-u3/04-codigo-y-despliegue/base-de-datos/aurea-mysql.sql:/docker-entrypoint-initdb.d/01-aurea.sql:ro
+      - ./infra/mysql/02-local.sh:/docker-entrypoint-initdb.d/02-local.sh:ro
+      - ./infra/mysql/03-demo.sql:/docker-entrypoint-initdb.d/03-demo.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
-      interval: 10s
+      # Por TCP: durante la carga inicial el servidor solo escucha en el socket.
+      test: ["CMD-SHELL", "mysqladmin ping -h127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 40
     networks:
       - saas_network
 
@@ -127,12 +100,12 @@ services:
       SESSION_DRIVER: redis
       CACHE_STORE: redis
       QUEUE_CONNECTION: redis
+      DB_CONNECTION: mysql
       DB_HOST: db
-      DB_PORT: 5432
-      DB_DATABASE: ${POSTGRES_DB}
-      # Rol de la aplicación, sujeto a RLS (infra/postgres/core/01-usuarios.sh).
-      DB_USERNAME: ${POSTGRES_APP_USER}
-      DB_PASSWORD: ${POSTGRES_APP_PASSWORD}
+      DB_PORT: 3306
+      DB_DATABASE: aurea
+      DB_USERNAME: rc_app
+      DB_PASSWORD: ${DB_APP_PASSWORD:-cambiar_en_local}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD}
@@ -179,7 +152,7 @@ services:
     networks:
       - saas_network
 
-  # Migra con el administrador del esquema y termina: así sus credenciales no quedan en el contenedor que
+  # El esquema ya lo crea aurea-mysql.sql. Migra con el administrador (cambios futuros) y termina: así sus credenciales no quedan en el contenedor que
   # atiende las peticiones. Para semillas y migraciones manuales: docker compose run --rm migraciones ...
   migraciones:
     build:
@@ -191,8 +164,8 @@ services:
     environment:
       <<: *api-env
       CONTAINER_ROLE: migrar
-      DB_ADMIN_USERNAME: ${POSTGRES_USER}
-      DB_ADMIN_PASSWORD: ${POSTGRES_PASSWORD}
+      DB_USERNAME: root
+      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_local}
     volumes:
       - ./apps/api:/app
     depends_on:
@@ -216,12 +189,12 @@ services:
       SESSION_DRIVER: redis
       CACHE_STORE: redis
       QUEUE_CONNECTION: redis
+      DB_CONNECTION: mysql
       DB_HOST: db
-      DB_PORT: 5432
-      DB_DATABASE: ${POSTGRES_DB}
-      # Rol de la aplicación, sujeto a RLS (infra/postgres/core/01-usuarios.sh).
-      DB_USERNAME: ${POSTGRES_APP_USER}
-      DB_PASSWORD: ${POSTGRES_APP_PASSWORD}
+      DB_PORT: 3306
+      DB_DATABASE: aurea
+      DB_USERNAME: rc_app
+      DB_PASSWORD: ${DB_APP_PASSWORD:-cambiar_en_local}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD}
@@ -273,12 +246,12 @@ services:
       SESSION_DRIVER: redis
       CACHE_STORE: redis
       QUEUE_CONNECTION: redis
+      DB_CONNECTION: mysql
       DB_HOST: db
-      DB_PORT: 5432
-      DB_DATABASE: ${POSTGRES_DB}
-      # Rol de la aplicación, sujeto a RLS (infra/postgres/core/01-usuarios.sh).
-      DB_USERNAME: ${POSTGRES_APP_USER}
-      DB_PASSWORD: ${POSTGRES_APP_PASSWORD}
+      DB_PORT: 3306
+      DB_DATABASE: aurea
+      DB_USERNAME: rc_app
+      DB_PASSWORD: ${DB_APP_PASSWORD:-cambiar_en_local}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD}
@@ -294,53 +267,6 @@ services:
     networks:
       - saas_network
 
-  # ---------------------------------------------------------------------------
-  # Bases de datos de los microservicios: una por servicio, cada una en su contenedor.
-  # ---------------------------------------------------------------------------
-  db-analitica:
-    image: postgres:16-alpine
-    container_name: restaurantcloudIA_db_analitica
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: ${ANALITICA_DB_NAME}
-      POSTGRES_USER: ${ANALITICA_DB_USER}
-      POSTGRES_PASSWORD: ${ANALITICA_DB_PASSWORD}
-      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8"
-      # Los usa 01-usuarios.sh para crear el usuario de la aplicación (solo al inicializar el volumen).
-      ANALITICA_DB_APP_USER: ${ANALITICA_DB_APP_USER}
-      ANALITICA_DB_APP_PASSWORD: ${ANALITICA_DB_APP_PASSWORD}
-    ports:
-      - "${ANALITICA_DB_PORT:-5433}:5432"
-    volumes:
-      - analitica_data:/var/lib/postgresql/data
-      - ./infra/postgres/analitica:/docker-entrypoint-initdb.d:ro
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${ANALITICA_DB_USER} -d ${ANALITICA_DB_NAME}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - saas_network
-
-  # ---------------------------------------------------------------------------
-  # ms-analítica
-  # ---------------------------------------------------------------------------
-  # Corre una vez las migraciones con el usuario administrador y termina; así las credenciales
-  # de administrador no quedan en el contenedor que atiende las peticiones.
-  analitica-migraciones:
-    build:
-      context: ./services/analitica
-    container_name: restaurantcloudIA_analitica_migraciones
-    restart: "no"
-    command: ["alembic", "upgrade", "head"]
-    environment:
-      MIGRATIONS_DATABASE_URL: postgresql+psycopg://${ANALITICA_DB_USER}:${ANALITICA_DB_PASSWORD}@db-analitica:5432/${ANALITICA_DB_NAME}
-    depends_on:
-      db-analitica:
-        condition: service_healthy
-    networks:
-      - saas_network
-
   analitica:
     build:
       context: ./services/analitica
@@ -350,67 +276,19 @@ services:
       - "${ANALITICA_PORT:-8001}:8001"
     environment:
       PORT: 8001
-      DATABASE_URL: postgresql+psycopg://${ANALITICA_DB_APP_USER}:${ANALITICA_DB_APP_PASSWORD}@db-analitica:5432/${ANALITICA_DB_NAME}
+      DATABASE_URL: mysql+pymysql://analitica_app:${ANALITICA_DB_APP_PASSWORD:-cambiar_en_local}@db:3306/aurea_analitica?charset=utf8mb4
       SECRETO_INTERNO: ${ANALITICA_SECRETO}
       ZONA_HORARIA: America/Lima
       # Clave pública con la que valida los JWT de las rutas de reportes (la misma del núcleo).
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:-}
     depends_on:
-      analitica-migraciones:
-        condition: service_completed_successfully
+      db:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3)"]
       interval: 10s
       timeout: 5s
       retries: 5
-    networks:
-      - saas_network
-
-  db-pronostico:
-    image: postgres:16-alpine
-    container_name: restaurantcloudIA_db_pronostico
-    restart: unless-stopped
-    environment:
-      POSTGRES_DB: ${PRONOSTICO_DB_NAME}
-      POSTGRES_USER: ${PRONOSTICO_DB_USER}
-      POSTGRES_PASSWORD: ${PRONOSTICO_DB_PASSWORD}
-      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8"
-      # Los usa 01-usuarios.sh para crear el usuario de la aplicación (solo al inicializar el volumen).
-      PRONOSTICO_DB_APP_USER: ${PRONOSTICO_DB_APP_USER}
-      PRONOSTICO_DB_APP_PASSWORD: ${PRONOSTICO_DB_APP_PASSWORD}
-    ports:
-      - "${PRONOSTICO_DB_PORT:-5434}:5432"
-    volumes:
-      - pronostico_data:/var/lib/postgresql/data
-      - ./infra/postgres/pronostico:/docker-entrypoint-initdb.d:ro
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${PRONOSTICO_DB_USER} -d ${PRONOSTICO_DB_NAME}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - saas_network
-
-  # ---------------------------------------------------------------------------
-  # ms-pronóstico
-  # ---------------------------------------------------------------------------
-  # Corre una vez las migraciones con el usuario administrador y termina (igual que ms-analítica).
-  # `model_ia` es el contexto adicional del que la imagen toma el paquete rc_pronostico.
-  pronostico-migraciones:
-    build:
-      context: ./services/pronostico
-      additional_contexts:
-        model_ia: ../model-ia
-    container_name: restaurantcloudIA_pronostico_migraciones
-    restart: "no"
-    command: ["alembic", "upgrade", "head"]
-    environment:
-      MIGRATIONS_DATABASE_URL: postgresql+psycopg://${PRONOSTICO_DB_USER}:${PRONOSTICO_DB_PASSWORD}@db-pronostico:5432/${PRONOSTICO_DB_NAME}
-      # Usuario al que la migración 0002 concede sus permisos.
-      APP_DB_USER: ${PRONOSTICO_DB_APP_USER}
-    depends_on:
-      db-pronostico:
-        condition: service_healthy
     networks:
       - saas_network
 
@@ -425,7 +303,7 @@ services:
       - "${PRONOSTICO_PORT:-8002}:8002"
     environment:
       PORT: 8002
-      DATABASE_URL: postgresql+psycopg://${PRONOSTICO_DB_APP_USER}:${PRONOSTICO_DB_APP_PASSWORD}@db-pronostico:5432/${PRONOSTICO_DB_NAME}
+      DATABASE_URL: mysql+pymysql://pronostico_app:${PRONOSTICO_DB_APP_PASSWORD:-cambiar_en_local}@db:3306/aurea_pronostico?charset=utf8mb4
       SECRETO_INTERNO: ${PRONOSTICO_SECRETO}
       ZONA_HORARIA: America/Lima
       MODELOS_REPOSITORIO: ${MODELOS_REPOSITORIO:-file:///repositorio}
@@ -436,8 +314,8 @@ services:
       # Solo lectura: publicar modelos es tarea de model-ia (cuaderno 07), no del servicio.
       - ../model-ia/repositorio:/repositorio:ro
     depends_on:
-      pronostico-migraciones:
-        condition: service_completed_successfully
+      db:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health', timeout=3)"]
       interval: 10s
@@ -570,15 +448,11 @@ services:
       - saas_network
 
 volumes:
-  postgres_data:
+  mysql_data:
     driver: local
   redis_data:
     driver: local
   minio_data:
-    driver: local
-  analitica_data:
-    driver: local
-  pronostico_data:
     driver: local
   notificaciones_data:
     driver: local
