@@ -59,12 +59,33 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'strict' => true,
+            // Modo estricto sin ONLY_FULL_GROUP_BY: MariaDB no reconoce que las columnas dependen de la clave
+            // primaria agrupada y rechaza consultas que MySQL 8 acepta.
+            'modes' => [
+                'STRICT_TRANS_TABLES', 'NO_ZERO_IN_DATE', 'NO_ZERO_DATE', 'ERROR_FOR_DIVISION_BY_ZERO', 'NO_ENGINE_SUBSTITUTION',
+            ],
             'engine' => null,
             'timezone' => '-05:00',
             'isolation_level' => 'READ COMMITTED',
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
+        ],
+
+        // Base propia de ms-pronóstico: solo se usa si el servicio no puede conectarse a ella (ResultadosPronosticoService).
+        'pronostico' => [
+            'driver' => 'mysql',
+            'host' => env('PRONOSTICO_DB_HOST', env('DB_HOST', '127.0.0.1')),
+            'port' => env('PRONOSTICO_DB_PORT', env('DB_PORT', '3306')),
+            'database' => env('PRONOSTICO_DB_DATABASE', 'aurea_pronostico'),
+            'username' => env('PRONOSTICO_DB_USERNAME', env('DB_USERNAME')),
+            'password' => env('PRONOSTICO_DB_PASSWORD', env('DB_PASSWORD', '')),
+            'charset' => 'utf8mb4',
+            'collation' => env('DB_COLLATION', 'utf8mb4_0900_as_ci'),
+            'prefix' => '',
+            'strict' => true,
+            'timezone' => '+00:00',
+            'isolation_level' => 'READ COMMITTED',
         ],
 
         'mariadb' => [
@@ -169,7 +190,9 @@ return [
 
     'redis' => [
 
+        // `sqlite`: sin Redis (hosting compartido); usa el archivo de `archivo` a través de App\Support\AlmacenClaves.
         'client' => env('REDIS_CLIENT', 'phpredis'),
+        'archivo' => env('REDIS_ARCHIVO') ?: storage_path('framework/claves.sqlite'),
 
         'options' => [
             'cluster' => env('REDIS_CLUSTER', 'redis'),

@@ -4,6 +4,7 @@ import { registrarMarcaDeRespuesta } from '@/shared/utils/fechaServidor';
 import { CLAVES_SESION, guardarTokens, rolGuardado, sedeElegida, tokenDeSesion } from '@/shared/utils/sesionLocal';
 import { useAuthStore } from '@/stores/authStore';
 import { ROUTES } from '@/router/routes.constants';
+import { rutaActual, conBase } from '@/shared/utils/rutaBase';
 
 // ─── Instancia ───────────────────────────────────────────────────────────────
 
@@ -63,8 +64,8 @@ function redirigirSiEmpresaSuspendida(error: AxiosError<{ errores?: Array<{ codi
   if (error.response?.status !== 403 || error.response.data?.errores?.[0]?.codigo !== 'EMPRESA_SUSPENDIDA') {
     return;
   }
-  if (rolGuardado() === 'propietario' && !window.location.pathname.startsWith(ROUTES.PROPIETARIO_SUSCRIPCION)) {
-    window.location.assign(ROUTES.PROPIETARIO_SUSCRIPCION);
+  if (rolGuardado() === 'propietario' && !rutaActual().startsWith(ROUTES.PROPIETARIO_SUSCRIPCION)) {
+    window.location.assign(conBase(ROUTES.PROPIETARIO_SUSCRIPCION));
   }
 }
 
@@ -112,8 +113,8 @@ async function pedirRenovacion(): Promise<string> {
 function expirarSesion(): void {
   if (!tokenDeSesion()) return;
   useAuthStore.getState().logout();
-  if (!window.location.pathname.startsWith(ROUTES.LOGIN)) {
-    window.location.assign(ROUTES.LOGIN);
+  if (!rutaActual().startsWith(ROUTES.LOGIN)) {
+    window.location.assign(conBase(ROUTES.LOGIN));
   }
 }
 

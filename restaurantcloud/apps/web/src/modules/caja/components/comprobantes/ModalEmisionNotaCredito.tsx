@@ -47,6 +47,7 @@ import {
   CLASE_TARJETA,
   TituloSeccion,
 } from './ElementosAnulacion';
+import { urlSitio } from '@/shared/utils/rutaBase';
 
 interface ModalEmisionNotaCreditoProps {
   isOpen: boolean;
@@ -227,7 +228,7 @@ export const ModalEmisionNotaCredito: React.FC<ModalEmisionNotaCreditoProps> = (
 
   // Enlace público de la nota de crédito
   const urlPublicaNC = ncEmitida?.token_digital
-    ? `${typeof window !== 'undefined' ? window.location.origin : ''}/c/${ncEmitida.token_digital}`
+    ? `${urlSitio()}/c/${ncEmitida.token_digital}`
     : ncEmitida?.url_publica_qr || '';
 
   // El envío asistido solo aplica si el cliente está registrado (boletas menores sin cliente no lo tienen)

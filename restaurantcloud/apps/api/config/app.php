@@ -68,6 +68,9 @@ return [
 
     'frontend_url' => rtrim((string) env('FRONTEND_URL', 'http://localhost:5173'), '/'),
 
+    // Token de POST /api/v1/interno/tareas, para servidores sin cron. Vacío: la ruta responde 404.
+    'tareas_token' => env('TAREAS_TOKEN'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone

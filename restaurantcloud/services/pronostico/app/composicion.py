@@ -9,6 +9,12 @@ from app.adaptadores.bd.conexion import SondaBdSql, get_engine
 from app.adaptadores.bd.ejecuciones import RegistroEjecucionesSql
 from app.adaptadores.bd.modelos import RegistroModelosSql
 from app.adaptadores.reloj import RelojSistema
+from app.adaptadores.remoto.resultados import (
+    ClienteResultados,
+    RegistroEjecucionesRemoto,
+    RegistroModelosRemoto,
+    SondaBdRemota,
+)
 from app.aplicacion.contenedor import Contenedor
 from app.aplicacion.servicios.proveedor_modelos import ProveedorModelos
 from app.aplicacion.puertos import AlmacenArtefactos
@@ -30,7 +36,18 @@ def crear_almacen(
 
 
 def construir_contenedor(settings: Settings) -> Contenedor:
-    engine = get_engine()
+    if settings.resultados_url:
+        remoto = ClienteResultados(
+            settings.resultados_url, settings.resultados_secreto, settings.resultados_timeout_segundos
+        )
+        sonda, ejecuciones, registro_modelos = (
+            SondaBdRemota(remoto), RegistroEjecucionesRemoto(remoto), RegistroModelosRemoto(remoto)
+        )
+    else:
+        engine = get_engine()
+        sonda, ejecuciones, registro_modelos = (
+            SondaBdSql(engine), RegistroEjecucionesSql(engine), RegistroModelosSql(engine)
+        )
     almacen = crear_almacen(
         settings.modelos_repositorio,
         gcs_anonimo=settings.modelos_gcs_anonimo,
@@ -38,12 +55,12 @@ def construir_contenedor(settings: Settings) -> Contenedor:
     )
     return Contenedor(
         almacen=almacen,
-        sonda_bd=SondaBdSql(engine),
+        sonda_bd=sonda,
         series=AnaliticaHttp(settings.analitica_url, settings.analitica_secreto, settings.analitica_timeout_segundos),
-        registro=RegistroEjecucionesSql(engine),
+        registro=ejecuciones,
         modelos=ProveedorModelos(
             almacen,
-            RegistroModelosSql(engine),
+            registro_modelos,
             uri_repositorio=settings.modelos_repositorio,
             revisar_cada_segundos=settings.modelos_revisar_segundos,
             max_en_memoria=settings.modelos_max_en_memoria,

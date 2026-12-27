@@ -1,0 +1,7 @@
+# Carpeta pública vacía: toda petición va al proceso Python de servicios/analitica.
+RewriteEngine Off
+PassengerAppRoot "/home/rkhklybi/aplicacionesenlanube.solucionesinformaticas.pe/nube/grupo04/servicios/analitica"
+PassengerBaseURI "/nube/grupo04/analitica"
+PassengerPython "/opt/alt/python312/bin/lswsgi"
+PassengerAppType wsgi
+PassengerStartupFile passenger_wsgi.py

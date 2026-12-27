@@ -10,12 +10,17 @@ import { sedeElegida } from '@/shared/utils/sesionLocal';
  * emite el núcleo (`jwtServicios`).
  */
 export const clienteMicroservicios = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api/v1',
+  // Aparte solo cuando el núcleo y los microservicios están en servidores distintos (hosting + nube).
+  baseURL: import.meta.env.VITE_MICROSERVICIOS_URL || import.meta.env.VITE_API_URL || '/api/v1',
   headers: { Accept: 'application/json' },
   timeout: 20_000,
 });
 
 clienteMicroservicios.interceptors.request.use(async (config) => {
+  // En el hosting, ms-analítica tiene su propia dirección y no pasa por Kong
+  if (import.meta.env.VITE_ANALITICA_URL && config.url?.startsWith('/analitica/')) {
+    config.baseURL = import.meta.env.VITE_ANALITICA_URL;
+  }
   const jwt = await obtenerJwt();
   config.headers.Authorization = `Bearer ${jwt}`;
   const local = sedeElegida();

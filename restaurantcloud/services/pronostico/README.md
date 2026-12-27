@@ -35,6 +35,10 @@ Dos usuarios: el administrador (`PRONOSTICO_DB_USER`) aplica las migraciones y e
 MSYS_NO_PATHCONV=1 docker compose exec db-pronostico sh /docker-entrypoint-initdb.d/01-usuarios.sh
 ```
 
+### Base sin conexiones externas (hosting)
+
+Si MySQL solo acepta conexiones locales, se define `RESULTADOS_URL` y `RESULTADOS_SECRETO` en lugar de `DATABASE_URL`. El servicio usa entonces `adaptadores/remoto/` y guarda a través de `POST /api/v1/interno/pronostico` del núcleo, que solo admite seis operaciones fijas y firmadas. En el núcleo se configuran `PRONOSTICO_BD_SECRETO` (el mismo secreto) y `PRONOSTICO_DB_*`.
+
 ## Cómo se ejecuta
 
 Con Docker (desde `restaurantcloud/`): `docker compose up -d pronostico` aplica las migraciones y levanta el servicio en el puerto 8002. La imagen toma `rc_pronostico` de `model-ia/` como contexto adicional de construcción y monta `model-ia/repositorio/` de solo lectura.

@@ -552,4 +552,4 @@ export const router: ReturnType<typeof createBrowserRouter> = createBrowserRoute
     path: '*',
     element: <Navigate to={ROUTES.HOME} replace />,
   },
-]);
+], { basename: import.meta.env.BASE_URL });

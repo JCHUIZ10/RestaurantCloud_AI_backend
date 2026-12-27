@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -11,7 +11,12 @@ class Settings(BaseSettings):
 
     port: int = 8002
     # Conexión con el usuario de la aplicación, sin privilegios de administración.
-    database_url: str
+    database_url: str | None = None
+    # En lugar de DATABASE_URL, si la base no admite conexiones externas (hosting): dirección completa de la
+    # API privada del núcleo que guarda los resultados, y su secreto HMAC (PRONOSTICO_BD_SECRETO del núcleo).
+    resultados_url: str | None = None
+    resultados_secreto: str | None = None
+    resultados_timeout_segundos: float = Field(default=15, gt=0)
     # Secreto HMAC compartido con el núcleo para las rutas /interno.
     secreto_interno: str
     zona_horaria: str = "America/Lima"
@@ -34,6 +39,14 @@ class Settings(BaseSettings):
     # Cada cuánto, como mucho, se relee el puntero vigente.json de un local, y cuántos locales se guardan en memoria.
     modelos_revisar_segundos: int = Field(default=60, ge=0)
     modelos_max_en_memoria: int = Field(default=50, ge=1)
+
+    @model_validator(mode="after")
+    def _exigir_una_base(self):
+        if bool(self.database_url) == bool(self.resultados_url):
+            raise ValueError("Define DATABASE_URL o RESULTADOS_URL, solo una de las dos.")
+        if self.resultados_url and not self.resultados_secreto:
+            raise ValueError("RESULTADOS_URL necesita RESULTADOS_SECRETO.")
+        return self
 
 
 @lru_cache

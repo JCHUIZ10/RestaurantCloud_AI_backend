@@ -1,5 +1,16 @@
 <?php
 
+// Hosting sin MinIO (ARCHIVOS_RUTA): el disco `s3` guarda en una carpeta del servidor. El catálogo se sirve por
+// ARCHIVOS_URL; lo privado se bloquea en el .htaccess y solo sale por la API.
+$archivosEnCarpeta = [
+    'driver' => 'local',
+    'root' => env('ARCHIVOS_RUTA'),
+    'url' => env('ARCHIVOS_URL'),
+    'bucket' => env('AWS_BUCKET', 'restaurantcloud'),
+    'throw' => true,
+    'report' => false,
+];
+
 return [
 
     /*
@@ -47,7 +58,7 @@ return [
             'report' => false,
         ],
 
-        's3' => [
+        's3' => env('ARCHIVOS_RUTA') ? $archivosEnCarpeta : [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),
             'secret' => env('AWS_SECRET_ACCESS_KEY'),

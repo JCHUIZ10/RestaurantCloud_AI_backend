@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X, LogIn, ArrowRight, Sparkles, LayoutGrid, Tag, BookOpen } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { ROUTES } from '@/router/routes.constants';
+import { conBase } from '@/shared/utils/rutaBase';
 
 // Las anclas (/#seccion) usan <a> nativo para conservar el scroll; las rutas usan Link
 const EnlaceNav: React.FC<{
@@ -189,7 +190,7 @@ export const Navbar: React.FC = () => {
       <div className={BARRA}>
         {/* Use the existing app artwork, rather than reconstructing its identity. */}
         <Link to="/" aria-label="AUREA, ir al inicio" onClick={handleHomeClick} className={MARCA}>
-          <img src="/favicon.ico" alt="" width={32} height={32} className="h-8 w-8 object-contain" />
+          <img src={conBase('/favicon.ico')} alt="" width={32} height={32} className="h-8 w-8 object-contain" />
           <span aria-hidden="true" className={NOMBRE_MARCA}>AUREA</span>
         </Link>
 

@@ -189,6 +189,7 @@ import type {
   CambiarEstadoLocalRequestDTO,
   CambiarEstadoApiResponse,
 } from '@/types/propietarioLocales';
+import { urlSitio } from '@/shared/utils/rutaBase';
 
 export interface LoginParams {
   correo: string;
@@ -715,7 +716,7 @@ export const realCajaService = {
         telefono_registrado: comprobante.telefono_registrado ?? undefined,
         email_registrado: comprobante.email_registrado ?? undefined,
         token_digital: comprobante.token_digital,
-        url_publica_qr: comprobante.token_digital ? `${typeof window !== 'undefined' ? window.location.origin : ''}/c/${comprobante.token_digital}` : '',
+        url_publica_qr: comprobante.token_digital ? `${urlSitio()}/c/${comprobante.token_digital}` : '',
         mesa_id: comprobante.mesa_id,
         mesa_numero: comprobante.mesa_numero,
         mesa_liberada: comprobante.mesa_liberada,
@@ -756,7 +757,7 @@ export const realCajaService = {
       apiGet<HistorialComprobantesResponseDTO>(`/caja/comprobantes?${params.toString()}`)
     );
     if (res.exito && res.datos) {
-      const origin = typeof window !== 'undefined' ? window.location.origin : '';
+      const origin = urlSitio();
       res.datos.comprobantes = res.datos.comprobantes.map((c) => ({
         ...c,
         url_publica_qr: c.token_digital ? `${origin}/c/${c.token_digital}` : c.url_publica_qr,
@@ -779,7 +780,7 @@ export const realCajaService = {
   ): Promise<ApiResponse<EmitirNotaCreditoResponseDTO>> {
     const res = await apiPost<EmitirNotaCreditoResponseDTO>(`/caja/comprobantes/${comprobanteId}/nota-credito`, datos);
     if (res.exito && res.datos) {
-      const origin = typeof window !== 'undefined' ? window.location.origin : '';
+      const origin = urlSitio();
       res.datos.url_publica_qr = res.datos.token_digital ? `${origin}/c/${res.datos.token_digital}` : res.datos.url_publica_qr;
     }
     return res;

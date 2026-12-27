@@ -31,7 +31,9 @@ use App\Http\Controllers\Api\Public\CartaPublicaController;
 use App\Http\Controllers\Api\Public\ComprobantePublicoController;
 use App\Http\Controllers\Api\Public\RegistroController;
 use App\Http\Controllers\Api\RecuperacionPasswordController;
+use App\Http\Controllers\Api\ResultadosPronosticoController;
 use App\Http\Controllers\Api\Saas\SaasTenantController;
+use App\Http\Controllers\Api\TareasController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->group(function (): void {
@@ -41,6 +43,12 @@ Route::prefix('v1')->group(function (): void {
         'datos' => ['servicio' => 'restaurantcloud-api', 'status' => 'online'],
         'meta' => ['timestamp' => now()->toIso8601String()],
     ]));
+
+    // Reintentos del outbox en servidores sin cron ni worker
+    Route::post('/interno/tareas', TareasController::class)->middleware('throttle:10,1');
+
+    // Base de ms-pronóstico cuando el servicio está en la nube y la base solo admite conexiones locales
+    Route::post('/interno/pronostico', ResultadosPronosticoController::class);
 
     // Onboarding y Registro de Empresa (CU-PROP-01) - Rutas PÃºblicas
     Route::prefix('public')->group(function (): void {

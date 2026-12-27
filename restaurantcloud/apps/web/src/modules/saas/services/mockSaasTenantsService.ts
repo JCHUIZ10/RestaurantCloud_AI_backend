@@ -26,6 +26,7 @@ import type { ApiResponse } from '@/types/api';
 const STORAGE_KEY = 'restaurantcloud_saas_tenants_v1';
 
 import { validarRucModulo11 } from '@/shared/utils';
+import { urlSitio } from '@/shared/utils/rutaBase';
 export { validarRucModulo11 };
 
 /**
@@ -555,7 +556,7 @@ export class MockSaasTenantsService {
 
     const usuarioId = 'usr-' + uuid.slice(0, 6);
     const invitacionToken = 'inv_tok_corp_' + Math.random().toString(36).substring(2, 12);
-    const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:5173';
+    const baseUrl = urlSitio();
     const invitacionUrl = `${baseUrl}/activar-cuenta?token=${invitacionToken}`;
 
     try {

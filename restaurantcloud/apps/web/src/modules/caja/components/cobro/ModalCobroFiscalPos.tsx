@@ -37,6 +37,7 @@ import { FilaEnvioComprobante } from './FilaEnvioComprobante';
 import { LiquidacionPago } from './LiquidacionPago';
 import { PanelPago } from './PanelPago';
 import { DatosComprobante, TotalCobro } from './ResumenCobro';
+import { urlSitio } from '@/shared/utils/rutaBase';
 
 interface ModalCobroFiscalPosProps {
   isOpen: boolean;
@@ -428,7 +429,7 @@ export const ModalCobroFiscalPos: React.FC<ModalCobroFiscalPosProps> = ({
     }
 
     const tokenDigital = res.datos.token_digital || '';
-    const urlPublica = res.datos.url_publica_qr || (tokenDigital ? `${window.location.origin}/c/${tokenDigital}` : '');
+    const urlPublica = res.datos.url_publica_qr || (tokenDigital ? `${urlSitio()}/c/${tokenDigital}` : '');
 
     const cuentasActualizadas = cuentas.map((c, idx) => {
       if (idx === indexCuentaActiva || c.id === cuentaActiva.id) {

@@ -3,6 +3,7 @@ import { Outlet, Link, useLocation } from 'react-router-dom';
 import { Navbar } from './Navbar';
 import { WhatsAppIcon } from '@/components/ui/WhatsAppIcon';
 import { ExternalLink, Mail } from 'lucide-react';
+import { conBase } from '@/shared/utils/rutaBase';
 
 export const PublicLayout: React.FC = () => {
   const location = useLocation();
@@ -61,7 +62,7 @@ export const PublicLayout: React.FC = () => {
             {/* Columna 1: Marca y Propuesta SaaS */}
             <div className="space-y-4 md:col-span-1">
               <div className="flex items-center gap-2">
-                <img src="/favicon.ico" alt="" width="32" height="32" />
+                <img src={conBase('/favicon.ico')} alt="" width="32" height="32" />
                 <span className="font-sans text-xl font-semibold tracking-widest">AUREA</span>
               </div>
               <p className="text-sm text-aurea-ivory/80 leading-relaxed font-sans">
@@ -74,22 +75,22 @@ export const PublicLayout: React.FC = () => {
               <h4 className="font-serif text-lg text-aurea-champagne">Módulos del Sistema</h4>
               <ul className="space-y-2 text-sm text-aurea-ivory/80 font-sans">
                 <li>
-                  <a href="/#modulos" className="hover:text-aurea-copper transition-colors">
+                  <a href={conBase('/#modulos')} className="hover:text-aurea-copper transition-colors">
                     Mozo POS Móvil (Celular & Tablet)
                   </a>
                 </li>
                 <li>
-                  <a href="/#modulos" className="hover:text-aurea-copper transition-colors">
+                  <a href={conBase('/#modulos')} className="hover:text-aurea-copper transition-colors">
                     Cocina KDS en Tiempo Real
                   </a>
                 </li>
                 <li>
-                  <a href="/#ia" className="hover:text-aurea-copper transition-colors">
+                  <a href={conBase('/#ia')} className="hover:text-aurea-copper transition-colors">
                     Forecasting de Demanda con IA
                   </a>
                 </li>
                 <li>
-                  <a href="/#modulos" className="hover:text-aurea-copper transition-colors">
+                  <a href={conBase('/#modulos')} className="hover:text-aurea-copper transition-colors">
                     Caja, Arqueos Z y Facturación
                   </a>
                 </li>
@@ -106,22 +107,22 @@ export const PublicLayout: React.FC = () => {
               <h4 className="font-serif text-lg text-aurea-champagne">Planes y cuenta</h4>
               <ul className="space-y-2 text-sm text-aurea-ivory/80 font-sans">
                 <li>
-                  <a href="/#planes" className="hover:text-aurea-copper transition-colors">
+                  <a href={conBase('/#planes')} className="hover:text-aurea-copper transition-colors">
                     Plan Starter (1 Sede / 10 Mesas)
                   </a>
                 </li>
                 <li>
-                  <a href="/#planes" className="hover:text-aurea-copper transition-colors">
+                  <a href={conBase('/#planes')} className="hover:text-aurea-copper transition-colors">
                     Plan Pro (3 Sedes / IA Forecasting)
                   </a>
                 </li>
                 <li>
-                  <a href="/#planes" className="hover:text-aurea-copper transition-colors">
+                  <a href={conBase('/#planes')} className="hover:text-aurea-copper transition-colors">
                     Plan Enterprise (Personalizado)
                   </a>
                 </li>
                 <li>
-                  <a href="/#onboarding" className="hover:text-aurea-copper transition-colors">
+                  <a href={conBase('/#onboarding')} className="hover:text-aurea-copper transition-colors">
                     Registro con RUC & OTP
                   </a>
                 </li>

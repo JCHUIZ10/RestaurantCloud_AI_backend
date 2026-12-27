@@ -13,6 +13,7 @@ import {
   AlertTriangle,
   Loader2,
 } from 'lucide-react';
+import { urlSitio } from '@/shared/utils/rutaBase';
 
 interface ModalCopiarInvitacionProps {
   admin: AdministradorItemDTO | null;
@@ -37,7 +38,7 @@ export const ModalCopiarInvitacion: React.FC<ModalCopiarInvitacionProps> = ({
 
     // Si ya viene con token activo desde el directorio
     if (admin.invitacion_token && !admin.invitacion_expirada) {
-      setUrlActivacion(`${window.location.origin}/activar-cuenta?token=${admin.invitacion_token}`);
+      setUrlActivacion(`${urlSitio()}/activar-cuenta?token=${admin.invitacion_token}`);
       setErrorEnlace(null);
       return;
     }
@@ -51,7 +52,7 @@ export const ModalCopiarInvitacion: React.FC<ModalCopiarInvitacionProps> = ({
         if (res.exito && res.datos?.invitacion_token) {
           setUrlActivacion(
             res.datos.invitacion_url ||
-              `${window.location.origin}/activar-cuenta?token=${res.datos.invitacion_token}`
+              `${urlSitio()}/activar-cuenta?token=${res.datos.invitacion_token}`
           );
         } else {
           setErrorEnlace(

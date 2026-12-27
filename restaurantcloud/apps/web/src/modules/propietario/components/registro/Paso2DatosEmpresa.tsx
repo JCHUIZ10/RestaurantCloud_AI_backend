@@ -13,6 +13,7 @@ import {
   CheckCircle,
   ArrowRight,
 } from 'lucide-react';
+import { conBase } from '@/shared/utils/rutaBase';
 
 interface Paso2DatosEmpresaProps {
   plan: PlanSaaSDTO;
@@ -82,7 +83,7 @@ export const Paso2DatosEmpresa: React.FC<Paso2DatosEmpresaProps> = ({
                 {(errorFiscal?.titulo?.includes('Ya Existente') || errorRucDuplicado) && (
                   <div className="mt-2">
                     <a
-                      href="/login"
+                      href={conBase('/login')}
                       className="inline-flex items-center min-h-11 font-bold underline text-rose-900 hover:text-rose-700"
                     >
                       ¿Ya tienes una cuenta? Iniciar Sesión aquí →

@@ -65,6 +65,7 @@ const MODULOS_SISTEMA: ModuloSaaS[] = [
 ];
 
 import { TABLA_COMPARATIVA } from '@/shared/data/planesComparativa';
+import { conBase } from '@/shared/utils/rutaBase';
 
 export const HomePage: React.FC = () => {
   const [esAnual, setEsAnual] = useState(false);
@@ -94,7 +95,7 @@ export const HomePage: React.FC = () => {
           ======================================================== */}
       <section className="lp-hero" aria-labelledby="landing-title">
         <figure className="lp-cover-photo">
-          <img src="/images/restaurant-hero.jpg" alt="Responsable de restaurante gestionando el servicio y los pedidos desde su tablet en el salón" width="1920" height="960" fetchPriority="high" />
+          <img src={conBase('/images/restaurant-hero.jpg')} alt="Responsable de restaurante gestionando el servicio y los pedidos desde su tablet en el salón" width="1920" height="960" fetchPriority="high" />
         </figure>
         <div className="lp-hero-layout">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.65 }} className="lp-hero-copy">
@@ -258,7 +259,7 @@ export const HomePage: React.FC = () => {
           </div>
 
           <figure className="lp-planning-photo">
-            <img src="/images/restaurant-owner.png" alt="Restaurador consultando la operación de su local desde una tablet" width="820" height="500" loading="lazy" />
+            <img src={conBase('/images/restaurant-owner.png')} alt="Restaurador consultando la operación de su local desde una tablet" width="820" height="500" loading="lazy" />
           </figure>
         </div>
       </section>

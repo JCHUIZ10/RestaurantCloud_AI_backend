@@ -20,6 +20,7 @@ import { CampanaNotificaciones } from '@/components/notificaciones/CampanaNotifi
 import { IS_REAL_API } from '@/services/serviceAdapter';
 import { BuscadorSecciones, type SeccionBuscable } from './BuscadorSecciones';
 import { GRUPOS_ADMIN, LINKS_PROPIETARIO, LINKS_SAAS, type EnlaceMenu, type GrupoMenu } from './menuConsola';
+import { conBase } from '@/shared/utils/rutaBase';
 
 // Breakpoint lg de Tailwind: decide dónde se monta la campana para no duplicar su sondeo
 const CONSULTA_ESCRITORIO = '(min-width: 1024px)';
@@ -295,7 +296,7 @@ export const DashboardLayout: React.FC = () => {
       aria-label={compacta ? 'ÁUREA, ir al inicio' : undefined}
       className={cn('flex items-center gap-2 min-w-0', !compacta && 'flex-1')}
     >
-      <img src="/logo-aurea-oscuro.svg" alt="" width={40} height={40} className="w-10 h-10 shrink-0" />
+      <img src={conBase('/logo-aurea-oscuro.svg')} alt="" width={40} height={40} className="w-10 h-10 shrink-0" />
       {!compacta && <span className="flex-1 text-center font-serif text-xl tracking-wider text-aurea-champagne truncate">ÁUREA</span>}
     </Link>
   );
