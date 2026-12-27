@@ -1,0 +1,41 @@
+# Acceso temporal de revisión, solo lectura, en la réplica (rc-vm-web). Ver implementacion/doc-despliegue/extra/acceso-docente.sh.
+# Uso: añadir después de docker-compose.replica.yml.
+services:
+  web:
+    volumes:
+      - ./Caddyfile.docente:/etc/caddy/Caddyfile:ro
+      - /var/lib/rc-terminal:/run/rc-terminal
+  # Dozzle no toca el socket de Docker: pasa por un intermediario que solo admite consultas.
+  socket-proxy:
+    image: tecnativa/docker-socket-proxy:latest
+    restart: unless-stopped
+    mem_limit: 64m
+    environment:
+      CONTAINERS: "1"
+      EVENTS: "1"
+      INFO: "1"
+      POST: "0"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - docker_api
+  dozzle:
+    image: amir20/dozzle:latest
+    restart: unless-stopped
+    mem_limit: 128m
+    environment:
+      DOZZLE_REMOTE_HOST: tcp://socket-proxy:2375
+      DOZZLE_BASE: /contenedores
+      DOZZLE_NO_ANALYTICS: "true"
+    networks:
+      - docker_api
+      - saas_network
+  adminer:
+    image: adminer:5
+    restart: unless-stopped
+    mem_limit: 128m
+    networks:
+      - saas_network
+networks:
+  docker_api:
+    internal: true

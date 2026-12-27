@@ -59,3 +59,23 @@ La prueba dejó dos pronósticos nuevos en la base de la réplica.
 
 - Recorrer la interfaz en un navegador (las pruebas se hicieron con `curl`).
 - Apagar la réplica cuando termine la exposición (sección 6 del plan).
+
+## Acceso de revisión para el docente (23/12)
+
+Solo en la réplica, instalado con [acceso-docente.sh](acceso-docente.sh) y [docker-compose.docente.yml](../../../restaurantcloud/infra/vm/docker-compose.docente.yml):
+
+- `/contenedores/` (Dozzle, a través de un intermediario del socket que solo admite consultas) y `/basedatos/` (Adminer), ambos con usuario y contraseña.
+- Usuario de base de datos `docente`: solo lectura en las tres bases PostgreSQL, sin acceso a `suscripcion_suspension`. Sí ve los hashes de contraseña de `usuario`.
+- Para arrancar la réplica con este acceso, añadir `-f docker-compose.docente.yml` al comando anterior. Las claves no se guardan en el repositorio.
+
+Comprobado desde Internet: sin clave responden 401; con clave, 200. El usuario `docente` no tiene permisos de escritura en ninguna tabla. El grupo prevé apagar todo el 27/12.
+
+### Terminal web (añadida el mismo 23/12)
+
+`/terminal/`, con [terminal-docente.sh](terminal-docente.sh): usuario Linux `docente` sin privilegios, `docker` limitado a `ps`, `images`, `logs`, `stats`, `network ls` y `volume ls`, y `nano`. Se limita por seguridad: acceso completo a Docker equivale a administrador. Sin acceso a los `.env`, a los metadatos de la VM ni a la red de los contenedores. Si se vuelve a ejecutar `acceso-docente.sh`, ejecutar después este script.
+
+Comprobado: `/terminal/` responde 401 sin clave y 200 con ella, y abre la conexión de la terminal; `docker inspect` se rechaza, los `.env` están cerrados, no puede escribir en `/opt/restaurantcloud` y no alcanza los metadatos.
+
+### Comando `bd` en la terminal web (23/12/2026)
+
+`extra/bd-docente.sh` (después de `terminal-docente.sh`) instala el cliente `psql` en `rc-vm-web` y el comando `bd principal | analitica | pronostico`, que conecta con el rol de solo lectura `docente`. La clave queda en `/home/docente/.pgpass`; si `acceso-docente.sh` la cambia, hay que volver a ejecutarlo. La terminal solo puede alcanzar los contenedores en el puerto 5432; no se usa `docker exec`.
