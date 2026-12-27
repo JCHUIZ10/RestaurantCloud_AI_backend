@@ -76,5 +76,5 @@ Las carpetas `despliegue` y `codigo` son de consulta. Para ejecutar el sistema s
 - El modelo de pronóstico (unos 32 MB) no está en el repositorio. En una copia limpia, el pronóstico usa el método de respaldo.
 - En el hosting, el historial del 27/08/2026 al 26/12/2026 es simulado: alimenta los reportes y el pronóstico, pero no tiene comprobantes en el sistema.
 - El primer pronóstico tras un periodo sin uso puede tardar unos 30 segundos, porque Cloud Run arranca bajo demanda.
-- En el hosting, Stripe funciona en modo de prueba (sin cobros reales) y la consulta de DNI y RUC es simulada.
+- En el hosting, Stripe funciona en modo de prueba (sin cobros reales).
 - Para desplegar se necesitan cuentas propias de GCP, AWS y Stripe de prueba, y generar las variables con `generar-env`.
