@@ -1,0 +1,83 @@
+Descripción del servicio,ID de servicio,Descripción del SKU,ID de SKU,Cantidad de uso,Unidad de uso,Costo de uso (S/.),Ahorros negociados (S/.),Programas de ahorros (S/.),Otros ahorros (S/.),Subtotal sin redondear (S/.),Subtotal (S/.),Cambio porcentual en el subtotal en comparación con el período anterior
+Cloud Logging,5490-F7B7-8DF6,Vended Logs Storage,376D-A4B0-82E4,0,gibibyte,0.00,0.00,0.00,-0.00,0.000001,0.00,Nuevo
+Networking,E505-1604-58F8,Networking Telemetry,D591-959F-0D6C,0,gibibyte,0.00,0.00,0.00,-0.00,0.000001,0.00,Nuevo
+Networking,E505-1604-58F8,Regional External Passthrough Network Load Balancer Inbound Data Processing for Santiago (southamerica-west1),0021-3441-7CA8,0,gibibyte,0.00,0.00,0.00,-0.00,0.000000,0.00,Nuevo
+Cloud SQL,9662-B51E-5089,CloudSQL Free Tier Data Cache Storage,00AF-5292-3D5D,0.48,gibibyte month,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Cloud Bigtable,C3BE-24A5-0975,Server Node,04F7-CAFF-B2CA,0.17,hour,0.38,0.00,0.00,-0.38,0.000000,0.00,Nuevo
+Cloud Run,152E-C115-5142,Services CPU Tier 2  (Request-based billing),085C-A237-027A,453.7,second,0.05,0.00,0.00,-0.05,0.000000,0.00,Nuevo
+Cloud Storage,95FF-2EF5-5EA1,Standard Storage Santiago,0ECF-CFC4-2B4C,0,gibibyte month,0.00,0.00,0.00,-0.00,0.000000,0.00,Nuevo
+Networking,E505-1604-58F8,Network Private Service Connect Google Managed Service GKE Consumer Data Processing Primary,11AD-2790-7C4B,0.17,gibibyte,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,Network Data Transfer In from Google Services from Americas to Americas,123C-0EFC-B7C8,0.1,gibibyte,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Cloud Logging,5490-F7B7-8DF6,Log Storage cost,143F-A1B0-E0BE,0.35,gibibyte,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,Network Intra Zone Data Transfer Out,14F9-7705-2FD4,0.02,gibibyte,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Cloud SQL,9662-B51E-5089,CloudSQL Free Tier Instance RAM,211D-2EB8-B4E3,61.1,gibibyte hour,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Cloud Spanner,CC63-0873-48FD,Network Internet Data Transfer Out,212D-A8A4-5A95,0,gibibyte,0.00,0.00,0.00,-0.00,0.000000,0.00,Nuevo
+Networking,E505-1604-58F8,Regional External Passthrough Network Load Balancer Outbound Data Processing for Santiago (southamerica-west1),265C-A819-CEAF,0,gibibyte,0.00,0.00,0.00,-0.00,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,Storage PD Snapshot in Santiago,27BD-7BB7-9E5E,0.16,gibibyte month,0.04,0.00,0.00,-0.04,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,Network Internet Data Transfer Out from Santiago to EMEA,2979-3513-F64D,0,gibibyte,0.00,0.00,0.00,-0.00,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,Network Inter Region Data Transfer In from Sao Paulo to Santiago,2A3B-4C24-631F,0.01,gibibyte,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Cloud Run,152E-C115-5142,Requests,2DA5-55D3-E679,50,count,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,N1 Predefined Instance Core running in Americas,2E27-4F75-95CD,0.39,hour,0.04,0.00,0.00,-0.04,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,Network Inter Region Data Transfer Out from Santiago to Singapore,371A-1B17-C11A,0.03,gibibyte,0.01,0.00,0.00,-0.01,0.000000,0.00,Nuevo
+Cloud Run,152E-C115-5142,Cloud Run Network Internet Data Transfer Out South America to South America,3C96-B34E-58BC,0,gibibyte,0.00,0.00,0.00,-0.00,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,Network Data Transfer In via Carrier Peering Network - Americas Based,427E-B4F2-B5CF,0.1,gibibyte,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,Network Inter Region Data Transfer In from Virginia to Santiago,45E5-168B-EC54,0.01,gibibyte,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,Network Inter Region Data Transfer Out from Santiago to Sao Paulo,48AC-D83E-FA51,0.03,gibibyte,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,Snapshot Recycle Bin Storage in US Multi-region,4AC8-B74B-6F93,0,gibibyte month,0.00,0.00,0.00,-0.00,0.000000,0.00,Nuevo
+Cloud Storage,95FF-2EF5-5EA1,Regional Standard Class A Operations,4DBF-185F-A415,438,count,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,Static Ip Charge in Santiago,4DE5-3477-BF53,0.44,hour,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Networking,E505-1604-58F8,Networking Service Directory Integrated Resource,50F4-D7E5-3682,0.06,month,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Artifact Registry,149C-F9EC-3994,Artifact Registry Network Intra Region Egress,546B-E8F2-6FF5,0.85,gibibyte,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Kubernetes Engine,CCD8-9BF1-090E,Autopilot SSD Pod Ephemeral Storage Requests (southamerica-west1),6076-C47A-104A,0.77,gibibyte hour,0.00,0.00,0.00,-0.00,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,Network Inter Region Data Transfer In from Americas to Santiago,60F4-6927-DB73,0.02,gibibyte,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,Network Inter Region Data Transfer Out from Santiago to Netherlands,650D-D364-C79D,0,gibibyte,0.00,0.00,0.00,-0.00,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,Network Internet Data Transfer In from South America to Santiago,672C-6722-8C46,0.71,gibibyte,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Networking,E505-1604-58F8,Networking Private Service Connect Partner Select End Point,6882-BFB0-B7E5,0.42,hour,0.01,0.00,0.00,-0.01,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,N1 Predefined Instance Ram running in Americas,6C71-E844-38BC,1.45,gibibyte hour,0.02,0.00,0.00,-0.02,0.000000,0.00,Nuevo
+Cloud Monitoring,58CD-E7C3-72CA,Time series billed count,6E35-67F5-C3C6,83,count,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,Network Inter Region Data Transfer In from Singapore to Santiago,7295-C2FB-B30A,0.01,gibibyte,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Secret Manager,EE82-7A5E-871C,Secret version replica storage,7756-ADEF-84F4,0.17,month,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Cloud Storage,95FF-2EF5-5EA1,Regional Standard Class B Operations,7870-010B-2763,57,count,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,Licensing Fee for Debian 12 Bookworm,7DA4-2B85-2064,43.75,hour,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Artifact Registry,149C-F9EC-3994,Artifact Registry Storage,8502-299A-ABAF,0.13,gibibyte month,0.05,0.00,0.00,-0.05,0.000000,0.00,0%
+Networking,E505-1604-58F8,Cloud Load Balancer Forwarding Rule Minimum for Santiago (southamerica-west1),8D4E-53C4-7129,0.27,hour,0.04,0.00,0.00,-0.04,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,Network Data Transfer Out via Carrier Peering Network - Americas Based,984A-1F27-2D1F,0,gibibyte,0.00,0.00,0.00,-0.00,0.000000,0.00,Nuevo
+Cloud Storage,95FF-2EF5-5EA1,Multi-Region Standard Class A Operations,9ADA-9AED-1B24,2,count,0.00,0.00,0.00,-0.00,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,Network Intra Zone Data Transfer In,9C76-A3FB-C60A,0.15,gibibyte,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Cloud SQL,9662-B51E-5089,CloudSQL Free Tier Instance vCPU Cores,A20B-E6B8-A643,7.64,hour,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Artifact Registry,149C-F9EC-3994,Artifact Registry Network Internet Egress South America to South America,A3F2-6596-F2B5,0,gibibyte,0.00,0.00,0.00,-0.00,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,Network Data Transfer In from Google Services from Santiago to Santiago,AEB3-8204-3354,6.14,gibibyte,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,Network Data Transfer to Google Services from Santiago to Santiago,AF2D-D429-B8BC,1.45,gibibyte,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,Network Inter Region Data Transfer Out from Santiago to Virginia,BAB3-4223-980F,0.03,gibibyte,0.01,0.00,0.00,-0.01,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,External IP Charge on a Standard VM,C054-7F72-A02E,43.75,hour,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,Network Inter Region Data Transfer Out from Santiago to Warsaw,C554-2329-DE97,0,gibibyte,0.00,0.00,0.00,-0.00,0.000000,0.00,Nuevo
+Networking,E505-1604-58F8,Network Intelligence Center Connectivity Tests Runs,C985-127E-325E,2,count,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Cloud Monitoring,58CD-E7C3-72CA,Monitoring Uptime Checks,CA14-D3DE-E67F,"43,049",count,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,Network Internet Data Transfer Out from Santiago to Apac(Excluding Korea and Indonesia),CB89-A2FC-4598,0,gibibyte,0.00,0.00,0.00,-0.00,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,Network Inter Zone Data Transfer In,D0CC-50DF-59D2,0.01,gibibyte,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,Storage PD Capacity,D973-5D65-BAB2,0.01,gibibyte month,0.00,0.00,0.00,-0.00,0.000000,0.00,Nuevo
+Cloud SQL,9662-B51E-5089,CloudSQL Free Tier Standard storage,E577-1705-5479,0.13,gibibyte month,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,Network Internet Data Transfer In from Americas to Americas,E926-D07C-E1A4,0.04,gibibyte,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Secret Manager,EE82-7A5E-871C,Secret access operations,EBA7-264F-2D2C,48,count,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,Network Inter Region Data Transfer Out from Santiago to EMEA,EF3C-E1AE-4D3E,0.03,gibibyte,0.01,0.00,0.00,-0.01,0.000000,0.00,Nuevo
+Kubernetes Engine,CCD8-9BF1-090E,Autopilot Kubernetes Clusters,F52D-A61F-C7D1,0.49,hour,0.17,0.00,0.00,-0.17,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,Network Inter Region Data Transfer In from EMEA to Santiago,F77E-E8B0-7EB6,0.01,gibibyte,0.00,0.00,0.00,0.00,0.000000,0.00,Nuevo
+Compute Engine,6F81-5844-456A,Network Internet Data Transfer Out from Santiago to South America,0E9C-A5F4-5DBB,0.09,gibibyte,0.06,0.00,0.00,-0.06,-0.000001,-0.00,Nuevo
+Compute Engine,6F81-5844-456A,Storage PD Snapshot in US,34CF-7D88-5D40,0.15,gibibyte month,0.03,0.00,0.00,-0.03,-0.000001,-0.00,0%
+Compute Engine,6F81-5844-456A,Network Internet Data Transfer Out from Santiago to Americas,3DD4-1AAA-0D91,0.02,gibibyte,0.01,0.00,0.00,-0.01,-0.000001,-0.00,Nuevo
+Cloud Run,152E-C115-5142,Services Memory Tier 2 (Request-based billing),600C-3782-6708,235.1,gibibyte second,0.00,0.00,0.00,-0.00,-0.000001,-0.00,Nuevo
+Kubernetes Engine,CCD8-9BF1-090E,Autopilot Pod Memory Requests (southamerica-west1),71B1-8262-D25C,0.77,gibibyte hour,0.02,0.00,0.00,-0.02,-0.000001,-0.00,Nuevo
+Cloud Monitoring,58CD-E7C3-72CA,Prometheus Samples Ingested,A4E4-DF03-CDB6,"165,051",count,0.03,0.00,0.00,-0.03,-0.000001,-0.00,Nuevo
+Cloud Monitoring,58CD-E7C3-72CA,Metric Volume,A924-09D0-8854,4.8,mebibyte,0.00,0.00,0.00,-0.00,-0.000001,-0.00,Nuevo
+Compute Engine,6F81-5844-456A,Network Inter Region Data Transfer Out from Santiago to Americas,C93E-0B46-959D,0.05,gibibyte,0.03,0.00,0.00,-0.03,-0.000001,-0.00,Nuevo
+Compute Engine,6F81-5844-456A,Network Inter Zone Data Transfer Out,DE9E-AFBC-A15A,0.01,gibibyte,0.00,0.00,0.00,-0.00,-0.000001,-0.00,Nuevo
+Cloud Run,152E-C115-5142,Cloud Run Network Intra Region Data Transfer,EF10-B23A-2545,0,gibibyte,0.00,0.00,0.00,-0.00,-0.000001,-0.00,Nuevo
+Kubernetes Engine,CCD8-9BF1-090E,Autopilot Pod mCPU Requests (southamerica-west1),3748-FCDE-2CC8,384.03,hour,0.08,0.00,0.00,-0.08,-0.000003,-0.00,Nuevo
+Cloud Bigtable,C3BE-24A5-0975,Enterprise Plus Server Node in us-central1 region,6890-CF5E-AF67,0.5,hour,1.47,0.00,0.00,-1.47,-0.000008,-0.00,Nuevo
+Cloud Spanner,CC63-0873-48FD,Read-Write Replica for Enterprise Edition in Iowa (us-central1),1D9F-E99D-5CBD,4.03,hour,5.73,0.00,0.00,-5.73,-0.000011,-0.00,Nuevo
+Compute Engine,6F81-5844-456A,Balanced PD Capacity in Santiago,8CC1-0077-DE99,1.75,gibibyte month,0.87,0.00,0.00,-0.87,-0.000019,-0.00,Nuevo
+Compute Engine,6F81-5844-456A,E2 Instance Ram running in Santiago,9D64-D4B3-E5D6,173.46,gibibyte hour,2.52,0.00,0.00,-2.52,-0.000058,-0.00,Nuevo
+Compute Engine,6F81-5844-456A,E2 Instance Core running in Santiago,ABB2-1186-100F,43.37,hour,4.70,0.00,0.00,-4.70,-0.000103,-0.00,Nuevo
+,,,,,,,,,Subtotal,0.000000,0.00
+,,,,,,,,,Impuesto,0.000000,0.00
+,,,,,,,,,Total filtrado,0.000000,0.00

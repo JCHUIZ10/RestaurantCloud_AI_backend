@@ -1,0 +1,5 @@
+description: "Peticiones atendidas por Kong (todas)"
+filter: |
+  resource.type="gce_instance"
+  labels.servicio="kong"
+  jsonPayload.message=~"HTTP/[0-9.]+\" [0-9][0-9][0-9] "

@@ -1,0 +1,33 @@
+﻿VM rc-vm-prod creada el 20/12/2026 (proyecto eloquent-optics-510915-b3)
+
+labels:
+  app: restaurantcloud
+  entorno: prod
+  etapa: '3'
+machineType: e2-medium
+metadata:
+  items:
+  - key: enable-oslogin
+    value: 'TRUE'
+name: rc-vm-prod
+networkInterfaces:
+- accessConfigs:
+  - natIP: 34.176.79.211
+    networkTier: PREMIUM
+  networkIP: 10.10.0.2
+serviceAccounts:
+- email: rc-vm-prod@eloquent-optics-510915-b3.iam.gserviceaccount.com
+shieldedInstanceConfig:
+  enableIntegrityMonitoring: true
+  enableSecureBoot: true
+  enableVtpm: true
+status: RUNNING
+tags:
+  items:
+  - rc-datos
+  - rc-ssh
+  - rc-web
+zone: southamerica-west1-a
+
+Acceso: gcloud compute ssh rc-vm-prod --zone=southamerica-west1-a --tunnel-through-iap (OS Login, sin puerto 22 publico)
+Interior de la VM: Debian GNU/Linux 12 (bookworm), disco 30G (2.1G usados), RAM 3924 MB, 2 CPU

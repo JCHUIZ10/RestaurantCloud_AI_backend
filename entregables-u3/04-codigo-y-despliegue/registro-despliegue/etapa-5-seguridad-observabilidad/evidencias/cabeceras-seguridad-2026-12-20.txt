@@ -1,0 +1,49 @@
+﻿curl -sI https://app.aurea.it.com/  (tras desplegar web:v3.0.1-369c757)
+HTTP/1.1 200 OK
+Accept-Ranges: bytes
+Alt-Svc: h3=":443"; ma=2592000
+Content-Length: 1476
+Content-Type: text/html; charset=utf-8
+Etag: "dnpy2p23zim8150"
+Last-Modified: Sun, 20 Dec 2026 23:22:02 GMT
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+Referrer-Policy: strict-origin-when-cross-origin
+Strict-Transport-Security: max-age=31536000
+Vary: Accept-Encoding
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Date: Mon, 21 Dec 2026 03:04:31 GMT
+
+
+curl -sI https://app.aurea.it.com/up
+HTTP/1.1 200 OK
+Access-Control-Allow-Credentials: true
+Access-Control-Allow-Origin: https://app.aurea.it.com
+Access-Control-Expose-Headers: X-Request-Id
+Alt-Svc: h3=":443"; ma=2592000
+Cache-Control: no-cache, private
+Content-Type: text/html; charset=utf-8
+Date: Mon, 21 Dec 2026 03:04:32 GMT
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+Ratelimit-Limit: 1200
+Ratelimit-Remaining: 1199
+Ratelimit-Reset: 28
+Referrer-Policy: strict-origin-when-cross-origin
+Strict-Transport-Security: max-age=31536000
+Vary: Origin
+Via: 1.1 kong/3.9.1
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+X-Kong-Proxy-Latency: 1
+X-Kong-Request-Id: 4cb20566e8a3f70d081dae02267beb29
+X-Kong-Upstream-Latency: 5
+X-Powered-By: PHP/8.5.12
+X-Ratelimit-Limit-Minute: 1200
+X-Ratelimit-Remaining-Minute: 1199
+X-Request-Id: 212a6647-471c-47de-963a-85c8e8e3824f
+
+
+/ -> 200
+/login -> 200
+/up -> 200
+/api/v1/health -> 200

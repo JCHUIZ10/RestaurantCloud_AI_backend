@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pronostico-config
+  namespace: lab-aurea
+  labels:
+    app: restaurantcloud
+    entorno: lab-aurea
+data:
+  MODELOS_REPOSITORIO: gs://eloquent-optics-510915-b3-modelos
+  MODELOS_GCS_ANONIMO: "false"
+  ANALITICA_URL: http://10.10.0.2:8001
+  ZONA_HORARIA: America/Lima

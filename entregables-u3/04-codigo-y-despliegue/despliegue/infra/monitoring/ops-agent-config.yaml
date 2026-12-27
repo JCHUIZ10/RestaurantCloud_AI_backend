@@ -1,0 +1,26 @@
+# Ops Agent de rc-vm-prod (etapa 5). Lee los logs JSON de Docker y los etiqueta con el servicio de Compose.
+logging:
+  receivers:
+    contenedores_docker:
+      type: files
+      include_paths:
+        - /var/lib/docker/containers/*/*-json.log
+  processors:
+    docker_json:
+      type: parse_json
+      time_key: time
+      time_format: "%Y-%m-%dT%H:%M:%S.%LZ"
+    docker_campos:
+      type: modify_fields
+      fields:
+        jsonPayload.message:
+          move_from: jsonPayload.log
+        labels."servicio":
+          move_from: jsonPayload.attrs."com.docker.compose.service"
+        jsonPayload.stream:
+          copy_from: jsonPayload.stream
+  service:
+    pipelines:
+      docker:
+        receivers: [contenedores_docker]
+        processors: [docker_json, docker_campos]

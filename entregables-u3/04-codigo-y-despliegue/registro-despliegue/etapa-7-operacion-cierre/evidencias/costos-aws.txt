@@ -1,0 +1,16 @@
+ETAPA 7 - O3: costo de uso en AWS, del 01/12 al 22/12/2026, sin descontar el credito
+Fuente: API de Cost Explorer (GetCostAndUsage). Consulta: 22/12/2026, por la noche (Lima).
+
+  Servicio                     US$
+  Amazon S3                    0.005232
+  AWS Payment Cryptography     0.000400
+  Amazon CloudFront            0.000014
+  AWS Secrets Manager          0.000005
+  Certificate Manager y otros  0
+  TOTAL                        0.005651
+
+  Por dia: 21/12 = 0.003681   22/12 = 0.001970 (dia incompleto)
+  Principal uso: 11 599 solicitudes de lectura a S3 (US$0.004640).
+  Credito restante: US$119.99
+
+La consola (captura-cos-03-aws.png) muestra US$0,01 porque redondea a centavos.

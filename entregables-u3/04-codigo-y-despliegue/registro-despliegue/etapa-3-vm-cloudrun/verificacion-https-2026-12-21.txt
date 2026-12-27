@@ -1,0 +1,14 @@
+﻿Verificacion de https://app.aurea.it.com - 21/12/2026 (UTC) - desde un equipo externo a GCP
+
+DNS: app.aurea.it.com -> 34.176.79.211 (resuelto por el DNS local, 8.8.8.8 y 1.1.1.1)
+Certificado: emitido por Let's Encrypt (acme-v02) y obtenido automaticamente por Caddy
+
+
+GET  https://app.aurea.it.com/        -> 
+200 (SPA, TLS valido)
+GET  https://app.aurea.it.com/login   -> 
+200 (ruta de la SPA)
+GET  https://app.aurea.it.com/up      -> 
+200 (Caddy -> Kong -> nucleo)
+GET  http://app.aurea.it.com          -> 
+308 redirige a https://app.aurea.it.com/

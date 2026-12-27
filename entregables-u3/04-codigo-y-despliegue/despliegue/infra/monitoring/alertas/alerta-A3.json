@@ -1,0 +1,35 @@
+{
+    "displayName":  "A3 - Cola outbox acumulada",
+    "alertStrategy":  {
+                          "autoClose":  "1800s"
+                      },
+    "combiner":  "OR",
+    "notificationChannels":  [
+                                 "__CANAL__"
+                             ],
+    "conditions":  [
+                       {
+                           "displayName":  "outbox_pendientes mayor a 50 por 10 min",
+                           "conditionThreshold":  {
+                                                      "trigger":  {
+                                                                      "count":  1
+                                                                  },
+                                                      "filter":  "metric.type=\"custom.googleapis.com/restaurantcloud/outbox_pendientes\" AND resource.type=\"gce_instance\"",
+                                                      "comparison":  "COMPARISON_GT",
+                                                      "duration":  "600s",
+                                                      "aggregations":  [
+                                                                           {
+                                                                               "alignmentPeriod":  "60s",
+                                                                               "perSeriesAligner":  "ALIGN_MAX"
+                                                                           }
+                                                                       ],
+                                                      "thresholdValue":  50
+                                                  }
+                       }
+                   ],
+    "documentation":  {
+                          "content":  "Mas de 50 entregas pendientes del outbox durante 10 minutos: un microservicio destino puede estar caido. Revisar docker compose ps, el comando outbox:estado-de-eventos y los logs de queue.",
+                          "mimeType":  "text/markdown"
+                      },
+    "enabled":  true
+}

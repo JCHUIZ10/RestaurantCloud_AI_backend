@@ -1,0 +1,35 @@
+{
+    "displayName":  "A4 - Disco de la VM casi lleno",
+    "alertStrategy":  {
+                          "autoClose":  "1800s"
+                      },
+    "combiner":  "OR",
+    "notificationChannels":  [
+                                 "__CANAL__"
+                             ],
+    "conditions":  [
+                       {
+                           "displayName":  "Disco mayor a 85 por ciento",
+                           "conditionThreshold":  {
+                                                      "trigger":  {
+                                                                      "count":  1
+                                                                  },
+                                                      "filter":  "metric.type=\"agent.googleapis.com/disk/percent_used\" AND resource.type=\"gce_instance\" AND metric.label.state=\"used\"",
+                                                      "comparison":  "COMPARISON_GT",
+                                                      "duration":  "300s",
+                                                      "aggregations":  [
+                                                                           {
+                                                                               "alignmentPeriod":  "60s",
+                                                                               "perSeriesAligner":  "ALIGN_MEAN"
+                                                                           }
+                                                                       ],
+                                                      "thresholdValue":  85
+                                                  }
+                       }
+                   ],
+    "documentation":  {
+                          "content":  "Uso de disco mayor a 85 por ciento durante 5 minutos en rc-vm-prod. Revisar volumenes de Docker, logs y respaldos locales: df -h; docker system df.",
+                          "mimeType":  "text/markdown"
+                      },
+    "enabled":  true
+}

@@ -1,0 +1,49 @@
+ETAPA 7 - O1: recuperacion completa desde un snapshot (22/12/2026, 18:51 a 18:57 de Lima)
+
+Origen: snapshot automatico rc-vm-prod-southamerica-west-20261222081747-kh35u3hl (22/12, 08:17 UTC)
+Copia:  VM rc-vm-prueba (e2-medium) con el disco rc-prueba-restauracion (30 GB, pd-balanced)
+
+AISLAMIENTO DE LA COPIA
+  IP externa: ninguna    Cuenta de servicio: ninguna    Etiqueta de red: rc-ssh
+  Salida a api.stripe.com, www.google.com y storage.googleapis.com: sin conexion
+
+R1. TIEMPO DE RECUPERACION
+  23:51:11 UTC  orden de crear el disco
+  23:52:01 UTC  VM creada
+  23:53:36 UTC  /up responde 200 con todos los servicios levantados
+  Total: 2 min 25 s (objetivo: menos de 60 min)
+  Es tiempo tecnico, con los comandos preparados. No incluye detectar la falla, decidir,
+  ni mover la IP publica a la VM nueva.
+
+HALLAZGO
+  analitica y db-pronostico no arrancaron solos:
+    "failed to bind host port 10.10.0.2:8001/tcp: cannot assign requested address" (igual con 5434)
+  docker-compose.nube.yml fija la IP interna de produccion. Se cambio por la de la copia (10.10.0.3)
+  y se ejecuto "docker compose ... up -d --no-build --pull never". Paso obligatorio si la VM nueva
+  tiene otra IP interna.
+
+R2. INTEGRIDAD (filas del esquema public, copia frente a produccion, 22/12 23:53 UTC)
+  Base         Tablas prod/copia   Filas prod   Filas copia
+  nucleo       49 / 49                 2 718        2 286
+  analitica     8 / 8                302 592      302 592
+  pronostico    4 / 4                  3 809          284
+  Tablas con diferencias (prod / copia), siempre con mas filas en produccion:
+    nucleo:     caja 1/0, caja_movimiento 1/0, pedido 1/0, pedido_item 2/0, outbox_event 1/0,
+                outbox_entrega 1/0, solicitud_pronostico 27/2, recomendacion_reposicion 432/32
+    pronostico: ejecucion 27/2, prediccion 3780/280
+  Lectura: los 25 pronosticos de mas coinciden con las 25 muestras de T2 (etapa 6), hechas el 22/12
+  despues del snapshot. Hay ademas 1 caja y 1 pedido registrados despues del snapshot.
+  Los totales de la copia son iguales a los contados en produccion el 20/12.
+
+R3. FUNCIONAMIENTO (dentro de la copia, con curl --resolve hacia 127.0.0.1)
+  /up                           200 (certificado TLS verificado)
+  login del administrador demo  200
+  GET /auth/me                  200
+  GET /admin/productos          200
+  GET /admin/pisos              200
+  GET /analitica/ventas/resumen 200 (30 dias)
+  GET /notificaciones           200
+
+LIMITES
+  El pronostico no se probo: depende de Cloud Run y la copia no tiene salida.
+  El snapshot es anterior a la API v3.0.3 y no trae esa imagen: la reversion (O2) se hace con el del 23/12.

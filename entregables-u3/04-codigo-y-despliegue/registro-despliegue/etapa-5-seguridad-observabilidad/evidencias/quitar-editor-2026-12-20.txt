@@ -1,0 +1,6 @@
+﻿Quitar roles/editor a las cuentas por defecto - 2026-12-20
+Quitado a: serviceAccount:929243525639-compute@developer.gserviceaccount.com ; serviceAccount:eloquent-optics-510915-b3@appspot.gserviceaccount.com
+Comprobacion: miembros con roles/editor tras el cambio: []
+Comando inverso (revertir):
+  gcloud projects add-iam-policy-binding eloquent-optics-510915-b3 --member=serviceAccount:929243525639-compute@developer.gserviceaccount.com --role=roles/editor
+  gcloud projects add-iam-policy-binding eloquent-optics-510915-b3 --member=serviceAccount:eloquent-optics-510915-b3@appspot.gserviceaccount.com --role=roles/editor

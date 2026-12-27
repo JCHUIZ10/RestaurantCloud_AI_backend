@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: pronostico
+  namespace: lab-aurea
+  labels:
+    app: restaurantcloud
+    entorno: lab-aurea
+spec:
+  type: LoadBalancer
+  selector:
+    app: pronostico
+  ports:
+    - port: 80
+      targetPort: 8002

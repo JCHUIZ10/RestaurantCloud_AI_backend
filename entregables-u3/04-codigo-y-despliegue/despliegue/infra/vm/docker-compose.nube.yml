@@ -1,0 +1,26 @@
+# Ajustes de la VM para trabajar con Cloud Run (etapa 3).
+# Uso: docker compose -f docker-compose.prod.yml -f docker-compose.registro.yml -f docker-compose.nube.yml up -d --no-build
+services:
+  # ms-pronostico corre en Cloud Run y lee estos dos puertos por Direct VPC egress.
+  # Solo se publican en la IP interna; el firewall rc-permitir-run-a-datos los limita a 10.10.1.0/26.
+  db-pronostico:
+    ports:
+      - "${IP_INTERNA:-10.10.0.2}:5434:5432"
+  analitica:
+    ports:
+      - "${IP_INTERNA:-10.10.0.2}:8001:8001"
+  # El pronostico de la VM queda fuera: el nucleo usa PRONOSTICO_URL (Cloud Run).
+  # Para levantarlo de nuevo: --profile local.
+  pronostico:
+    profiles: ["local"]
+  # La API y la web pueden llevar una etiqueta propia para publicar una sola imagen sin tocar las demás.
+  migraciones:
+    image: ${REGISTRO}/api:${ETIQUETA_API:-${ETIQUETA}}
+  api:
+    image: ${REGISTRO}/api:${ETIQUETA_API:-${ETIQUETA}}
+  queue:
+    image: ${REGISTRO}/api:${ETIQUETA_API:-${ETIQUETA}}
+  scheduler:
+    image: ${REGISTRO}/api:${ETIQUETA_API:-${ETIQUETA}}
+  web:
+    image: ${REGISTRO}/web:${ETIQUETA_WEB:-${ETIQUETA}}

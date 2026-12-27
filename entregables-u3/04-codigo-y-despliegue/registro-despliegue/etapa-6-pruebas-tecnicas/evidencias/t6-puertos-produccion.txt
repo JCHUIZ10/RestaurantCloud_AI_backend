@@ -1,0 +1,19 @@
+# T6: puertos de la VM de producción vistos desde fuera, 22/12/2026 23:39 UTC
+# Destino: api.aurea.it.com. Deben estar abiertos solo 80 y 443.
+   22  cerrado (sin respuesta)
+   80  abierto
+  443  abierto
+ 5432  cerrado (sin respuesta)
+ 5433  cerrado (sin respuesta)
+ 5434  cerrado (sin respuesta)
+ 6379  cerrado (sin respuesta)
+ 8000  cerrado (sin respuesta)
+ 8001  cerrado (sin respuesta)
+ 8002  cerrado (sin respuesta)
+ 8003  cerrado (sin respuesta)
+ 8080  cerrado (sin respuesta)
+ 8443  cerrado (sin respuesta)
+ 8444  cerrado (sin respuesta)
+ 9000  cerrado (sin respuesta)
+ 9001  cerrado (sin respuesta)
+27017  cerrado (sin respuesta)

@@ -1,0 +1,79 @@
+﻿
+=== 1. Escalar a 3 réplicas ===
+deployment.apps/pronostico scaled
+Waiting for deployment "pronostico" rollout to finish: 2 of 3 updated replicas are available...
+deployment "pronostico" successfully rolled out
+NAME                          READY   STATUS    RESTARTS   AGE
+pronostico-6b875c546c-5grmp   1/1     Running   0          13m
+pronostico-6b875c546c-6c9jh   1/1     Running   0          13m
+pronostico-6b875c546c-bnhtg   1/1     Running   0          27s
+
+
+=== 2. Actualización gradual a v3.0.1-lab ===
+deployment.apps/pronostico image updated
+Waiting for deployment "pronostico" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "pronostico" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "pronostico" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "pronostico" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "pronostico" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "pronostico" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "pronostico" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "pronostico" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "pronostico" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "pronostico" rollout to finish: 1 old replicas are pending termination...
+deployment "pronostico" successfully rolled out
+NAME                          READY   STATUS        RESTARTS   AGE
+pronostico-6b875c546c-6c9jh   1/1     Terminating   0          14m
+pronostico-6f7f644f76-2npsz   1/1     Running       0          22s
+pronostico-6f7f644f76-hsd8s   1/1     Running       0          38s
+pronostico-6f7f644f76-nlbdz   1/1     Running       0          59s
+deployment.apps/pronostico 
+REVISION  CHANGE-CAUSE
+1         <none>
+2         <none>
+
+
+
+=== 3. Salud tras actualizar ===
+{"exito":true,"datos":{"estado":"ok","servicio":"ms-pronostico","bd":"ok","repositorio":"ok"},"meta":{"timestamp":"2026-12-20T20:45:21-05:00"}}
+
+
+=== 4. Volver atrás (rollout undo) ===
+deployment.apps/pronostico rolled back
+Waiting for deployment "pronostico" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "pronostico" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "pronostico" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "pronostico" rollout to finish: 1 out of 3 new replicas have been updated...
+Waiting for deployment "pronostico" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "pronostico" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "pronostico" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "pronostico" rollout to finish: 2 out of 3 new replicas have been updated...
+Waiting for deployment "pronostico" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "pronostico" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "pronostico" rollout to finish: 1 old replicas are pending termination...
+deployment "pronostico" successfully rolled out
+southamerica-west1-docker.pkg.dev/eloquent-optics-510915-b3/rc-registro/pronostico:v3.0.0-ed8ff77
+deployment.apps/pronostico 
+REVISION  CHANGE-CAUSE
+2         <none>
+3         <none>
+
+
+
+=== 5. Autorreparación: se borra un Pod ===
+Pod borrado: pronostico-6b875c546c-dpjk2
+pod "pronostico-6b875c546c-dpjk2" deleted from lab-aurea namespace
+
+NAME                          READY   STATUS    RESTARTS   AGE
+pronostico-6b875c546c-cxjfj   0/1     Running   0          5s
+pronostico-6b875c546c-rt8km   1/1     Running   0          54s
+pronostico-6b875c546c-rvjng   1/1     Running   0          33s
+
+NAME                              READY   STATUS    RESTARTS   AGE
+pod/pronostico-6b875c546c-cxjfj   1/1     Running   0          21s
+pod/pronostico-6b875c546c-rt8km   1/1     Running   0          70s
+pod/pronostico-6b875c546c-rvjng   1/1     Running   0          49s
+
+NAME                         READY   UP-TO-DATE   AVAILABLE   AGE
+deployment.apps/pronostico   3/3     3            3           16m
+

@@ -1,0 +1,30 @@
+# Override para usar las imágenes publicadas en Artifact Registry en lugar de construirlas en la VM.
+# Uso en el servidor (sin compilar nada):
+#   export REGISTRO="southamerica-west1-docker.pkg.dev/<proyecto>/rc-registro"
+#   export ETIQUETA="v3.0.0-<commit7>"
+#   docker compose -f docker-compose.prod.yml -f docker-compose.registro.yml pull
+#   docker compose -f docker-compose.prod.yml -f docker-compose.registro.yml up -d --no-build
+# Ver docs/guia/manual-artifact-registry.md (sección 5).
+services:
+  migraciones:
+    image: ${REGISTRO:?REGISTRO requerido}/api:${ETIQUETA:?ETIQUETA requerida}
+  api:
+    image: ${REGISTRO}/api:${ETIQUETA}
+  queue:
+    image: ${REGISTRO}/api:${ETIQUETA}
+  scheduler:
+    image: ${REGISTRO}/api:${ETIQUETA}
+  analitica-migraciones:
+    image: ${REGISTRO}/analitica:${ETIQUETA}
+  analitica:
+    image: ${REGISTRO}/analitica:${ETIQUETA}
+  pronostico-migraciones:
+    image: ${REGISTRO}/pronostico:${ETIQUETA}
+  pronostico:
+    image: ${REGISTRO}/pronostico:${ETIQUETA}
+  notificaciones-migraciones:
+    image: ${REGISTRO}/notificaciones:${ETIQUETA}
+  notificaciones:
+    image: ${REGISTRO}/notificaciones:${ETIQUETA}
+  web:
+    image: ${REGISTRO}/web:${ETIQUETA}

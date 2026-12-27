@@ -1,0 +1,5 @@
+description: "Errores de la aplicacion Laravel (ERROR, CRITICAL, ALERT, EMERGENCY) en api, queue y scheduler"
+filter: |
+  resource.type="gce_instance"
+  labels.servicio=("api" OR "queue" OR "scheduler")
+  jsonPayload.message=~"\.(ERROR|CRITICAL|ALERT|EMERGENCY): "

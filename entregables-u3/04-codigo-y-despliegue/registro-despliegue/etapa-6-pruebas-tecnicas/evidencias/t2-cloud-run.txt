@@ -1,0 +1,13 @@
+# T2: registros de Cloud Run (rc-pronostico), 22/12/2026, hora UTC
+# Arranques de instancia y solicitudes de las muestras en frío (instancia abreviada)
+timestamp,estado,latencia_servidor,instancia,mensaje
+2026-12-22T18:11:11.281238Z,201,22.848497558s,dd37fdbf,
+2026-12-22T18:11:11.320320Z,,,dd37fdbf,Starting new instance. Reason: AUTOSCALING -
+2026-12-22T18:32:36.634300Z,201,17.316424750s,ffbd6960,
+2026-12-22T18:32:36.643266Z,,,ffbd6960,Starting new instance. Reason: AUTOSCALING -
+2026-12-22T18:53:54.940306Z,201,11.929595196s,bcb35ca9,
+2026-12-22T18:53:54.960993Z,,,bcb35ca9,Starting new instance. Reason: AUTOSCALING -
+2026-12-22T19:15:07.417065Z,201,11.221997607s,a79c08b7,
+2026-12-22T19:15:07.437650Z,,,a79c08b7,Starting new instance. Reason: AUTOSCALING -
+2026-12-22T19:36:19.741062Z,201,11.275307966s,11d6bf05,
+2026-12-22T19:36:19.752617Z,,,11d6bf05,Starting new instance. Reason: AUTOSCALING -

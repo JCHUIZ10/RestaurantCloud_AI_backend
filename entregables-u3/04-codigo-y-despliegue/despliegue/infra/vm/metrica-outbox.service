@@ -1,0 +1,7 @@
+﻿[Unit]
+Description=Publica la mÃ©trica de la cola outbox en Cloud Monitoring
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/rc-metrica-outbox.sh

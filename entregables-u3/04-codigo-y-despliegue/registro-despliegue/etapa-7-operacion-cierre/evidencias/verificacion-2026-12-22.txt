@@ -1,0 +1,14 @@
+ETAPA 7 - O5: verificacion de produccion (22/12/2026, 19:35 de Lima; 23/12 00:35 UTC)
+
+  https://app.aurea.it.com/                200
+  https://api.aurea.it.com/up              200
+  https://api.aurea.it.com/api/v1/health   200
+  Cloud Run rc-pronostico                  listo
+  Clusteres de GKE                         ninguno
+  Contenedores en rc-vm-prod               13 en ejecucion; los 11 con chequeo de salud, sanos
+  API                                      v3.0.3-68462b4
+  Disco                                    31 % usado
+  Respaldo                                 23/12 00:32 UTC, 4 volcados en el bucket
+  Copia fuera de GCP                       descargada al equipo del propietario; 4 de 4 SHA256 correctos
+
+Falta repetir el dia de la entrega (24/12): URLs, GKE y respaldo del dia.

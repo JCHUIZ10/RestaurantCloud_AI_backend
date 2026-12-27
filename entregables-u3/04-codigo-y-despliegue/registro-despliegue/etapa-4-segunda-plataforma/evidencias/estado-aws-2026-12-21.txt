@@ -1,0 +1,77 @@
+Estado de la segunda plataforma (AWS) al cierre de la etapa 4 — 21/12/2026 (solo lectura)
+
+## Distribución de CloudFront
+{
+    "Id": "E2T90SO9JTQYNZ",
+    "Estado": "Deployed",
+    "Dominio": "d3qouvt6cyk1y2.cloudfront.net",
+    "Alias": [
+        "app.aurea.it.com"
+    ],
+    "Http": "http2and3",
+    "Precio": "PriceClass_All",
+    "Raiz": "index.html",
+    "Protocolo": "redirect-to-https",
+    "TLSminimo": "TLSv1.2_2021",
+    "Origen": "aurea-spa-353728888838-us-east-2.s3.us-east-2.amazonaws.com",
+    "OAC": "EBH0YAXXKORK1"
+}
+
+## Errores personalizados (rutas de la SPA)
+403	/index.html	200
+404	/index.html	200
+
+## Certificado ACM (us-east-1)
+app.aurea.it.com	ISSUED
+
+## Bucket de la SPA (us-east-2)
+{
+    "BlockPublicAcls": true,
+    "IgnorePublicAcls": true,
+    "BlockPublicPolicy": true,
+    "RestrictPublicBuckets": true
+}
+{
+    "IsPublic": false
+}
+{
+ "Version": "2012-10-17",
+ "Statement": [
+  {
+   "Sid": "LecturaSoloDesdeCloudFront",
+   "Effect": "Allow",
+   "Principal": {
+    "Service": "cloudfront.amazonaws.com"
+   },
+   "Action": "s3:GetObject",
+   "Resource": "arn:aws:s3:::aurea-spa-353728888838-us-east-2/*",
+   "Condition": {
+    "StringEquals": {
+     "AWS:SourceArn": "arn:aws:cloudfront::353728888838:distribution/E2T90SO9JTQYNZ"
+    }
+   }
+  }
+ ]
+}
+Total Objects: 95
+   Total Size: 6292235
+
+## Presupuesto
+aurea-presupuesto-mensual	5.0	0.0
+
+## Respuesta de https://app.aurea.it.com/ (curl -I)
+HTTP/1.1 200 OK
+Server: AmazonS3
+X-Cache: RefreshHit from cloudfront
+Via: 1.1 cdf2e63ca525f9a875840d49cccd3ba6.cloudfront.net (CloudFront)
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+X-Content-Type-Options: nosniff
+Strict-Transport-Security: max-age=31536000
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+## Lectura directa del bucket (debe ser 403)
+403
+
+## DNS autoritativo
+app.aurea.it.com	canonical name = d3qouvt6cyk1y2.cloudfront.net

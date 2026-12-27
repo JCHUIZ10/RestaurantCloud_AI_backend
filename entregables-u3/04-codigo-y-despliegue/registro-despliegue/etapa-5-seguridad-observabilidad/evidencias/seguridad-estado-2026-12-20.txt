@@ -1,0 +1,340 @@
+﻿Evidencia de seguridad - proyecto eloquent-optics-510915-b3 - 2026-12-20 (solo lectura)
+
+===== IAM del proyecto (roles por miembro) =====
+ROLE: roles/appengine.serviceAgent
+MEMBERS: serviceAccount:service-929243525639@gcp-gae-service.iam.gserviceaccount.com
+
+ROLE: roles/artifactregistry.reader
+MEMBERS: serviceAccount:rc-gke-lab@eloquent-optics-510915-b3.iam.gserviceaccount.com
+
+ROLE: roles/artifactregistry.reader
+MEMBERS: serviceAccount:rc-vm-prod@eloquent-optics-510915-b3.iam.gserviceaccount.com
+
+ROLE: roles/artifactregistry.serviceAgent
+MEMBERS: serviceAccount:service-929243525639@gcp-sa-artifactregistry.iam.gserviceaccount.com
+
+ROLE: roles/cloudbuild.builds.builder
+MEMBERS: serviceAccount:929243525639@cloudbuild.gserviceaccount.com
+
+ROLE: roles/cloudbuild.serviceAgent
+MEMBERS: serviceAccount:service-929243525639@gcp-sa-cloudbuild.iam.gserviceaccount.com
+
+ROLE: roles/compute.instanceGroupManagerServiceAgent
+MEMBERS: serviceAccount:929243525639@cloudservices.gserviceaccount.com
+
+ROLE: roles/compute.serviceAgent
+MEMBERS: serviceAccount:service-929243525639@compute-system.iam.gserviceaccount.com
+
+ROLE: roles/container.defaultNodeServiceAgent
+MEMBERS: serviceAccount:service-929243525639@gcp-sa-gkenode.iam.gserviceaccount.com
+
+ROLE: roles/container.serviceAgent
+MEMBERS: serviceAccount:service-929243525639@container-engine-robot.iam.gserviceaccount.com
+
+ROLE: roles/editor
+MEMBERS: serviceAccount:929243525639-compute@developer.gserviceaccount.com
+
+ROLE: roles/editor
+MEMBERS: serviceAccount:eloquent-optics-510915-b3@appspot.gserviceaccount.com
+
+ROLE: roles/file.serviceAgent
+MEMBERS: serviceAccount:service-929243525639@cloud-filer.iam.gserviceaccount.com
+
+ROLE: roles/firestore.serviceAgent
+MEMBERS: serviceAccount:service-929243525639@gcp-sa-firestore.iam.gserviceaccount.com
+
+ROLE: roles/logging.logWriter
+MEMBERS: serviceAccount:rc-gke-lab@eloquent-optics-510915-b3.iam.gserviceaccount.com
+
+ROLE: roles/logging.logWriter
+MEMBERS: serviceAccount:rc-vm-prod@eloquent-optics-510915-b3.iam.gserviceaccount.com
+
+ROLE: roles/monitoring.metricWriter
+MEMBERS: serviceAccount:rc-gke-lab@eloquent-optics-510915-b3.iam.gserviceaccount.com
+
+ROLE: roles/monitoring.metricWriter
+MEMBERS: serviceAccount:rc-vm-prod@eloquent-optics-510915-b3.iam.gserviceaccount.com
+
+ROLE: roles/owner
+MEMBERS: user:<correo-del-propietario>
+
+ROLE: roles/run.serviceAgent
+MEMBERS: serviceAccount:service-929243525639@serverless-robot-prod.iam.gserviceaccount.com
+
+ROLE: roles/serviceusage.serviceUsageConsumer
+MEMBERS: serviceAccount:eloquent-optics-510915-b3@appspot.gserviceaccount.com
+
+ROLE: roles/serviceusage.serviceUsageConsumer
+MEMBERS: user:<correo-del-propietario>
+
+===== Cuentas de servicio =====
+EMAIL: rc-vm-prod@eloquent-optics-510915-b3.iam.gserviceaccount.com
+DISPLAY NAME: RestaurantCloud VM de produccion
+DISABLED: False
+
+EMAIL: rc-gke-lab@eloquent-optics-510915-b3.iam.gserviceaccount.com
+DISPLAY NAME: Nodos del laboratorio GKE lab-aurea
+DISABLED: False
+
+EMAIL: rc-pronostico@eloquent-optics-510915-b3.iam.gserviceaccount.com
+DISPLAY NAME: ms-pronostico en Cloud Run
+DISABLED: False
+
+EMAIL: 929243525639-compute@developer.gserviceaccount.com
+DISPLAY NAME: Compute Engine default service account
+DISABLED: False
+
+EMAIL: eloquent-optics-510915-b3@appspot.gserviceaccount.com
+DISPLAY NAME: App Engine default service account
+DISABLED: False
+
+===== Claves de rc-vm-prod (USER_MANAGED debe estar vacio) =====
+
+===== Claves de rc-pronostico (USER_MANAGED debe estar vacio) =====
+
+===== Claves de rc-gke-lab (USER_MANAGED debe estar vacio) =====
+
+===== Secretos (solo nombres y politicas) =====
+NAME: rc-analitica-secreto
+CREATED: 2026-12-21T00:25:54
+
+NAME: rc-pronostico-database-url
+CREATED: 2026-12-21T00:25:38
+
+NAME: rc-pronostico-secreto
+CREATED: 2026-12-21T00:25:47
+
+===== IAM del secreto rc-analitica-secreto =====
+ROLE: ['roles/secretmanager.secretAccessor']
+MEMBERS: [['serviceAccount:rc-pronostico@eloquent-optics-510915-b3.iam.gserviceaccount.com']]
+
+===== IAM del secreto rc-pronostico-database-url =====
+ROLE: ['roles/secretmanager.secretAccessor']
+MEMBERS: [['serviceAccount:rc-pronostico@eloquent-optics-510915-b3.iam.gserviceaccount.com']]
+
+===== IAM del secreto rc-pronostico-secreto =====
+ROLE: ['roles/secretmanager.secretAccessor']
+MEMBERS: [['serviceAccount:rc-pronostico@eloquent-optics-510915-b3.iam.gserviceaccount.com']]
+
+===== Reglas de firewall =====
+NAME: default-allow-http
+DIRECTION: INGRESS
+SOURCE_RANGES: 0.0.0.0/0
+ALLOW: tcp:80
+ENABLE: False
+DISABLED: False
+
+NAME: default-allow-icmp
+DIRECTION: INGRESS
+SOURCE_RANGES: 0.0.0.0/0
+ALLOW: icmp
+ENABLE: False
+DISABLED: False
+
+NAME: default-allow-internal
+DIRECTION: INGRESS
+SOURCE_RANGES: 10.128.0.0/9
+ALLOW: tcp:0-65535,udp:0-65535,icmp
+ENABLE: False
+DISABLED: False
+
+NAME: default-allow-rdp
+DIRECTION: INGRESS
+SOURCE_RANGES: 0.0.0.0/0
+ALLOW: tcp:3389
+ENABLE: False
+DISABLED: False
+
+NAME: default-allow-ssh
+DIRECTION: INGRESS
+SOURCE_RANGES: 0.0.0.0/0
+ALLOW: tcp:22
+ENABLE: False
+DISABLED: False
+
+NAME: rc-permitir-gke-a-datos
+DIRECTION: INGRESS
+SOURCE_RANGES: 10.20.0.0/16,10.10.16.0/20
+ALLOW: tcp:5434,tcp:8001
+ENABLE: True
+DISABLED: False
+
+NAME: rc-permitir-run-a-datos
+DIRECTION: INGRESS
+SOURCE_RANGES: 10.10.1.0/26
+ALLOW: tcp:5434,tcp:8001
+ENABLE: True
+DISABLED: False
+
+NAME: rc-permitir-ssh-iap
+DIRECTION: INGRESS
+SOURCE_RANGES: 35.235.240.0/20
+ALLOW: tcp:22
+ENABLE: True
+DISABLED: False
+
+NAME: rc-permitir-web
+DIRECTION: INGRESS
+SOURCE_RANGES: 0.0.0.0/0
+ALLOW: tcp:80,tcp:443,udp:443
+ENABLE: False
+DISABLED: False
+
+===== Buckets =====
+NAME: eloquent-optics-510915-b3-modelos
+LOCATION: SOUTHAMERICA-WEST1
+UNIFORM_BUCKET_LEVEL_ACCESS: True
+RETENTION_DURATION_SECONDS: 604800
+
+NAME: eloquent-optics-510915-b3-respaldos
+LOCATION: SOUTHAMERICA-WEST1
+UNIFORM_BUCKET_LEVEL_ACCESS: True
+RETENTION_DURATION_SECONDS: 604800
+
+NAME: eloquent-optics-510915-b3.appspot.com
+LOCATION: US
+UNIFORM_BUCKET_LEVEL_ACCESS: False
+RETENTION_DURATION_SECONDS: 604800
+
+NAME: staging.eloquent-optics-510915-b3.appspot.com
+LOCATION: US
+UNIFORM_BUCKET_LEVEL_ACCESS: False
+RETENTION_DURATION_SECONDS: 604800
+
+===== VM: cuenta de servicio, Shielded VM, IP externa =====
+metadata:
+  items:
+  - key: enable-oslogin
+networkInterfaces:
+- accessConfigs:
+  - natIP: 34.176.79.211
+serviceAccounts:
+- email: rc-vm-prod@eloquent-optics-510915-b3.iam.gserviceaccount.com
+shieldedInstanceConfig:
+  enableIntegrityMonitoring: true
+  enableSecureBoot: true
+  enableVtpm: true
+
+===== Politica de auditoria (auditConfigs) =====
+
+  null
+
+===== IAM del bucket eloquent-optics-510915-b3-modelos =====
+{
+  "bindings": [
+    {
+      "members": [
+        "projectEditor:eloquent-optics-510915-b3",
+        "projectOwner:eloquent-optics-510915-b3"
+      ],
+      "role": "roles/storage.legacyBucketOwner"
+    },
+    {
+      "members": [
+        "projectViewer:eloquent-optics-510915-b3"
+      ],
+      "role": "roles/storage.legacyBucketReader"
+    },
+    {
+      "members": [
+        "projectEditor:eloquent-optics-510915-b3",
+        "projectOwner:eloquent-optics-510915-b3"
+      ],
+      "role": "roles/storage.legacyObjectOwner"
+    },
+    {
+      "members": [
+        "projectViewer:eloquent-optics-510915-b3"
+      ],
+      "role": "roles/storage.legacyObjectReader"
+    },
+    {
+      "members": [
+        "serviceAccount:rc-pronostico@eloquent-optics-510915-b3.iam.gserviceaccount.com"
+      ],
+      "role": "roles/storage.objectViewer"
+    }
+  ]
+}
+
+===== IAM del bucket eloquent-optics-510915-b3-respaldos =====
+{
+  "bindings": [
+    {
+      "members": [
+        "projectEditor:eloquent-optics-510915-b3",
+        "projectOwner:eloquent-optics-510915-b3"
+      ],
+      "role": "roles/storage.legacyBucketOwner"
+    },
+    {
+      "members": [
+        "projectViewer:eloquent-optics-510915-b3"
+      ],
+      "role": "roles/storage.legacyBucketReader"
+    },
+    {
+      "members": [
+        "projectEditor:eloquent-optics-510915-b3",
+        "projectOwner:eloquent-optics-510915-b3"
+      ],
+      "role": "roles/storage.legacyObjectOwner"
+    },
+    {
+      "members": [
+        "projectViewer:eloquent-optics-510915-b3"
+      ],
+      "role": "roles/storage.legacyObjectReader"
+    },
+    {
+      "members": [
+        "serviceAccount:rc-vm-prod@eloquent-optics-510915-b3.iam.gserviceaccount.com"
+      ],
+      "role": "roles/storage.objectCreator"
+    },
+    {
+      "members": [
+        "serviceAccount:rc-vm-prod@eloquent-optics-510915-b3.iam.gserviceaccount.com"
+      ],
+      "role": "roles/storage.objectViewer"
+    }
+  ]
+}
+
+===== IAM del bucket eloquent-optics-510915-b3.appspot.com =====
+{
+  "bindings": [
+    {
+      "members": [
+        "projectEditor:eloquent-optics-510915-b3",
+        "projectOwner:eloquent-optics-510915-b3"
+      ],
+      "role": "roles/storage.legacyBucketOwner"
+    },
+    {
+      "members": [
+        "projectViewer:eloquent-optics-510915-b3"
+      ],
+      "role": "roles/storage.legacyBucketReader"
+    }
+  ]
+}
+
+===== IAM del bucket staging.eloquent-optics-510915-b3.appspot.com =====
+{
+  "bindings": [
+    {
+      "members": [
+        "projectEditor:eloquent-optics-510915-b3",
+        "projectOwner:eloquent-optics-510915-b3"
+      ],
+      "role": "roles/storage.legacyBucketOwner"
+    },
+    {
+      "members": [
+        "projectViewer:eloquent-optics-510915-b3"
+      ],
+      "role": "roles/storage.legacyBucketReader"
+    }
+  ]
+}
