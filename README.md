@@ -10,7 +10,9 @@ El proyecto está diseñado bajo una arquitectura desacoplada y moderna:
 
 - **Backend (API)**: [Laravel 13](https://laravel.com/) sobre **PHP 8.3** optimizado con **FrankenPHP y Laravel Octane** para ejecución asíncrona de alto rendimiento.
 - **Frontend (Web SPA)**: [React 18](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/) impulsado por [Vite](https://vitejs.dev/), [Tailwind CSS](https://tailwindcss.com/), [TanStack Query](https://tanstack.com/query) y [Zustand](https://github.com/pmndrs/zustand).
-- **Base de Datos**: [PostgreSQL 16](https://www.postgresql.org/) con aislamiento estricto multi-tenant mediante **Row Level Security (RLS)** por `empresa_id`, UUID v8 y funciones PL/pgSQL nativas.
+- **Base de Datos**: [MySQL 8.4](https://www.mysql.com/) en local y MariaDB en el hosting. Son tres bases: sistema principal, analítica y pronóstico. Los datos de cada empresa se separan por `empresa_id` en las consultas de la API.
+- **Microservicios**: analítica y pronóstico en Python con [FastAPI](https://fastapi.tiangolo.com/); notificaciones en Node.js con [MongoDB 7](https://www.mongodb.com/).
+- **API Gateway**: [Kong](https://konghq.com/), que valida el JWT y dirige cada petición a su servicio.
 - **Caché y Mensajería**: [Redis 7](https://redis.io/) para autenticación ultrarrápida en memoria (`auth.redis`), colas de emisión de comprobantes y publicación de eventos.
 - **Almacenamiento de Archivos**: [MinIO](https://min.io/) (compatible con Amazon S3) para almacenamiento privado de PDFs, comprobantes, logos y adjuntos.
 
@@ -73,7 +75,7 @@ Para preparar una computadora nueva desde cero, descarga e instala los siguiente
 | **Docker Desktop** | Motor de contenedores para la base de datos, Redis, MinIO y la API | [Descargar Docker Desktop](https://www.docker.com/products/docker-desktop/) |
 | **Node.js** | Entorno JavaScript (incluye `npm`). Instalar versión **20 LTS** o **22 LTS** | [Descargar Node.js LTS](https://nodejs.org/) |
 | **Visual Studio Code** *(Recomendado)* | Editor de código ligero y recomendado para el proyecto | [Descargar VS Code](https://code.visualstudio.com/) |
-| **DBeaver Community** *(Opcional)* | Gestor visual para explorar la base de datos PostgreSQL | [Descargar DBeaver](https://dbeaver.io/download/) |
+| **DBeaver Community** *(Opcional)* | Gestor visual para explorar la base de datos MySQL | [Descargar DBeaver](https://dbeaver.io/download/) |
 
 > [!IMPORTANT]
 > **Requisito crítico en Windows para Docker Desktop:**  
@@ -109,16 +111,16 @@ Abre tu terminal (**PowerShell** o **Git Bash** en Windows, o **Terminal** en ma
    cd RestaurantCloud_AI_backend
    ```
 
-4. **Verificar y cambiar a la rama activa de desarrollo (`betta`)**:
+4. **Cambiar a la rama `hosting`**, que contiene la versión actual con MySQL:
    ```bash
    # Comprobar las ramas disponibles
    git branch -a
    
-   # Cambiar a la rama activa de trabajo 'betta'
-   git checkout betta
+   # Cambiar a la rama 'hosting'
+   git checkout hosting
    
    # Asegurar que tienes los últimos cambios actualizados del repositorio
-   git pull origin betta
+   git pull origin hosting
    ```
 
 ---
@@ -142,7 +144,7 @@ cd restaurantcloud
 cp .env.example .env
 ```
 
-*(Este archivo define las credenciales de PostgreSQL, los puertos y las claves de MinIO y Redis. Los valores del ejemplo son solo para desarrollo local; cámbialos en cualquier entorno compartido o desplegado).*
+*(Este archivo define las credenciales de MySQL, los puertos y las claves de MinIO y Redis. Los valores del ejemplo son solo para desarrollo local; cámbialos en cualquier entorno compartido o desplegado).*
 
 #### 2.2 Archivo `.env` de la API Laravel
 
@@ -198,14 +200,16 @@ docker compose up -d --build
 ```
 
 #### ¿Qué contenedores se crean y levantan automáticamente?
-- **`restaurantcloudIA_db` (PostgreSQL 16)**: Corre en el puerto `5432`. Arranca con la base vacía: la estructura (DDL, políticas RLS, planes comerciales y catálogo UBIGEO) la crean las **migraciones de Laravel**, que el servicio `migraciones` aplica solo antes de que inicie la API. La sede demo **"Áurea"** (productos, mesas, inventario y usuarios) se carga con `php artisan db:seed` en el Paso 4.
+- **`restaurantcloudIA_db` (MySQL 8.4)**: Corre en el puerto `3306`. Al crearse por primera vez ejecuta `aurea-mysql.sql`, que crea las bases `aurea`, `aurea_analitica` y `aurea_pronostico`, y carga la sede demo **"Aurea"** (productos, mesas, inventario y usuarios).
 - **`restaurantcloudIA_redis` (Redis 7)**: Corre en el puerto `6379` para caché de alta velocidad, sesiones y colas.
 - **`restaurantcloudIA_minio` & `restaurantcloudIA_minio_init`**: Corre en los puertos `9000` (API S3) y `9001` (Consola Web). Crea automáticamente el bucket `restaurantcloud`.
-- **`restaurantcloudIA_migraciones`**: Se ejecuta una vez y termina. Instala dependencias con Composer si faltan, genera `APP_KEY` y aplica las migraciones. Es el único contenedor de la API con las credenciales del administrador del esquema.
+- **`restaurantcloudIA_migraciones`**: Se ejecuta una vez y termina. Instala dependencias con Composer si faltan, genera `APP_KEY` y aplica las migraciones pendientes. Es el único contenedor de la API con las credenciales del administrador de la base.
 - **`restaurantcloudIA_api` (API con FrankenPHP / Octane)**: Corre en el puerto `8080` y levanta el servidor API de alto rendimiento.
 - **`restaurantcloudIA_queue` & `restaurantcloudIA_scheduler`**: Procesamiento asíncrono en segundo plano.
-- **`restaurantcloudIA_db_analitica` y `restaurantcloudIA_db_pronostico` (PostgreSQL 16)**: Bases de datos propias de los microservicios de analítica y pronóstico. Puertos `5433` y `5434`.
+- **`restaurantcloudIA_analitica`, `restaurantcloudIA_pronostico` y `restaurantcloudIA_notificaciones`**: Microservicios, en los puertos `8001`, `8002` y `8003`.
+- **`restaurantcloudIA_kong` (Kong)**: Entrada única de la web a la API, en el puerto `8000`. No arranca hasta que se configuren las claves JWT del Paso 4.
 - **`restaurantcloudIA_mongo` (MongoDB 7)**: Base de datos propia del microservicio de notificaciones. Puerto `27017`.
+- **`restaurantcloudIA_mailpit`**: Bandeja de correos de prueba, en el puerto `8025`.
 
 > El proyecto de Docker Compose se llama `restaurantcloud-ia` y todos sus contenedores empiezan por `restaurantcloudIA_`, con volúmenes propios. Así no comparte datos con el entorno de la rama `monolito`. Ambos entornos usan los mismos puertos, por lo que no pueden estar encendidos a la vez: apaga uno con `docker compose down` antes de levantar el otro.
 
@@ -213,7 +217,7 @@ docker compose up -d --build
 ```bash
 docker compose ps
 ```
-Todos los contenedores deben figurar en estado `running` o `healthy`.
+Los contenedores deben figurar en estado `running` o `healthy`, salvo Kong, que se completa en el Paso 4.
 
 Para ver los registros en tiempo real de la API:
 ```bash
@@ -222,16 +226,24 @@ docker compose logs -f api
 
 ---
 
-### Paso 4: Cargar los Datos Demo y Preparar el Almacenamiento MinIO
+### Paso 4: Configurar las Claves JWT y el Almacenamiento MinIO
 
-Espera a que la API termine de iniciar (`docker compose logs -f api` muestra `Server running`). Luego carga la sede demo **Áurea** y crea las carpetas de almacenamiento de comprobantes y archivos en MinIO para esa empresa. Los datos de demostración son **sintéticos**.
+1. Espera a que la API termine de iniciar (`docker compose logs -f api` muestra `Server running`) y genera un par de claves:
 
-```bash
-docker compose run --rm migraciones php artisan db:seed --database=pgsql_admin
-docker exec -it restaurantcloudIA_api php artisan tenant:init-storage --test
-```
+   ```bash
+   docker exec restaurantcloudIA_api php artisan jwt:claves
+   ```
 
-> Sin `db:seed` no existen la empresa ni los usuarios de la sección «Credenciales de Prueba» y no podrás iniciar sesión.
+2. Copia las líneas `JWT_PRIVATE_KEY` y `JWT_PUBLIC_KEY` que muestra el comando en `restaurantcloud/.env`, en lugar de las que están vacías. No las subas a Git.
+
+3. Aplica el cambio y crea las carpetas de comprobantes y archivos de la empresa demo:
+
+   ```bash
+   docker compose up -d
+   docker exec -it restaurantcloudIA_api php artisan tenant:init-storage --test
+   ```
+
+Los datos de demostración son **sintéticos** y se cargan solos al crear la base de datos.
 
 ---
 
@@ -278,10 +290,12 @@ Abre tu navegador web e ingresa a: **[http://localhost:5173](http://localhost:51
 | Servicio | URL / Puerto | Función |
 | :--- | :--- | :--- |
 | **Frontend Web (SPA)** | [http://localhost:5173](http://localhost:5173) | Interfaz visual interactiva (Salón, Mesas, Caja, KDS) |
+| **API Gateway (Kong)** | `http://localhost:8000` | Entrada que usa la web para todas las peticiones `/api` |
 | **API REST (Healthcheck)** | [http://localhost:8080/api/v1/health](http://localhost:8080/api/v1/health) | Verificación de que la API está online |
 | **Consola MinIO S3** | [http://localhost:9001](http://localhost:9001) | Panel web de archivos S3 (usuario y clave: `MINIO_ROOT_USER` / `MINIO_ROOT_PASSWORD` de tu `.env`) |
 | **API S3 MinIO** | [http://localhost:9000](http://localhost:9000) | Almacenamiento directo S3 |
-| **PostgreSQL** | `localhost:5432` | Base de datos `restaurantcloud_db` (usuario y clave: `POSTGRES_USER` / `POSTGRES_PASSWORD` de tu `.env`) |
+| **MySQL** | `localhost:3306` | Base de datos `aurea` (usuario `rc_app`, clave `DB_APP_PASSWORD` de tu `.env`) |
+| **Mailpit** | [http://localhost:8025](http://localhost:8025) | Correos enviados en desarrollo |
 | **Redis** | `localhost:6379` | Caché y sesiones en memoria (clave: `REDIS_PASSWORD` de tu `.env`) |
 
 ---
@@ -295,7 +309,7 @@ La base de datos viene precargada con usuarios listos para iniciar sesión en **
 - **Contraseña:** `admin-saas2026`
 - **Rol:** `admin_saas` (Administración de empresas registradas y planes).
 
-### 2. Sede Demo: Restaurante "Áurea"
+### 2. Sede Demo: Restaurante "Aurea"
 | Rol en el Restaurante | Correo de Acceso | Contraseña | ¿Qué puede hacer? |
 | :--- | :--- | :--- | :--- |
 | **Propietario** | `propietario@aurea.local` | `propietario2026` | Acceso total a finanzas, sedes, configuración y reportes |
@@ -319,10 +333,9 @@ docker compose down
 # Ver logs de la API en vivo
 docker compose logs -f api
 
-# Reiniciar la base de datos limpia desde cero (elimina volúmenes; las migraciones recrean el esquema antes de que inicie la API)
+# Reiniciar la base de datos limpia desde cero (elimina volúmenes; el esquema y los datos demo se cargan de nuevo)
 docker compose down -v
 docker compose up -d
-docker compose run --rm migraciones php artisan db:seed --database=pgsql_admin
 docker exec -it restaurantcloudIA_api php artisan tenant:init-storage --test
 ```
 
@@ -354,7 +367,7 @@ npm run build
 
 ## 🤝 Forma de Trabajo del Equipo
 
-1. Actualiza la rama activa (`betta`) antes de comenzar.
+1. Actualiza la rama activa (`hosting`) antes de comenzar.
 2. Crea una rama con nombre descriptivo, por ejemplo `feature/pedidos-crear-comanda` o `fix/auth-login-tenant`.
 3. Implementa dentro del dominio correspondiente en `restaurantcloud/apps/api/app/Domains/<Dominio>`. Los límites de cada módulo están en `app/Domains/README.md`.
 4. Mantén los controladores delgados: la regla de negocio vive en acciones o servicios transaccionales.
@@ -368,7 +381,7 @@ npm run build
 8. Sí incluye en el commit las migraciones y scripts SQL, las pruebas, los cambios a `composer.json`/`composer.lock` y, cuando corresponda, a `package.json` y su lockfile.
 9. Backend y frontend conservan instalaciones independientes: no agregues dependencias de React al `package.json` de `apps/api`.
 
-Antes de implementar un módulo, revisa `context/proyect_context.md` (arquitectura y reglas de negocio), `restaurantcloud/apps/api/database/sql/` (esquema, índices y RLS) y `context/cu.md` (casos de uso y flujos).
+Antes de implementar un módulo, revisa `context/proyect_context.md` (arquitectura y reglas de negocio), `entregables-u3/04-codigo-y-despliegue/base-de-datos/aurea-mysql.sql` (esquema de la base de datos) y `context/cu.md` (casos de uso y flujos).
 
 ---
 
@@ -381,10 +394,13 @@ Antes de implementar un módulo, revisa `context/proyect_context.md` (arquitectu
    ```  
    O usa `npm.cmd run dev` en su lugar.
 
-2. **Conflicto de puertos (5432 o 6379 ocupados):**  
-   Si ya tienes PostgreSQL o Redis instalado localmente en tu sistema operativo fuera de Docker, cambia los puertos en `restaurantcloud/.env` (por ejemplo `POSTGRES_PORT=5433` y `REDIS_PORT=6380`) y reinicia con `docker compose up -d`.
+2. **Conflicto de puertos (3306 o 6379 ocupados):**  
+   Si ya tienes MySQL o Redis instalado localmente en tu sistema operativo fuera de Docker, cambia los puertos en `restaurantcloud/.env` (por ejemplo `MYSQL_PORT=3307` y `REDIS_PORT=6380`) y reinicia con `docker compose up -d`.
 
-3. **La API muestra error 500 o falta la clave:**  
+3. **Kong no arranca o la web no llega a la API:**  
+   Falta `JWT_PUBLIC_KEY` en `restaurantcloud/.env`. Repite el Paso 4.
+
+4. **La API muestra error 500 o falta la clave:**  
    Genera la clave de la aplicación con:  
    ```bash
    docker exec -it restaurantcloudIA_api php artisan key:generate --force
