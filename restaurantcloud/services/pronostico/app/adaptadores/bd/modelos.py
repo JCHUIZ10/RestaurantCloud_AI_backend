@@ -1,4 +1,4 @@
-"""RegistroModelos sobre PostgreSQL. Lo único que modifica de lo ya guardado es `estado` y `retirado_en` (migración 0002)."""
+"""RegistroModelos sobre MySQL. Lo único que modifica de lo ya guardado es `estado` y `retirado_en` (migración 0002)."""
 
 import json
 
@@ -19,8 +19,8 @@ REGISTRAR = text(
     INSERT INTO modelo_version (id, empresa_id, local_id, algoritmo, version_variables, datos_desde, datos_hasta,
                                 metricas, ficha, artefacto_uri, artefacto_sha256, estado, publicado_en)
     VALUES (:id, :empresa_id, :local_id, :algoritmo, :version_variables, :datos_desde, :datos_hasta,
-            CAST(:metricas AS jsonb), CAST(:ficha AS jsonb), :artefacto_uri, :artefacto_sha256, 'vigente', :publicado_en)
-    ON CONFLICT (id) DO UPDATE SET estado = 'vigente', retirado_en = NULL
+            :metricas, :ficha, :artefacto_uri, :artefacto_sha256, 'vigente', :publicado_en)
+    ON DUPLICATE KEY UPDATE estado = 'vigente', retirado_en = NULL
     """
 )
 
@@ -53,6 +53,6 @@ class RegistroModelosSql:
         return ModeloRegistrado(
             id=str(f["id"]), empresa_id=str(f["empresa_id"]), local_id=str(f["local_id"]), algoritmo=f["algoritmo"],
             version_variables=f["version_variables"], datos_desde=f["datos_desde"], datos_hasta=f["datos_hasta"],
-            metricas=f["metricas"], ficha=f["ficha"], artefacto_uri=f["artefacto_uri"],
+            metricas=json.loads(f["metricas"]), ficha=json.loads(f["ficha"]), artefacto_uri=f["artefacto_uri"],
             artefacto_sha256=f["artefacto_sha256"], publicado_en=f["publicado_en"],
         )

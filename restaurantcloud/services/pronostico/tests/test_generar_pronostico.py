@@ -1,5 +1,6 @@
 """El caso de uso completo con la base real y una fuente de series falsa."""
 
+import json
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -88,7 +89,7 @@ def test_pronostico_con_baseline_de_punta_a_punta(ejecutar, bd):
 def test_el_calendario_guardado_es_la_union_de_cierres_y_los_feriados_usados(ejecutar, bd):
     ejecutar(solicitud())
 
-    calendario = _filas(bd, "SELECT calendario FROM ejecucion")[0]["calendario"]
+    calendario = json.loads(_filas(bd, "SELECT calendario FROM ejecucion")[0]["calendario"])
     # El 25/12/2025 lo detecta la regla de respaldo (todo el local vendió 0); el 25/11/2026 lo envió el núcleo.
     assert calendario["dias_cerrados"] == ["2025-12-25", "2026-11-25"]
     assert "2025-12-25" in calendario["feriados"] and "2026-07-28" in calendario["feriados"]

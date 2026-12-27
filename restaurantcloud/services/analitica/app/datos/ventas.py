@@ -11,6 +11,8 @@ from uuid import UUID
 
 from sqlalchemy import Connection, text
 
+from app.datos.insercion import insertar_si_no_existe
+
 
 @dataclass(frozen=True)
 class TotalProducto:
@@ -35,10 +37,10 @@ def _por_fila(conexion: Connection, sentencia, filas: list[dict]) -> None:
 
 def bloquear_comprobante(conexion: Connection, comprobante_id: UUID) -> None:
     """Serializa los eventos de un mismo comprobante (la venta y su anulación pueden llegar a la vez)."""
-    conexion.execute(
-        text("SELECT pg_advisory_xact_lock(hashtextextended(:clave, 0))"),
-        {"clave": str(comprobante_id)},
-    )
+    clave = f"venta:{comprobante_id}"
+    if conexion.execute(text("SELECT GET_LOCK(:clave, 10)"), {"clave": clave}).scalar_one() != 1:
+        raise TimeoutError(f"No se pudo bloquear el comprobante {comprobante_id}.")
+    conexion.info.setdefault("bloqueos", []).append(clave)
 
 
 def tomar_anulacion_pendiente(conexion: Connection, comprobante_id: UUID) -> datetime | None:
@@ -59,7 +61,7 @@ def guardar_anulacion_pendiente(conexion: Connection, comprobante_id: UUID, anul
             """
             INSERT INTO anulacion_pendiente (comprobante_id, anulada_en)
             VALUES (:c, :anulada_en)
-            ON CONFLICT (comprobante_id) DO NOTHING
+            ON DUPLICATE KEY UPDATE comprobante_id = comprobante_id
             """
         ),
         {"c": comprobante_id, "anulada_en": anulada_en},
@@ -74,8 +76,8 @@ def insertar_venta(
     anulada_en: datetime | None,
 ) -> bool:
     """Inserta la venta. Devuelve False si ya existía (mismo comprobante)."""
-    insertada = conexion.execute(
-        text(
+    return insertar_si_no_existe(
+        conexion,
             """
             INSERT INTO venta (
                 comprobante_id, empresa_id, local_id, pedido_id, tipo, fecha, fecha_operativa,
@@ -86,10 +88,7 @@ def insertar_venta(
                 :mozo_id, :mozo_nombre, :comensales, :medio_pago, :subtotal_consumo, :descuento,
                 :monto_recargo, :total, :promocion_id, :estado, :anulada_en
             )
-            ON CONFLICT (comprobante_id) DO NOTHING
-            RETURNING comprobante_id
-            """
-        ),
+            """,
         {
             **valores,
             "empresa_id": empresa_id,
@@ -97,8 +96,7 @@ def insertar_venta(
             "estado": "anulada" if anulada_en else "vigente",
             "anulada_en": anulada_en,
         },
-    ).first()
-    return insertada is not None
+    )
 
 
 def insertar_items(
@@ -162,15 +160,17 @@ def registrar_productos_vistos(
             INSERT INTO producto_visto (
                 producto_id, empresa_id, local_id, nombre, categoria_nombre, primera_venta, ultima_venta
             ) VALUES (:producto_id, :empresa_id, :local_id, :nombre, :categoria_nombre, :fecha, :fecha)
-            ON CONFLICT (producto_id) DO UPDATE SET
-                primera_venta    = LEAST(producto_visto.primera_venta, EXCLUDED.primera_venta),
-                ultima_venta     = GREATEST(producto_visto.ultima_venta, EXCLUDED.ultima_venta),
-                nombre           = CASE WHEN EXCLUDED.ultima_venta >= producto_visto.ultima_venta
-                                        THEN EXCLUDED.nombre ELSE producto_visto.nombre END,
-                categoria_nombre = CASE WHEN EXCLUDED.ultima_venta >= producto_visto.ultima_venta
-                                        THEN EXCLUDED.categoria_nombre ELSE producto_visto.categoria_nombre END
-            WHERE producto_visto.local_id = EXCLUDED.local_id
-              AND producto_visto.empresa_id = EXCLUDED.empresa_id
+            -- MySQL asigna de izquierda a derecha: ultima_venta va al final porque las demás la comparan.
+            ON DUPLICATE KEY UPDATE
+                nombre           = IF(local_id = VALUES(local_id) AND empresa_id = VALUES(empresa_id)
+                                      AND VALUES(ultima_venta) >= ultima_venta, VALUES(nombre), nombre),
+                categoria_nombre = IF(local_id = VALUES(local_id) AND empresa_id = VALUES(empresa_id)
+                                      AND VALUES(ultima_venta) >= ultima_venta,
+                                      VALUES(categoria_nombre), categoria_nombre),
+                primera_venta    = IF(local_id = VALUES(local_id) AND empresa_id = VALUES(empresa_id),
+                                      LEAST(primera_venta, VALUES(primera_venta)), primera_venta),
+                ultima_venta     = IF(local_id = VALUES(local_id) AND empresa_id = VALUES(empresa_id),
+                                      GREATEST(ultima_venta, VALUES(ultima_venta)), ultima_venta)
             """
         ),
         [
@@ -202,9 +202,9 @@ def sumar_al_agregado_diario(
             """
             INSERT INTO venta_diaria_producto (local_id, producto_id, fecha_operativa, empresa_id, unidades, ingreso)
             VALUES (:local_id, :producto_id, :fecha, :empresa_id, :unidades, :ingreso)
-            ON CONFLICT (local_id, producto_id, fecha_operativa) DO UPDATE SET
-                unidades = venta_diaria_producto.unidades + EXCLUDED.unidades,
-                ingreso  = venta_diaria_producto.ingreso + EXCLUDED.ingreso
+            ON DUPLICATE KEY UPDATE
+                unidades = unidades + VALUES(unidades),
+                ingreso  = ingreso + VALUES(ingreso)
             """
         ),
         [
@@ -229,17 +229,24 @@ def marcar_venta_anulada(
     anulada_en: datetime,
 ) -> date | None:
     """Pasa la venta de `vigente` a `anulada`. Devuelve su jornada, o None si no había nada que anular."""
-    return conexion.execute(
+    parametros = {"c": comprobante_id, "empresa_id": empresa_id, "local_id": local_id}
+    jornada = conexion.execute(
         text(
             """
-            UPDATE venta SET estado = 'anulada', anulada_en = :anulada_en
+            SELECT fecha_operativa FROM venta
             WHERE comprobante_id = :c AND empresa_id = :empresa_id AND local_id = :local_id
               AND estado = 'vigente'
-            RETURNING fecha_operativa
+            FOR UPDATE
             """
         ),
-        {"c": comprobante_id, "empresa_id": empresa_id, "local_id": local_id, "anulada_en": anulada_en},
+        parametros,
     ).scalar_one_or_none()
+    if jornada is not None:
+        conexion.execute(
+            text("UPDATE venta SET estado = 'anulada', anulada_en = :anulada_en WHERE comprobante_id = :c"),
+            {"c": comprobante_id, "anulada_en": anulada_en},
+        )
+    return jornada
 
 
 def existe_venta(conexion: Connection, empresa_id: UUID, local_id: UUID, comprobante_id: UUID) -> bool:
@@ -261,7 +268,7 @@ def totales_de_la_venta(
         text(
             """
             SELECT producto_id, min(producto_nombre) AS nombre, min(categoria_nombre) AS categoria_nombre,
-                   sum(cantidad)::int AS unidades, sum(subtotal) AS ingreso
+                   CAST(sum(cantidad) AS SIGNED) AS unidades, sum(subtotal) AS ingreso
             FROM venta_item
             WHERE comprobante_id = :c AND local_id = :local_id
             GROUP BY producto_id

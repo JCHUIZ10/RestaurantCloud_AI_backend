@@ -10,7 +10,7 @@ import pytest
 
 APP = Path(__file__).resolve().parent.parent / "app"
 
-TECNOLOGIA = ("fastapi", "starlette", "sqlalchemy", "httpx", "psycopg")
+TECNOLOGIA = ("fastapi", "starlette", "sqlalchemy", "httpx", "pymysql")
 
 
 def _imports(archivo: Path) -> set[str]:
@@ -48,7 +48,7 @@ def test_el_dominio_no_depende_de_la_aplicacion():
 
 
 def test_la_api_no_conoce_los_adaptadores_ni_la_base():
-    prohibidos = ("sqlalchemy", "httpx", "psycopg", "app.adaptadores", "app.composicion")
+    prohibidos = ("sqlalchemy", "httpx", "pymysql", "app.adaptadores", "app.composicion")
 
     assert _violaciones("api", prohibidos) == []
 

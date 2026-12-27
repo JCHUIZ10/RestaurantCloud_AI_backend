@@ -2,7 +2,9 @@
 
 from uuid import UUID
 
-from sqlalchemy import Connection, text
+from sqlalchemy import Connection
+
+from app.datos.insercion import insertar_si_no_existe
 
 
 def registrar_evento_procesado(conexion: Connection, evento_id: UUID, tipo: str) -> bool:
@@ -10,14 +12,8 @@ def registrar_evento_procesado(conexion: Connection, evento_id: UUID, tipo: str)
 
     Debe ejecutarse en la misma transacción que aplica el evento: o se guardan ambas cosas o ninguna.
     """
-    nuevo = conexion.execute(
-        text(
-            """
-            INSERT INTO evento_procesado (evento_id, tipo) VALUES (:id, :tipo)
-            ON CONFLICT (evento_id) DO NOTHING
-            RETURNING evento_id
-            """
-        ),
+    return insertar_si_no_existe(
+        conexion,
+        "INSERT INTO evento_procesado (evento_id, tipo) VALUES (:id, :tipo)",
         {"id": evento_id, "tipo": tipo},
-    ).first()
-    return nuevo is not None
+    )

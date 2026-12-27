@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 
 from tests.ayudas import CLAVE_PUBLICA_PEM, SECRETO, carta_demo
 
@@ -30,6 +30,7 @@ os.environ["MIGRATIONS_DATABASE_URL"] = URL_ADMIN
 
 from fastapi.testclient import TestClient  # noqa: E402
 
+from app.datos.db import crear_motor  # noqa: E402
 from app.main import app  # noqa: E402
 
 TABLAS = (
@@ -46,7 +47,7 @@ def migrar():
 
 @pytest.fixture(scope="session")
 def motor_admin():
-    motor = create_engine(URL_ADMIN)
+    motor = crear_motor(URL_ADMIN)
     yield motor
     motor.dispose()
 
@@ -54,7 +55,10 @@ def motor_admin():
 @pytest.fixture(autouse=True)
 def limpiar(motor_admin, migrar):
     with motor_admin.begin() as conexion:
-        conexion.execute(text(f"TRUNCATE {TABLAS}"))
+        conexion.execute(text("SET FOREIGN_KEY_CHECKS = 0"))
+        for tabla in TABLAS.split(", "):
+            conexion.execute(text(f"TRUNCATE TABLE {tabla}"))
+        conexion.execute(text("SET FOREIGN_KEY_CHECKS = 1"))
 
 
 @pytest.fixture

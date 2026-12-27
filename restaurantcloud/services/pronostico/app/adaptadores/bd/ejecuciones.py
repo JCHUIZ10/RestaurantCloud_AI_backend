@@ -1,4 +1,4 @@
-"""RegistroEjecuciones sobre PostgreSQL. Solo inserta y lee: el usuario del servicio no puede hacer más (migración 0002)."""
+"""RegistroEjecuciones sobre MySQL. Solo inserta y lee: el usuario del servicio no puede hacer más (migración 0002)."""
 
 import json
 
@@ -16,20 +16,17 @@ INSERTAR_EJECUCION = text(
                            duracion_ms, dias_con_ventas)
     VALUES (:id, :solicitud_id, :empresa_id, :local_id, :solicitada_por, :modelo_version_id,
             :version_rc_pronostico, :jornada_actual, :fecha_inicio, :horizonte_dias, :datos_desde,
-            :datos_hasta, :huella_datos, CAST(:calendario AS jsonb), :datos_actualizados_hasta, :estado, :error,
+            :datos_hasta, :huella_datos, :calendario, :datos_actualizados_hasta, :estado, :error,
             :duracion_ms, :dias_con_ventas)
     """
 )
 
-# Una sola sentencia para todas las predicciones, en vez de una por fila: cada ida y vuelta a la base cuesta.
+# Una sola sentencia para todas las predicciones (PyMySQL agrupa las filas en un INSERT de varios VALUES).
 INSERTAR_PREDICCIONES = text(
     """
     INSERT INTO prediccion (ejecucion_id, producto_id, fecha, producto_nombre, unidades_p50, unidades_p90,
                             metodo, motivo)
-    SELECT :ejecucion_id, p, f, n, a, b, m, v
-    FROM unnest(CAST(:productos AS uuid[]), CAST(:fechas AS date[]), CAST(:nombres AS text[]),
-                CAST(:p50 AS numeric[]), CAST(:p90 AS numeric[]), CAST(:metodos AS text[]),
-                CAST(:motivos AS text[])) AS t(p, f, n, a, b, m, v)
+    VALUES (:ejecucion_id, :producto_id, :fecha, :nombre, :p50, :p90, :metodo, :motivo)
     """
 )
 
@@ -58,16 +55,13 @@ class RegistroEjecucionesSql:
             if e.predicciones:
                 conexion.execute(
                     INSERTAR_PREDICCIONES,
-                    {
-                        "ejecucion_id": e.id,
-                        "productos": [p.producto_id for p in e.predicciones],
-                        "fechas": [p.fecha for p in e.predicciones],
-                        "nombres": [p.nombre for p in e.predicciones],
-                        "p50": [p.p50 for p in e.predicciones],
-                        "p90": [p.p90 for p in e.predicciones],
-                        "metodos": [p.metodo for p in e.predicciones],
-                        "motivos": [p.motivo for p in e.predicciones],
-                    },
+                    [
+                        {
+                            "ejecucion_id": e.id, "producto_id": p.producto_id, "fecha": p.fecha, "nombre": p.nombre,
+                            "p50": p.p50, "p90": p.p90, "metodo": p.metodo, "motivo": p.motivo,
+                        }
+                        for p in e.predicciones
+                    ],
                 )
 
     def buscar_completada(self, solicitud_id: str) -> EjecucionGuardada | None:
@@ -101,7 +95,7 @@ class RegistroEjecucionesSql:
             id=str(fila["id"]), solicitud_id=str(fila["solicitud_id"]), empresa_id=str(fila["empresa_id"]),
             local_id=str(fila["local_id"]), solicitada_por=str(fila["solicitada_por"]),
             fecha_inicio=fila["fecha_inicio"], horizonte_dias=fila["horizonte_dias"], datos_desde=fila["datos_desde"],
-            datos_hasta=fila["datos_hasta"], huella_datos=fila["huella_datos"], calendario=fila["calendario"],
+            datos_hasta=fila["datos_hasta"], huella_datos=fila["huella_datos"], calendario=json.loads(fila["calendario"]),
             datos_actualizados_hasta=fila["datos_actualizados_hasta"], estado=fila["estado"], error=fila["error"],
             duracion_ms=fila["duracion_ms"], dias_con_ventas=fila["dias_con_ventas"], creada_en=fila["creada_en"],
             modelo=modelo,

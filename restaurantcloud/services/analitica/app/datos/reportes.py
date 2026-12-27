@@ -6,9 +6,10 @@ su `venta`. Solo cuentan como venta las `vigente`; las `anulada` (nota de crédi
 """
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import Connection, text
 
@@ -80,20 +81,27 @@ _VENTAS_DEL_PERIODO = """
 """
 
 
+def _desfase(zona_horaria: str) -> str:
+    """'-05:00' para America/Lima: MySQL no trae cargadas las zonas por nombre. Lima no tiene horario de verano."""
+    total = int(datetime.now(ZoneInfo(zona_horaria)).utcoffset().total_seconds() // 60)
+    horas, minutos = divmod(abs(total), 60)
+    return f"{'-' if total < 0 else '+'}{horas:02d}:{minutos:02d}"
+
+
 def totales(conexion: Connection, empresa_id: UUID, local_id: UUID, desde: date, hasta: date) -> TotalesVentas:
     fila = conexion.execute(
         text(
             f"""
             SELECT
-                COALESCE(SUM(total) FILTER (WHERE estado = 'vigente'), 0)               AS ventas_total,
-                COUNT(*) FILTER (WHERE estado = 'vigente')                              AS comprobantes,
-                COUNT(DISTINCT fecha_operativa) FILTER (WHERE estado = 'vigente')       AS dias_con_ventas,
-                COALESCE(SUM(comensales) FILTER (WHERE estado = 'vigente'), 0)          AS comensales,
-                COALESCE(SUM(total) FILTER (WHERE estado = 'vigente' AND comensales > 0), 0)
+                COALESCE(SUM(CASE WHEN estado = 'vigente' THEN total END), 0)               AS ventas_total,
+                COUNT(CASE WHEN estado = 'vigente' THEN 1 END)                              AS comprobantes,
+                COUNT(DISTINCT CASE WHEN estado = 'vigente' THEN fecha_operativa END)       AS dias_con_ventas,
+                CAST(COALESCE(SUM(CASE WHEN estado = 'vigente' THEN comensales END), 0) AS SIGNED)          AS comensales,
+                COALESCE(SUM(CASE WHEN estado = 'vigente' AND comensales > 0 THEN total END), 0)
                                                                                         AS total_con_comensales,
-                COALESCE(SUM(descuento) FILTER (WHERE estado = 'vigente'), 0)           AS descuentos,
-                COUNT(*) FILTER (WHERE estado = 'anulada')                              AS anulados_comprobantes,
-                COALESCE(SUM(total) FILTER (WHERE estado = 'anulada'), 0)               AS anulados_total
+                COALESCE(SUM(CASE WHEN estado = 'vigente' THEN descuento END), 0)           AS descuentos,
+                COUNT(CASE WHEN estado = 'anulada' THEN 1 END)                              AS anulados_comprobantes,
+                COALESCE(SUM(CASE WHEN estado = 'anulada' THEN total END), 0)               AS anulados_total
             {_VENTAS_DEL_PERIODO}
             """
         ),
@@ -133,7 +141,7 @@ def por_hora(
     filas = conexion.execute(
         text(
             f"""
-            SELECT EXTRACT(HOUR FROM fecha AT TIME ZONE :zona)::int AS hora,
+            SELECT HOUR(CONVERT_TZ(fecha, '+00:00', :zona)) AS hora,
                    COUNT(*) AS comprobantes, SUM(total) AS total
             {_VENTAS_DEL_PERIODO}
               AND estado = 'vigente'
@@ -141,7 +149,7 @@ def por_hora(
             ORDER BY 1
             """
         ),
-        {**_parametros(empresa_id, local_id, desde, hasta), "zona": zona_horaria},
+        {**_parametros(empresa_id, local_id, desde, hasta), "zona": _desfase(zona_horaria)},
     ).all()
     return [Franja(f.hora, f.comprobantes, f.total) for f in filas]
 
@@ -160,9 +168,9 @@ def ventas_por_producto(
             SELECT i.producto_id,
                    COALESCE(pv.nombre, MAX(i.producto_nombre))                 AS nombre,
                    COALESCE(pv.categoria_nombre, MAX(i.categoria_nombre))     AS categoria_nombre,
-                   SUM(i.cantidad)::int                                       AS unidades,
+                   CAST(SUM(i.cantidad) AS SIGNED)                            AS unidades,
                    SUM(i.subtotal)                                            AS ingreso,
-                   CASE WHEN BOOL_AND(i.costo_estandar IS NOT NULL)
+                   CASE WHEN MIN(i.costo_estandar IS NOT NULL) = 1
                         THEN SUM(i.costo_estandar * i.cantidad) END           AS costo
             FROM venta_item i
             JOIN venta v ON v.comprobante_id = i.comprobante_id
@@ -190,11 +198,11 @@ def ventas_por_mozo(
         text(
             f"""
             SELECT mozo_id,
-                   (ARRAY_AGG(mozo_nombre ORDER BY fecha DESC))[1]                   AS mozo_nombre,
-                   COUNT(*) FILTER (WHERE estado = 'vigente')                        AS comprobantes,
-                   COALESCE(SUM(total) FILTER (WHERE estado = 'vigente'), 0)         AS ventas_total,
-                   COALESCE(SUM(comensales) FILTER (WHERE estado = 'vigente'), 0)    AS comensales,
-                   COUNT(*) FILTER (WHERE estado = 'anulada')                        AS comprobantes_anulados
+                   SUBSTRING_INDEX(GROUP_CONCAT(mozo_nombre ORDER BY fecha DESC SEPARATOR '|'), '|', 1)                   AS mozo_nombre,
+                   COUNT(CASE WHEN estado = 'vigente' THEN 1 END)                        AS comprobantes,
+                   COALESCE(SUM(CASE WHEN estado = 'vigente' THEN total END), 0)         AS ventas_total,
+                   CAST(COALESCE(SUM(CASE WHEN estado = 'vigente' THEN comensales END), 0) AS SIGNED)    AS comensales,
+                   COUNT(CASE WHEN estado = 'anulada' THEN 1 END)                        AS comprobantes_anulados
             {_VENTAS_DEL_PERIODO}
             GROUP BY mozo_id
             """
@@ -212,11 +220,11 @@ def anulaciones_por_mozo(
         text(
             """
             SELECT mozo_id,
-                   (ARRAY_AGG(mozo_nombre ORDER BY anulado_en DESC))[1]      AS mozo_nombre,
+                   SUBSTRING_INDEX(GROUP_CONCAT(mozo_nombre ORDER BY anulado_en DESC SEPARATOR '|'), '|', 1)      AS mozo_nombre,
                    COUNT(*)                                                 AS cantidad,
                    COALESCE(SUM(monto_total), 0)                            AS monto,
-                   COUNT(*) FILTER (WHERE es_merma)                         AS mermas,
-                   COALESCE(SUM(costo_merma) FILTER (WHERE es_merma), 0)    AS costo_merma
+                   COUNT(CASE WHEN es_merma THEN 1 END)                         AS mermas,
+                   COALESCE(SUM(CASE WHEN es_merma THEN costo_merma END), 0)    AS costo_merma
             FROM anulacion
             WHERE empresa_id = :empresa_id AND local_id = :local_id
               AND fecha_operativa BETWEEN :desde AND :hasta

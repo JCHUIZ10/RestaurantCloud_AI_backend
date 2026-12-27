@@ -4,7 +4,7 @@ import uuid
 
 import pytest
 from sqlalchemy import text
-from sqlalchemy.exc import DBAPIError, IntegrityError, ProgrammingError
+from sqlalchemy.exc import DBAPIError, IntegrityError
 
 LOCAL = "00000000-0000-4000-8000-000000000010"
 EMPRESA = "00000000-0000-4000-8000-000000000001"
@@ -61,7 +61,7 @@ def _prediccion(conexion, ejecucion, *, p50=10, p90=14, metodo="modelo", motivo=
 
 
 def test_las_tres_tablas_existen_y_la_migracion_queda_en_la_ultima_version(bd):
-    tablas = {f[0] for f in bd.execute(text("SELECT tablename FROM pg_tables WHERE schemaname = 'public'"))}
+    tablas = {f[0] for f in bd.execute(text("SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE()"))}
     version = bd.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
 
     assert {"modelo_version", "ejecucion", "prediccion"} <= tablas
@@ -86,14 +86,14 @@ def test_un_local_puede_tener_varios_modelos_retirados_y_uno_vigente(bd):
 
 
 def test_el_estado_de_un_modelo_es_vigente_o_retirado(bd):
-    with pytest.raises(IntegrityError):
+    with pytest.raises(DBAPIError):
         _modelo(bd, estado="candidato")  # los candidatos no se registran: no llegan al servicio
 
 
 def test_el_horizonte_va_de_1_a_7(bd):
     _ejecucion(bd, horizonte=1)
     _ejecucion(bd, horizonte=7)
-    with pytest.raises(IntegrityError):
+    with pytest.raises(DBAPIError):
         _ejecucion(bd, horizonte=8)
 
 
@@ -144,7 +144,7 @@ def test_combinaciones_validas_de_metodo_y_motivo(bd, metodo, motivo):
     ],
 )
 def test_combinaciones_invalidas_de_metodo_y_motivo(bd, metodo, motivo):
-    with pytest.raises(IntegrityError):
+    with pytest.raises(DBAPIError):
         _prediccion(bd, _ejecucion(bd), metodo=metodo, motivo=motivo)
 
 
@@ -152,12 +152,12 @@ def test_p90_no_puede_ser_menor_que_p50(bd):
     ejecucion = _ejecucion(bd)
     _prediccion(bd, ejecucion, p50=5, p90=5, fecha="2026-11-21")  # igual está permitido
 
-    with pytest.raises(IntegrityError):
+    with pytest.raises(DBAPIError):
         _prediccion(bd, ejecucion, p50=5, p90=4.99, fecha="2026-11-22")
 
 
 def test_las_unidades_no_pueden_ser_negativas(bd):
-    with pytest.raises(IntegrityError):
+    with pytest.raises(DBAPIError):
         _prediccion(bd, _ejecucion(bd), p50=-1, p90=3)
 
 
@@ -200,9 +200,9 @@ def test_el_servicio_no_puede_modificar_ni_borrar_lo_ya_guardado(motor_app, bd, 
     _modelo(bd)
     bd.commit()
 
-    with pytest.raises(ProgrammingError) as error, motor_app.begin() as conexion:
+    with pytest.raises(DBAPIError) as error, motor_app.begin() as conexion:
         conexion.execute(text(sentencia))
-    assert "permission denied" in str(error.value).lower() or "permiso denegado" in str(error.value).lower()
+    assert "command denied" in str(error.value)
 
 
 def test_el_servicio_solo_puede_cambiar_el_estado_de_un_modelo(motor_app, bd):

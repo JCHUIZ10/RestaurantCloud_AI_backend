@@ -133,7 +133,7 @@ def test_la_primera_peticion_carga_verifica_y_registra_el_modelo_como_vigente(pr
     assert registrados(bd) == {repo.version: "vigente"}
     fila = bd.execute(text("SELECT * FROM modelo_version")).mappings().one()
     assert fila["artefacto_sha256"] == repo.sha and fila["empresa_id"] and fila["version_variables"] == "1"
-    assert fila["metricas"]["aprobada"] is True and fila["ficha"]["modelo_version"] == repo.version
+    assert json.loads(fila["metricas"])["aprobada"] is True and json.loads(fila["ficha"])["modelo_version"] == repo.version
     assert fila["artefacto_uri"] == f"file:///repositorio/modelos/{LOCAL}/{repo.version}"
 
 

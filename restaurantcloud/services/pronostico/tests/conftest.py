@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 from sqlalchemy.engine import make_url
 
 SECRETO = "secreto-de-pruebas"
@@ -37,6 +37,7 @@ os.environ["APP_DB_USER"] = make_url(URL_APP).username
 
 from fastapi.testclient import TestClient  # noqa: E402
 
+from app.adaptadores.bd.conexion import crear_motor  # noqa: E402
 from app.main import app  # noqa: E402
 
 TABLAS = "prediccion, ejecucion, modelo_version"
@@ -51,7 +52,7 @@ def migrar():
 
 @pytest.fixture(scope="session")
 def motor_admin():
-    motor = create_engine(URL_ADMIN)
+    motor = crear_motor(URL_ADMIN)
     yield motor
     motor.dispose()
 
@@ -59,7 +60,7 @@ def motor_admin():
 @pytest.fixture(scope="session")
 def motor_app():
     """Con el mismo usuario y los mismos permisos que tiene el servicio."""
-    motor = create_engine(URL_APP)
+    motor = crear_motor(URL_APP)
     yield motor
     motor.dispose()
 
@@ -67,7 +68,10 @@ def motor_app():
 @pytest.fixture(autouse=True)
 def limpiar(motor_admin, migrar):
     with motor_admin.begin() as conexion:
-        conexion.execute(text(f"TRUNCATE {TABLAS}"))
+        conexion.execute(text("SET FOREIGN_KEY_CHECKS = 0"))
+        for tabla in TABLAS.split(", "):
+            conexion.execute(text(f"TRUNCATE TABLE {tabla}"))
+        conexion.execute(text("SET FOREIGN_KEY_CHECKS = 1"))
 
 
 @pytest.fixture

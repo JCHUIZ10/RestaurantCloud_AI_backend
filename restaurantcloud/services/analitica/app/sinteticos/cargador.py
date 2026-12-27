@@ -82,12 +82,16 @@ def _reconstruir_productos_vistos(conexion: Connection, empresa_id: UUID, local_
         text(
             """
             INSERT INTO producto_visto (producto_id, empresa_id, local_id, nombre, categoria_nombre, primera_venta, ultima_venta)
-            SELECT DISTINCT ON (producto_id) producto_id, :e, :l, producto_nombre, categoria_nombre,
-                   min(fecha_operativa) OVER (PARTITION BY producto_id),
-                   max(fecha_operativa) OVER (PARTITION BY producto_id)
-            FROM venta_item
-            WHERE local_id = :l
-            ORDER BY producto_id, fecha_operativa DESC, id DESC
+            SELECT producto_id, :e, :l, producto_nombre, categoria_nombre, primera, ultima
+            FROM (
+                SELECT producto_id, producto_nombre, categoria_nombre,
+                       min(fecha_operativa) OVER (PARTITION BY producto_id) AS primera,
+                       max(fecha_operativa) OVER (PARTITION BY producto_id) AS ultima,
+                       row_number() OVER (PARTITION BY producto_id ORDER BY fecha_operativa DESC, id DESC) AS orden
+                FROM venta_item
+                WHERE local_id = :l
+            ) AS recientes
+            WHERE orden = 1
             """
         ),
         {"e": empresa_id, "l": local_id},
