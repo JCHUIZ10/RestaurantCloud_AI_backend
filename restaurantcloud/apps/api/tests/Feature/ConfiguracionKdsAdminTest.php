@@ -126,9 +126,7 @@ class ConfiguracionKdsAdminTest extends TestCase
 
         // Otro administrador guarda después. El trigger fija updated_at a NOW() (inicio de la transacción del test,
         // que no avanza), así que se desactiva solo para simular el instante posterior.
-        DB::unprepared('ALTER TABLE configuracion_kds DISABLE TRIGGER trg_set_updated_at');
         DB::table('configuracion_kds')->where('local_id', $this->localId)->update(['updated_at' => Carbon::parse($version)->addMinute()]);
-        DB::unprepared('ALTER TABLE configuracion_kds ENABLE TRIGGER trg_set_updated_at');
 
         $this->putJson('/api/v1/admin/configuracion-kds', [...$this->parametros, 'tiempo_maximo_pase_min' => 9, 'updated_at' => $version], $this->headers())
             ->assertStatus(409)

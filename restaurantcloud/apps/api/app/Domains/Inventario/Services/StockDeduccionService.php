@@ -3,6 +3,7 @@
 namespace App\Domains\Inventario\Services;
 
 use App\Domains\Carta\Services\CartaPublicaService;
+use App\Support\FuncionesBd;
 use Illuminate\Support\Facades\DB;
 
 class StockDeduccionService
@@ -32,20 +33,7 @@ class StockDeduccionService
     public function descontarRecetaItem(string $pedidoItemId, string $usuarioId): array
     {
         return DB::transaction(function () use ($pedidoItemId, $usuarioId) {
-            $resultado = DB::selectOne(
-                'SELECT fn_inventario_descontar_receta(?, ?) AS payload',
-                [$pedidoItemId, $usuarioId]
-            );
-
-            if (! $resultado || ! isset($resultado->payload)) {
-                return [
-                    'pedido_item_id' => $pedidoItemId,
-                    'descontado' => false,
-                    'mensaje' => 'Error al ejecutar deducción de receta en base de datos.',
-                ];
-            }
-
-            $payload = json_decode($resultado->payload, true) ?: [];
+            $payload = FuncionesBd::descontarReceta($pedidoItemId, $usuarioId);
             $this->invalidarCarta($pedidoItemId, $payload);
 
             return $payload;
@@ -58,20 +46,7 @@ class StockDeduccionService
     public function revertirRecetaItem(string $pedidoItemId, string $usuarioId): array
     {
         return DB::transaction(function () use ($pedidoItemId, $usuarioId) {
-            $resultado = DB::selectOne(
-                'SELECT fn_inventario_revertir_receta(?, ?) AS payload',
-                [$pedidoItemId, $usuarioId]
-            );
-
-            if (! $resultado || ! isset($resultado->payload)) {
-                return [
-                    'pedido_item_id' => $pedidoItemId,
-                    'revertido' => false,
-                    'mensaje' => 'Error al revertir receta en base de datos.',
-                ];
-            }
-
-            $payload = json_decode($resultado->payload, true) ?: [];
+            $payload = FuncionesBd::revertirReceta($pedidoItemId, $usuarioId);
             $this->invalidarCarta($pedidoItemId, $payload);
 
             return $payload;

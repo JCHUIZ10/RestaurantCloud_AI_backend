@@ -943,7 +943,7 @@ class CocinaController extends Controller
             ->whereNotNull('pi.fecha_inicio_coccion')
             ->whereNotNull('pi.fecha_listo_cocina')
             ->where('pi.fecha_listo_cocina', '>=', $hoy)
-            ->selectRaw('AVG(EXTRACT(EPOCH FROM (pi.fecha_listo_cocina - pi.fecha_inicio_coccion)) / 60) as tiempo_promedio')
+            ->selectRaw('AVG(TIMESTAMPDIFF(SECOND, pi.fecha_inicio_coccion, pi.fecha_listo_cocina) / 60) as tiempo_promedio')
             ->value('tiempo_promedio');
 
         $tiempoPromedioMin = $promedioCoccion !== null ? round((float) $promedioCoccion, 1) : 10.0;

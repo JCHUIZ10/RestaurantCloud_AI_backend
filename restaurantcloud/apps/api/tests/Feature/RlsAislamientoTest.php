@@ -7,6 +7,7 @@ use App\Domains\Caja\Services\ComprobanteDigitalService;
 use App\Domains\Tenant\Services\LocalService;
 use App\Domains\Tenant\Services\TenantProvisioningService;
 use App\Mail\CodigoRecuperacionMail;
+use App\Support\ContextoBd;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -51,6 +52,9 @@ class RlsAislamientoTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        if (! ContextoBd::usaRls()) {
+            $this->markTestSkipped('RLS solo existe en PostgreSQL.');
+        }
 
         $this->assertTrue(
             DB::table('pg_roles')->where('rolname', self::ROL)->exists(),

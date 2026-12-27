@@ -212,9 +212,7 @@ class PoliticasReservaAdminTest extends TestCase
 
         // Otro administrador guarda después. El trigger de la tabla fija updated_at a NOW() (inicio de la
         // transacción de este test, que no avanza), así que se desactiva solo para simular el instante posterior.
-        DB::unprepared('ALTER TABLE politicas_reserva DISABLE TRIGGER trg_set_updated_at');
         DB::table('politicas_reserva')->where('local_id', $this->localId)->update(['updated_at' => Carbon::parse($version)->addMinute()]);
-        DB::unprepared('ALTER TABLE politicas_reserva ENABLE TRIGGER trg_set_updated_at');
 
         $this->putJson('/api/v1/admin/reservas/politicas', [...$this->parametros, 'duracion_reserva_min' => 60, 'updated_at' => $version], $this->headers())
             ->assertStatus(409)

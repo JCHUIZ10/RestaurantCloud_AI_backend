@@ -115,7 +115,7 @@ class CartaPublicaTest extends TestCase
             'nombre' => 'Promo Test '.Str::random(8),
             'tipo_descuento' => 'porcentaje',
             'valor' => 10,
-            'dias_semana' => '{1,2,3,4,5,6,7}',
+            'dias_semana' => '[1,2,3,4,5,6,7]',
             'fecha_inicio' => Carbon::now('America/Lima')->subDay()->toDateString(),
             'fecha_fin' => Carbon::now('America/Lima')->addDays(5)->toDateString(),
             'tipo_limite_usos' => 'sin_limite',
@@ -265,7 +265,7 @@ class CartaPublicaTest extends TestCase
         $pausada = $this->crearPromocion(['activa' => false]);
         $agotada = $this->crearPromocion(['tipo_limite_usos' => 'global', 'limite_usos' => 5, 'usos_actuales' => 5]);
         $otrosDias = collect([1, 2, 3, 4, 5, 6, 7])->reject(fn ($dia) => $dia === $hoy->dayOfWeekIso)->implode(',');
-        $otroDia = $this->crearPromocion(['dias_semana' => '{'.$otrosDias.'}']);
+        $otroDia = $this->crearPromocion(['dias_semana' => '['.$otrosDias.']']);
 
         $ids = collect($this->carta()->assertOk()->json('datos.promociones'))->pluck('id')->all();
 

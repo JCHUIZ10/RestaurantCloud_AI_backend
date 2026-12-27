@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Domains\Suscripcion\Services\CobroSuscripcionService;
 use App\Support\ApiResponse;
+use App\Support\ContextoBd;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -86,6 +87,8 @@ class TenantContext
 
     private function setConfig(string $key, string $value): void
     {
-        DB::select('SELECT set_config(?, ?, true)', [$key, $value]);
+        if (ContextoBd::usaRls()) {
+            DB::select('SELECT set_config(?, ?, true)', [$key, $value]);
+        }
     }
 }

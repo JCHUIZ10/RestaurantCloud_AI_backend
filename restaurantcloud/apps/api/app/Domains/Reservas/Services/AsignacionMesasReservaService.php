@@ -48,7 +48,7 @@ class AsignacionMesasReservaService
             ->when($excluirReservaId, fn ($consulta) => $consulta->where('r.id', '!=', $excluirReservaId))
             ->where(function ($q) use ($ventanaInicio, $ventanaFin, $duracion) {
                 $q->where('r.fecha_hora', '<', $ventanaFin)
-                    ->whereRaw("r.fecha_hora + interval '{$duracion} minutes' > ?", [$ventanaInicio]);
+                    ->whereRaw("r.fecha_hora + INTERVAL {$duracion} MINUTE > ?", [$ventanaInicio]);
             })
             ->select('rm.mesa_id', 'r.cliente_nombre', 'r.fecha_hora')
             ->get()

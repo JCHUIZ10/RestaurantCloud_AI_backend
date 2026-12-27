@@ -57,7 +57,7 @@ class PersonalService
             ->whereIn('mozo_id', $ids)
             ->whereIn('estado', self::ESTADOS_PEDIDO_ABIERTO)
             ->groupBy('mozo_id')
-            ->selectRaw('mozo_id, COUNT(DISTINCT mesa_id)::int AS total')
+            ->selectRaw('mozo_id, COUNT(DISTINCT mesa_id) AS total')
             ->pluck('total', 'mozo_id');
         $cajerosConCaja = DB::table('caja')
             ->where('local_id', $localId)
@@ -389,7 +389,7 @@ class PersonalService
             ->where('u.id', '!=', $excluirId)
             ->groupBy('u.id', 'u.nombre')
             ->orderBy('u.nombre')
-            ->selectRaw('u.id, u.nombre, COUNT(DISTINCT p.mesa_id)::int AS mesas_activas_count')
+            ->selectRaw('u.id, u.nombre, COUNT(DISTINCT p.mesa_id) AS mesas_activas_count')
             ->get()
             ->map(fn (object $mozo): array => [
                 'id' => $mozo->id,
@@ -471,10 +471,10 @@ class PersonalService
             ->where('estado', 'activo')
             ->whereIn('rol', self::ROLES_OPERATIVOS)
             ->selectRaw(<<<'SQL'
-                COUNT(*)::int as total,
-                COUNT(*) FILTER (WHERE rol = 'mozo')::int as mozos,
-                COUNT(*) FILTER (WHERE rol = 'cocina')::int as cocina,
-                COUNT(*) FILTER (WHERE rol = 'cajero')::int as cajeros
+                COUNT(*) as total,
+                COUNT(CASE WHEN rol = 'mozo' THEN 1 END) as mozos,
+                COUNT(CASE WHEN rol = 'cocina' THEN 1 END) as cocina,
+                COUNT(CASE WHEN rol = 'cajero' THEN 1 END) as cajeros
                 SQL)
             ->first();
 

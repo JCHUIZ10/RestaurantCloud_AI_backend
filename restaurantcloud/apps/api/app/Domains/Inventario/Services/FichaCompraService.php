@@ -5,6 +5,7 @@ namespace App\Domains\Inventario\Services;
 use App\Domains\Admin\Exceptions\FinanzasException;
 use App\Domains\Caja\Services\EgresoGavetaService;
 use App\Domains\Carta\Services\CartaPublicaService;
+use App\Support\FuncionesBd;
 use App\Support\Identificador;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -33,18 +34,18 @@ class FichaCompraService
             ->where('estado', 'registrada')
             ->whereRaw('EXTRACT(YEAR FROM fecha_emision) = EXTRACT(YEAR FROM CURRENT_DATE)')
             ->whereRaw('EXTRACT(MONTH FROM fecha_emision) = EXTRACT(MONTH FROM CURRENT_DATE)')
-            ->selectRaw('COALESCE(SUM(total), 0)::numeric as gasto_mes_total')
-            ->selectRaw('COUNT(*)::int as total_compras_mes')
-            ->selectRaw("COALESCE(SUM(CASE WHEN tipo_comprobante = 'factura' THEN impuestos ELSE 0 END), 0)::numeric as facturas_con_igv_monto")
+            ->selectRaw('COALESCE(SUM(total), 0) as gasto_mes_total')
+            ->selectRaw('COUNT(*) as total_compras_mes')
+            ->selectRaw("COALESCE(SUM(CASE WHEN tipo_comprobante = 'factura' THEN impuestos ELSE 0 END), 0) as facturas_con_igv_monto")
             ->first();
 
         // Gasto mes anterior para variación porcentual
         $statsMesAnterior = DB::table('ficha_compra')
             ->where('local_id', $localId)
             ->where('estado', 'registrada')
-            ->whereRaw("fecha_emision >= (DATE_TRUNC('month', CURRENT_DATE) - INTERVAL '1 month')")
-            ->whereRaw("fecha_emision < DATE_TRUNC('month', CURRENT_DATE)")
-            ->selectRaw('COALESCE(SUM(total), 0)::numeric as gasto_mes_anterior')
+            ->whereRaw("fecha_emision >= (DATE_FORMAT(CURRENT_DATE, '%Y-%m-01') - INTERVAL 1 MONTH)")
+            ->whereRaw("fecha_emision < DATE_FORMAT(CURRENT_DATE, '%Y-%m-01')")
+            ->selectRaw('COALESCE(SUM(total), 0) as gasto_mes_anterior')
             ->first();
 
         $gastoMesActual = (float) ($statsMesActual->gasto_mes_total ?? 0);
@@ -133,7 +134,7 @@ class FichaCompraService
                 'p.nombre as proveedor_nombre',
                 'p.telefono as proveedor_telefono',
                 DB::raw("COALESCE(u.nombre, 'Administrador') as registrado_por_nombre"),
-                DB::raw('(SELECT COUNT(*)::int FROM ficha_compra_detalle WHERE ficha_compra_id = fc.id) as cantidad_items'),
+                DB::raw('(SELECT COUNT(*) FROM ficha_compra_detalle WHERE ficha_compra_id = fc.id) as cantidad_items'),
             ])
             ->orderBy('fc.fecha_emision', 'desc')
             ->orderBy('fc.created_at', 'desc')
@@ -176,7 +177,7 @@ class FichaCompraService
                 'p.direccion as proveedor_direccion',
                 DB::raw("COALESCE(u.nombre, 'Administrador') as registrado_por_nombre"),
                 'ua.nombre as anulado_por_nombre',
-                DB::raw('(SELECT COUNT(*)::int FROM ficha_compra_detalle WHERE ficha_compra_id = fc.id) as cantidad_items'),
+                DB::raw('(SELECT COUNT(*) FROM ficha_compra_detalle WHERE ficha_compra_id = fc.id) as cantidad_items'),
             ])
             ->first();
 
@@ -709,7 +710,7 @@ class FichaCompraService
 
         // Ejecutar función PL/pgSQL atómica. Si el efectivo salió de la gaveta, el turno se bloquea mientras se
         // anula: un cierre simultáneo no puede archivar en su Reporte Z una compra que se está anulando.
-        $resultadoJson = DB::transaction(function () use ($ficha, $id, $usuarioId, $motivo) {
+        $resultado = DB::transaction(function () use ($ficha, $id, $usuarioId, $motivo) {
             // Una compra a crédito pagada con efectivo de la gaveta ata el pago, no la compra, al turno
             $origenEfectivo = $ficha->pago_origen_efectivo ?? $ficha->origen_efectivo;
             $cajaPagoId = $ficha->pago_caja_id ?? $ficha->caja_id;
@@ -728,14 +729,10 @@ class FichaCompraService
                 }
             }
 
-            return DB::selectOne(
-                'SELECT fn_inventario_anular_compra(?, ?, ?) as res',
-                [$id, $usuarioId, $motivo]
-            );
+            return FuncionesBd::anularCompra($id, $usuarioId, $motivo);
         });
 
-        $res = json_decode($resultadoJson->res ?? '{}', true);
-        CartaPublicaService::invalidarTrasInventario($localId, $res ?: []);
+        CartaPublicaService::invalidarTrasInventario($localId, $resultado);
 
         return $this->detalle($id, $localId);
     }

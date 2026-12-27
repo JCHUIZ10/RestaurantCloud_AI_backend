@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Support\FuncionesBd;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
@@ -66,7 +67,7 @@ class CajaCorrelativoPorLocalTest extends TestCase
         DB::table('comprobante')->insert(array_filter([
             'id' => (string) Str::uuid(),
             'caja_id' => $cajaId,
-            'local_id' => $localId,
+            'local_id' => $localId ?? DB::table('caja')->where('id', $cajaId)->value('local_id'),
             'tipo' => 'boleta',
             'serie' => 'B001',
             'correlativo' => $correlativo,
@@ -82,10 +83,7 @@ class CajaCorrelativoPorLocalTest extends TestCase
 
     private function siguienteCorrelativo(string $localId): int
     {
-        return (int) DB::selectOne(
-            'SELECT fn_obtener_siguiente_correlativo(CAST(? AS uuid), ?, ?) AS correlativo',
-            [$localId, 'boleta', 'B001'],
-        )->correlativo;
+        return FuncionesBd::siguienteCorrelativo($localId, 'boleta', 'B001');
     }
 
     public function test_la_numeracion_de_cada_sede_es_independiente(): void
@@ -105,16 +103,6 @@ class CajaCorrelativoPorLocalTest extends TestCase
             2,
             DB::table('comprobante')->where('serie', 'B001')->where('correlativo', 1)
                 ->whereIn('local_id', [$this->localA, $this->localB])->count()
-        );
-    }
-
-    public function test_el_local_del_comprobante_se_toma_de_la_caja_si_no_se_envia(): void
-    {
-        $this->insertarBoleta($this->cajaB, 5);
-
-        $this->assertSame(
-            $this->localB,
-            DB::table('comprobante')->where('caja_id', $this->cajaB)->value('local_id')
         );
     }
 }

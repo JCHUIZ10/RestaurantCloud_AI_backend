@@ -250,6 +250,7 @@ class MermasYNotaCreditoStockTest extends TestCase
             'id' => $compPubId,
             'pedido_id' => $pedidoId,
             'caja_id' => $cajaId,
+            'local_id' => DB::table('caja')->where('id', $cajaId)->value('local_id'),
             'tipo' => $tipo,
             'serie' => $serie,
             'correlativo' => $correlativo,
@@ -435,6 +436,7 @@ class MermasYNotaCreditoStockTest extends TestCase
         // 3. Movimiento de egreso en caja_movimiento
         $this->assertDatabaseHas('caja_movimiento', [
             'caja_id' => $cajaId,
+            'local_id' => DB::table('caja')->where('id', $cajaId)->value('local_id'),
             'tipo' => 'egreso_devolucion',
             'monto' => -52.00,
             'metodo_pago' => 'efectivo',

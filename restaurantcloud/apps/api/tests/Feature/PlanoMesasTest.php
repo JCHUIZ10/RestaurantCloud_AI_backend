@@ -28,9 +28,6 @@ class PlanoMesasTest extends TestCase
     {
         parent::setUp();
         $this->withoutMiddleware(RedisTokenAuth::class);
-        DB::select("SELECT set_config('app.current_user_role', 'admin_saas', true)");
-        DB::select("SELECT set_config('app.current_local_id', '', true)");
-        DB::select("SELECT set_config('app.current_empresa_id', '', true)");
 
         $plan = (array) DB::table('plan')->first();
         $this->assertNotEmpty($plan, 'Se requieren los catálogos iniciales, sin modificar sus registros.');
@@ -132,7 +129,7 @@ class PlanoMesasTest extends TestCase
             ->assertCreated()->assertJsonPath('datos.mesas_creadas', 2);
     }
 
-    public function test_cuota_de_mesas_y_pisos_es_por_sede_y_restaura_contexto(): void
+    public function test_cuota_de_mesas_y_pisos_es_por_sede(): void
     {
         $otroPiso = $this->piso($this->otroLocalId);
         DB::table('mesa')->insert(['id' => (string) Str::uuid(), 'local_id' => $this->otroLocalId,
@@ -142,7 +139,6 @@ class PlanoMesasTest extends TestCase
             ->assertJsonPath('datos.cuota_mesas.mesas_activas_local', 0)
             ->assertJsonPath('datos.cuota_mesas.pisos_activos_local', 1)
             ->assertJsonCount(1, 'datos.pisos')->assertJsonPath('datos.pisos.0.total_mesas', 0);
-        $this->assertSame($this->localId, DB::selectOne("SELECT current_setting('app.current_local_id') AS id")->id);
         $this->postJson("/api/v1/admin/pisos/{$this->pisoId}/mesas", $this->datosMesa())->assertCreated();
         $this->postJson("/api/v1/admin/pisos/{$this->pisoId}/mesas", $this->datosMesa(['numero' => '02', 'posicion_x' => 1]))->assertForbidden();
         $this->postJson('/api/v1/admin/pisos', ['nombre' => 'Extra', 'columnas' => 1, 'filas' => 1])->assertCreated();

@@ -7,6 +7,7 @@ use App\Domains\Tenant\Exceptions\EnlaceActivacionException;
 use App\Mail\ActivacionCuentaMail;
 use App\Support\ContextoBd;
 use App\Support\CorreoTransaccional;
+use App\Support\FuncionesBd;
 use App\Support\Identificador;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +35,8 @@ class TenantProvisioningService
     {
         $numeroNormalizado = mb_strtolower($numeroOperacion);
 
-        DB::select('SELECT pg_advisory_xact_lock(hashtext(?))', ["voucher:{$origenPago}:{$numeroNormalizado}"]);
+        // Serializa las altas con voucher bloqueando siempre la misma fila.
+        DB::table('plan')->orderBy('id')->limit(1)->lockForUpdate()->get(['id']);
 
         $yaUsado = DB::table('pago')
             ->where('estado', 'exitoso')
@@ -204,6 +206,7 @@ class TenantProvisioningService
                 'nota' => 'Cobro inicial por alta de suscripción en plataforma SaaS',
                 'created_at' => now(),
             ]);
+            FuncionesBd::numerarRecibo($pagoId);
 
             // E. Asignar Espacio en MinIO S3
             $this->tenantStorage->inicializarEspacioTenant($empresaId, [
@@ -415,6 +418,7 @@ class TenantProvisioningService
                     'nota' => $datos['nota_administrativa'] ?? 'Alta manual corporativa B2B (sin nota de respaldo)',
                     'created_at' => now(),
                 ]);
+                FuncionesBd::numerarRecibo($pagoId);
             }
 
             // F. Inicializar Espacio en MinIO S3

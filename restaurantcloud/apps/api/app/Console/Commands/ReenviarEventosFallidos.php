@@ -130,10 +130,10 @@ class ReenviarEventosFallidos extends Command
 
                 DB::update(<<<SQL
                     UPDATE outbox_entrega oe
-                       SET estado = 'pendiente', intentos = 0, fallos_receptor = 0, fallando_desde = NULL,
-                           proximo_intento_en = ev.created_at, reenvios = oe.reenvios + 1
-                      FROM outbox_event ev
-                     WHERE ev.id = oe.evento_id AND oe.id IN ({$marcas})
+                       JOIN outbox_event ev ON ev.id = oe.evento_id
+                       SET oe.estado = 'pendiente', oe.intentos = 0, oe.fallos_receptor = 0, oe.fallando_desde = NULL,
+                           oe.proximo_intento_en = ev.created_at, oe.reenvios = oe.reenvios + 1
+                       WHERE oe.id IN ({$marcas})
                 SQL, $lote);
 
                 DB::update(<<<SQL

@@ -28,13 +28,13 @@ class AnulacionAuditoriaService
         }
 
         $kpisRaw = $kpiQuery->selectRaw('
-            COUNT(*)::INT as total_anulaciones,
+            COUNT(*) as total_anulaciones,
             COALESCE(SUM(monto_total), 0) as monto_total,
-            COALESCE(COUNT(*) FILTER (WHERE es_merma = true), 0)::INT as con_merma_cantidad,
-            COALESCE(SUM(costo_merma) FILTER (WHERE es_merma = true), 0) as costo_merma_total,
-            COUNT(DISTINCT mesa_numero)::INT as mesas_afectadas,
-            COALESCE(COUNT(*) FILTER (WHERE revisado = false), 0)::INT as pendientes_revision,
-            COALESCE(COUNT(*) FILTER (WHERE tipo_anulacion = \'comanda_completa\'), 0)::INT as comandas_totales
+            COALESCE(COUNT(CASE WHEN es_merma = true THEN 1 END), 0) as con_merma_cantidad,
+            COALESCE(SUM(CASE WHEN es_merma = true THEN costo_merma END), 0) as costo_merma_total,
+            COUNT(DISTINCT mesa_numero) as mesas_afectadas,
+            COALESCE(COUNT(CASE WHEN revisado = false THEN 1 END), 0) as pendientes_revision,
+            COALESCE(COUNT(CASE WHEN tipo_anulacion = \'comanda_completa\' THEN 1 END), 0) as comandas_totales
         ')->first();
 
         // 2. Consulta filtrada de anulaciones
@@ -70,13 +70,13 @@ class AnulacionAuditoriaService
                 : null;
 
             $query->where(function ($q) use ($term, $sufijoCodigo) {
-                $q->where('pa.producto_nombre', 'ILIKE', $term)
-                    ->orWhere('pa.mesa_numero', 'ILIKE', $term)
-                    ->orWhere('pa.motivo_detalle', 'ILIKE', $term)
-                    ->orWhere('pa.mozo_nombre', 'ILIKE', $term);
+                $q->where('pa.producto_nombre', 'like', $term)
+                    ->orWhere('pa.mesa_numero', 'like', $term)
+                    ->orWhere('pa.motivo_detalle', 'like', $term)
+                    ->orWhere('pa.mozo_nombre', 'like', $term);
 
                 if ($sufijoCodigo !== null) {
-                    $q->orWhereRaw("REPLACE(pa.id::text, '-', '') ILIKE ?", ['%'.$sufijoCodigo]);
+                    $q->orWhereRaw("REPLACE(pa.id, '-', '') LIKE ?", ['%'.$sufijoCodigo]);
                 }
             });
         }

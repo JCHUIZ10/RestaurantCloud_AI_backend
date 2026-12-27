@@ -20,9 +20,6 @@ class CategoriaOrdenTest extends TestCase
     {
         parent::setUp();
         $this->withoutMiddleware(RedisTokenAuth::class);
-        DB::select("SELECT set_config('app.current_user_role', 'admin_saas', true)");
-        DB::select("SELECT set_config('app.current_local_id', '', true)");
-        DB::select("SELECT set_config('app.current_empresa_id', '', true)");
 
         $this->empresaId = (string) Str::uuid();
         DB::table('empresa')->insert([

@@ -3,6 +3,7 @@
 namespace App\Domains\Suscripcion\Services;
 
 use App\Domains\Suscripcion\Exceptions\CambioPlanException;
+use App\Support\FuncionesBd;
 use App\Support\Identificador;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -98,6 +99,7 @@ class CambioPlanService
                     'nota' => "Upgrade de Plan {$actual->nombre} a Plan {$nuevo->nombre} (prorrateo)",
                     'created_at' => now(),
                 ]);
+                FuncionesBd::numerarRecibo($pagoId);
             }
 
             DB::table('suscripcion')->where('id', $suscripcion->id)->update(['plan_id' => $nuevo->id, 'updated_at' => now()]);

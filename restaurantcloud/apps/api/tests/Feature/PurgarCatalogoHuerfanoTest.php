@@ -63,17 +63,12 @@ class PurgarCatalogoHuerfanoTest extends TestCase
         return $archivo;
     }
 
-    /** Un trigger de la tabla fuerza updated_at = NOW() en cada UPDATE: se suspende solo para simular antigüedad. */
+    /** Fija las fechas a mano para simular antigüedad. */
     private function envejecer(Archivo $archivo, int $horas): void
     {
         $fecha = now()->subHours($horas);
 
-        DB::statement('SET session_replication_role = replica');
-        try {
-            DB::table('archivo')->where('id', $archivo->id)->update(['created_at' => $fecha, 'updated_at' => $fecha]);
-        } finally {
-            DB::statement('SET session_replication_role = DEFAULT');
-        }
+        DB::table('archivo')->where('id', $archivo->id)->update(['created_at' => $fecha, 'updated_at' => $fecha]);
     }
 
     private function crearProductoConFoto(string $key): string

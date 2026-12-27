@@ -3,6 +3,7 @@
 namespace App\Domains\Suscripcion\Services;
 
 use App\Support\ContextoBd;
+use App\Support\FuncionesBd;
 use App\Support\Identificador;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -316,6 +317,7 @@ class CobroSuscripcionService
             'nota' => $cambio ? "Renovación con cambio a Plan {$plan->nombre} ({$ciclo})" : 'Renovación de suscripción',
             'created_at' => now(),
         ]);
+        FuncionesBd::numerarRecibo($pagoId);
 
         if ($cambio) {
             // El cobro del plan nuevo prosperó: ahora sí rigen sus límites y lo que sobra pasa a inactivo
@@ -367,6 +369,7 @@ class CobroSuscripcionService
             'nota' => 'Cobro rechazado: '.Str::limit($error, 200),
             'created_at' => now(),
         ]);
+        FuncionesBd::numerarRecibo($pagoId);
 
         // Una suscripción ya suspendida sigue suspendida aunque falle otro intento manual. Una prueba
         // tampoco gana días de gracia: se queda como está hasta que el proceso de cobro la suspenda.

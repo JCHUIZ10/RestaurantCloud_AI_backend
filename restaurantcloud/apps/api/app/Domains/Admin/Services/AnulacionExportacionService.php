@@ -97,12 +97,12 @@ class AnulacionExportacionService
     public function resumen(string $localId, string $desde, string $hasta): array
     {
         $fila = $this->tablaPeriodo($localId, $desde, $hasta)->selectRaw('
-            COUNT(*)::INT AS total,
+            COUNT(*) AS total,
             COALESCE(SUM(monto_total), 0) AS monto_total,
-            COUNT(*) FILTER (WHERE es_merma = true)::INT AS con_merma,
-            COALESCE(SUM(costo_merma) FILTER (WHERE es_merma = true), 0) AS costo_merma_total,
-            COUNT(*) FILTER (WHERE revisado = false)::INT AS pendientes_revision,
-            COUNT(DISTINCT anulado_at::date)::INT AS dias_con_anulaciones
+            COUNT(CASE WHEN es_merma = true THEN 1 END) AS con_merma,
+            COALESCE(SUM(CASE WHEN es_merma = true THEN costo_merma END), 0) AS costo_merma_total,
+            COUNT(CASE WHEN revisado = false THEN 1 END) AS pendientes_revision,
+            COUNT(DISTINCT DATE(anulado_at)) AS dias_con_anulaciones
         ')->first();
 
         return [
@@ -263,7 +263,7 @@ class AnulacionExportacionService
         $columnas = ['Anulaciones', 'Monto', 'Con merma', 'Espera promedio (min)'];
 
         $porMotivo = $this->tablaPeriodo($localId, $desde, $hasta)
-            ->selectRaw('motivo_categoria AS grupo, COUNT(*)::INT AS cantidad, COALESCE(SUM(monto_total), 0) AS monto, COUNT(*) FILTER (WHERE es_merma = true)::INT AS con_merma, COALESCE(AVG(minutos_espera), 0) AS espera')
+            ->selectRaw('motivo_categoria AS grupo, COUNT(*) AS cantidad, COALESCE(SUM(monto_total), 0) AS monto, COUNT(CASE WHEN es_merma = true THEN 1 END) AS con_merma, COALESCE(AVG(minutos_espera), 0) AS espera')
             ->groupBy('motivo_categoria')
             ->orderByDesc('cantidad')
             ->get();
@@ -275,7 +275,7 @@ class AnulacionExportacionService
         $writer->addRow(new Row([]));
 
         $porMozo = $this->vistaPeriodo($localId, $desde, $hasta)
-            ->selectRaw('pa.mozo_id, MAX(pa.mozo_nombre) AS mozo_nombre, COUNT(*)::INT AS cantidad, COALESCE(SUM(pa.monto_total), 0) AS monto, COUNT(*) FILTER (WHERE pa.es_merma = true)::INT AS con_merma, COALESCE(AVG(pa.minutos_espera), 0) AS espera')
+            ->selectRaw('pa.mozo_id, MAX(pa.mozo_nombre) AS mozo_nombre, COUNT(*) AS cantidad, COALESCE(SUM(pa.monto_total), 0) AS monto, COUNT(CASE WHEN pa.es_merma = true THEN 1 END) AS con_merma, COALESCE(AVG(pa.minutos_espera), 0) AS espera')
             ->groupBy('pa.mozo_id')
             ->orderByDesc('cantidad')
             ->get();

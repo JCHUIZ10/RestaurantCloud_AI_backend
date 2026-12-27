@@ -25,9 +25,9 @@ class CategoriaService
             ->orderBy('c.nombre')
             ->selectRaw(
                 'c.id, c.local_id, c.nombre, c.orden, c.activa, c.created_at, c.updated_at,
-                COUNT(p.id)::int as total_productos,
-                COUNT(p.id) FILTER (WHERE p.disponibilidad = ?)::int as productos_disponibles,
-                COUNT(p.id) FILTER (WHERE p.disponibilidad = ?)::int as productos_agotados',
+                COUNT(p.id) as total_productos,
+                COUNT(CASE WHEN p.disponibilidad = ? THEN p.id END) as productos_disponibles,
+                COUNT(CASE WHEN p.disponibilidad = ? THEN p.id END) as productos_agotados',
                 ['disponible', 'agotado'],
             )
             ->get()

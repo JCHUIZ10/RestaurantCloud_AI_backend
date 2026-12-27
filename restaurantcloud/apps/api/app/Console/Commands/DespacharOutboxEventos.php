@@ -20,31 +20,30 @@ class DespacharOutboxEventos extends Command
 
         // Un destino en pausa (no responde) no recibe envíos hasta que venza: encolarlos solo llenaría la cola.
         $pausados = app(PausaDeDestinos::class)->destinosPausados();
-        $excluirPausados = $pausados === [] ? '' : 'AND destino NOT IN ('.implode(',', array_fill(0, count($pausados), '?')).')';
 
-        // Reserva y lee en una sola sentencia: dos despachos simultáneos no encolan la misma entrega,
-        // y una entrega encolada no se vuelve a encolar hasta que venza su reserva.
-        $entregas = DB::select(
-            <<<SQL
-                UPDATE outbox_entrega
-                   SET proximo_intento_en = NOW() + make_interval(secs => ?)
-                 WHERE id IN (
-                       SELECT id
-                         FROM outbox_entrega
-                        WHERE estado = 'pendiente'
-                          AND proximo_intento_en <= NOW()
-                          {$excluirPausados}
-                        ORDER BY proximo_intento_en
-                        LIMIT ?
-                          FOR UPDATE SKIP LOCKED
-                 )
-             RETURNING id
-            SQL,
-            [$reservaSegundos, ...$pausados, $limite],
-        );
+        // Reserva y lee en una transacción con SKIP LOCKED: dos despachos simultáneos no encolan la misma
+        // entrega, y una entrega encolada no se vuelve a encolar hasta que venza su reserva.
+        $entregas = DB::transaction(function () use ($pausados, $reservaSegundos, $limite): array {
+            $ids = DB::table('outbox_entrega')
+                ->where('estado', 'pendiente')
+                ->where('proximo_intento_en', '<=', DB::raw('NOW()'))
+                ->when($pausados !== [], fn ($q) => $q->whereNotIn('destino', $pausados))
+                ->orderBy('proximo_intento_en')
+                ->limit($limite)
+                ->lock('for update skip locked')
+                ->pluck('id')
+                ->all();
 
-        foreach ($entregas as $entrega) {
-            EntregarEventoJob::dispatch($entrega->id);
+            if ($ids !== []) {
+                DB::table('outbox_entrega')->whereIn('id', $ids)
+                    ->update(['proximo_intento_en' => DB::raw('NOW() + INTERVAL '.(int) $reservaSegundos.' SECOND')]);
+            }
+
+            return $ids;
+        });
+
+        foreach ($entregas as $id) {
+            EntregarEventoJob::dispatch($id);
         }
 
         $this->info('Entregas de eventos enviadas a Redis: '.count($entregas));

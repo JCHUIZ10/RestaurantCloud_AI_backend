@@ -88,7 +88,7 @@ class PurgarCatalogoHuerfano extends Command
                     ->orWhere(fn (Builder $miniatura) => $miniatura
                         ->where('entidad_tipo', 'producto_miniatura')
                         ->whereNotExists(fn (QueryBuilder $uso) => $uso->selectRaw('1')->from('producto')
-                            ->whereRaw('regexp_replace(producto.foto_url, \'\\.webp$\', \'_thumb.webp\') = archivo.object_key')));
+                            ->whereRaw('REGEXP_REPLACE(producto.foto_url, \'[.]webp$\', \'_thumb.webp\') = archivo.object_key')));
             });
     }
 

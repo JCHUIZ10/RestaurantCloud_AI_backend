@@ -51,7 +51,6 @@ class CartaExportarTest extends TestCase
 
     public function test_no_incluye_productos_inactivos_ni_mozos_inactivos_ni_promociones_apagadas(): void
     {
-        DB::statement("SELECT set_config('app.current_user_role', 'admin_saas', true)");
         DB::table('producto')->where('id', '00000000-0000-4000-8000-000000000431')->update(['activo' => false]);
         DB::table('usuario')->where('id', '00000000-0000-4000-8000-000000000106')->update(['estado' => 'inactivo']);
         DB::table('promocion')->where('id', '00000000-0000-4000-8000-000000000441')->update(['activa' => false]);
@@ -61,13 +60,6 @@ class CartaExportarTest extends TestCase
         $this->assertNotContains('00000000-0000-4000-8000-000000000431', array_column($carta['productos'], 'producto_id'));
         $this->assertNotContains('00000000-0000-4000-8000-000000000106', array_column($carta['mozos'], 'id'));
         $this->assertNotContains('00000000-0000-4000-8000-000000000441', array_column($carta['promociones'], 'id'));
-    }
-
-    public function test_el_rol_de_plataforma_no_queda_en_la_conexion(): void
-    {
-        $this->exportar($this->localId);
-
-        $this->assertNotSame('admin_saas', DB::scalar("SELECT current_setting('app.current_user_role', true)"));
     }
 
     public function test_falla_si_el_local_no_existe_o_el_id_no_es_un_uuid(): void

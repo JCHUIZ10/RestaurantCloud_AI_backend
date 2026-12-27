@@ -2,6 +2,7 @@
 
 namespace App\Domains\Carta\Services;
 
+use App\Support\FuncionesBd;
 use Illuminate\Support\Facades\DB;
 
 class RecetaService
@@ -118,18 +119,7 @@ class RecetaService
             ];
         }
 
-        $payloadJson = json_encode($itemsNormalizados, JSON_THROW_ON_ERROR);
-
-        $resultado = DB::selectOne(
-            'SELECT fn_receta_guardar(?, ?, ?::jsonb) as payload',
-            [$productoId, $localId, $payloadJson]
-        );
-
-        if (! $resultado || empty($resultado->payload)) {
-            throw new \RuntimeException('No se pudo guardar la receta del producto.');
-        }
-
-        $datos = json_decode($resultado->payload, true);
+        $datos = FuncionesBd::guardarReceta($productoId, $localId, $itemsNormalizados);
         $detalleCompleto = $this->obtener($productoId, $localId);
 
         return array_merge($datos, [
@@ -142,15 +132,6 @@ class RecetaService
      */
     public function capacidad(string $productoId, string $localId): array
     {
-        $resultado = DB::selectOne(
-            'SELECT fn_receta_calcular_capacidad(?, ?) as payload',
-            [$productoId, $localId]
-        );
-
-        if (! $resultado || empty($resultado->payload)) {
-            throw new \RuntimeException('No se pudo calcular la capacidad de bodega.');
-        }
-
-        return json_decode($resultado->payload, true);
+        return FuncionesBd::capacidadReceta($productoId, $localId);
     }
 }

@@ -289,11 +289,11 @@ class HistorialComprobantesService
 
         if ($q !== '') {
             $query->where(function (Builder $sub) use ($q): void {
-                $sub->where('c.nombre_cliente', 'ILIKE', "%{$q}%")
-                    ->orWhere('c.documento_cliente', 'ILIKE', "%{$q}%")
-                    ->orWhere('c.serie', 'ILIKE', "%{$q}%")
-                    ->orWhere(DB::raw("c.serie || '-' || LPAD(c.correlativo::text, 8, '0')"), 'ILIKE', "%{$q}%")
-                    ->orWhere(DB::raw('c.correlativo::text'), 'ILIKE', "%{$q}%");
+                $sub->where('c.nombre_cliente', 'like', "%{$q}%")
+                    ->orWhere('c.documento_cliente', 'like', "%{$q}%")
+                    ->orWhere('c.serie', 'like', "%{$q}%")
+                    ->orWhere(DB::raw("CONCAT(c.serie, '-', LPAD(c.correlativo, 8, '0'))"), 'like', "%{$q}%")
+                    ->orWhere(DB::raw('CAST(c.correlativo AS CHAR)'), 'like', "%{$q}%");
             });
         }
 

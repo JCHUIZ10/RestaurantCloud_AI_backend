@@ -26,6 +26,12 @@ use LogicException;
  */
 final class ContextoBd
 {
+    /** El contexto app.* solo existe en PostgreSQL; MySQL no tiene RLS. */
+    public static function usaRls(): bool
+    {
+        return DB::connection()->getDriverName() === 'pgsql';
+    }
+
     /**
      * Ejecuta la función como la plataforma: el rol admin_saas que reconoce fn_es_admin_saas() ve todas
      * las empresas. Para procesos sin usuario (comandos, jobs) y para las búsquedas previas a la sesión
@@ -58,7 +64,9 @@ final class ContextoBd
             throw new LogicException('El contexto de sistema por conexión solo se permite en comandos de consola.');
         }
 
-        DB::select("SELECT set_config('app.current_user_role', 'admin_saas', false)");
+        if (self::usaRls()) {
+            DB::select("SELECT set_config('app.current_user_role', 'admin_saas', false)");
+        }
     }
 
     /**
@@ -93,6 +101,10 @@ final class ContextoBd
      */
     private static function con(array $valores, Closure $funcion): mixed
     {
+        if (! self::usaRls()) {
+            return DB::transaction(fn (): mixed => $funcion());
+        }
+
         return DB::transaction(function () use ($valores, $funcion): mixed {
             $anteriores = self::leer(array_keys($valores));
             self::fijar($valores);

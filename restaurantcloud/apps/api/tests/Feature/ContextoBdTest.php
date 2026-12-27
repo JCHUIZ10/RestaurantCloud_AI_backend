@@ -9,6 +9,14 @@ use Tests\TestCase;
 
 class ContextoBdTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        if (! ContextoBd::usaRls()) {
+            $this->markTestSkipped('RLS solo existe en PostgreSQL.');
+        }
+    }
+
     private function valor(string $clave): string
     {
         return (string) DB::scalar("SELECT coalesce(current_setting(?, true), '')", [$clave]);

@@ -3,6 +3,7 @@
 namespace App\Domains\Promociones\Services;
 
 use App\Domains\Carta\Services\CartaPublicaService;
+use App\Support\FuncionesBd;
 use App\Support\Identificador;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -54,7 +55,7 @@ class PromocionService
             if (is_array($p->dias_semana)) {
                 $diasSemana = array_map('intval', $p->dias_semana);
             } else {
-                $raw = trim($p->dias_semana, '{}');
+                $raw = trim($p->dias_semana, '{}[] ');
                 $diasSemana = strlen($raw) ? array_map('intval', explode(',', $raw)) : [1, 2, 3, 4, 5, 6, 7];
             }
         } else {
@@ -116,8 +117,8 @@ class PromocionService
             )
             ->selectRaw('
                 p.*,
-                COALESCE(SUM(c.descuento), 0)::numeric(12,2) as total_descontado,
-                COALESCE(SUM(c.total + c.descuento), 0)::numeric(12,2) as total_ventas_asociadas
+                COALESCE(SUM(c.descuento), 0) as total_descontado,
+                COALESCE(SUM(c.total + c.descuento), 0) as total_ventas_asociadas
             ')
             ->orderBy('p.activa', 'desc')
             ->orderBy('p.created_at', 'desc');
@@ -137,8 +138,8 @@ class PromocionService
             ->where('k.local_id', $localId)
             ->whereNotNull('c.promocion_id')
             ->where('c.estado', 'emitido')
-            ->whereRaw("TO_CHAR(c.fecha, 'YYYY-MM') = ?", [$mes])
-            ->selectRaw('COALESCE(SUM(c.descuento), 0)::numeric(12,2) as descuentos_mes, COUNT(c.id)::int as cuentas_beneficiadas')
+            ->whereRaw("DATE_FORMAT(c.fecha, '%Y-%m') = ?", [$mes])
+            ->selectRaw('COALESCE(SUM(c.descuento), 0) as descuentos_mes, COUNT(c.id) as cuentas_beneficiadas')
             ->first();
 
         $descuentosMes = (float) ($comprobantesMes->descuentos_mes ?? 0);
@@ -210,8 +211,8 @@ class PromocionService
             })
             ->where('p.local_id', $localId)
             ->where(function ($q) use ($termino) {
-                $q->where('p.nombre', 'ILIKE', "%{$termino}%")
-                    ->orWhere('p.codigo', 'ILIKE', "%{$termino}%");
+                $q->where('p.nombre', 'like', "%{$termino}%")
+                    ->orWhere('p.codigo', 'like', "%{$termino}%");
             })
             ->groupBy(
                 'p.id', 'p.local_id', 'p.codigo', 'p.nombre', 'p.descripcion',
@@ -223,8 +224,8 @@ class PromocionService
             )
             ->selectRaw('
                 p.*,
-                COALESCE(SUM(c.descuento), 0)::numeric(12,2) as total_descontado,
-                COALESCE(SUM(c.total + c.descuento), 0)::numeric(12,2) as total_ventas_asociadas
+                COALESCE(SUM(c.descuento), 0) as total_descontado,
+                COALESCE(SUM(c.total + c.descuento), 0) as total_ventas_asociadas
             ')
             ->orderBy('p.activa', 'desc')
             ->orderBy('p.created_at', 'desc');
@@ -307,21 +308,21 @@ class PromocionService
         $this->validarFranjaHoraria($horaInicio, $horaFin);
 
         $diasSemana = ! empty($data['dias_semana']) ? $data['dias_semana'] : [1, 2, 3, 4, 5, 6, 7];
-        $diasPg = '{'.implode(',', array_map('intval', $diasSemana)).'}';
+        $diasJson = json_encode(array_values(array_map('intval', $diasSemana)));
 
         $id = Identificador::ordenado();
 
-        DB::table('promocion')->insert([
+        DB::transaction(fn () => DB::table('promocion')->insert([
             'id' => $id,
             'local_id' => $localId,
-            'codigo' => null, // El trigger PostgreSQL trg_promocion_codigo autogenera PROMO-YYYY-XXX
+            'codigo' => FuncionesBd::codigoPromocion($localId),
             'nombre' => trim($data['nombre']),
             'descripcion' => ! empty($data['descripcion']) ? trim($data['descripcion']) : null,
             'tipo_descuento' => $tipoDescuento,
             'valor' => $valor,
             'tope_maximo_descuento' => ! empty($data['tope_maximo_descuento']) ? (float) $data['tope_maximo_descuento'] : null,
             'monto_minimo_consumo' => ! empty($data['monto_minimo_consumo']) ? (float) $data['monto_minimo_consumo'] : 0.00,
-            'dias_semana' => $diasPg,
+            'dias_semana' => $diasJson,
             'hora_inicio' => $horaInicio,
             'hora_fin' => $horaFin,
             'fecha_inicio' => $data['fecha_inicio'],
@@ -331,7 +332,7 @@ class PromocionService
             'activa' => $data['activa'] ?? true,
             'created_at' => now(),
             'updated_at' => now(),
-        ]);
+        ]));
 
         $creada = DB::table('promocion')->where('id', $id)->first();
 
@@ -360,8 +361,8 @@ class PromocionService
             )
             ->selectRaw('
                 p.*,
-                COALESCE(SUM(c.descuento), 0)::numeric(12,2) as total_descontado,
-                COALESCE(SUM(c.total + c.descuento), 0)::numeric(12,2) as total_ventas_asociadas
+                COALESCE(SUM(c.descuento), 0) as total_descontado,
+                COALESCE(SUM(c.total + c.descuento), 0) as total_ventas_asociadas
             ')
             ->first();
 
@@ -447,7 +448,7 @@ class PromocionService
             $updateData['monto_minimo_consumo'] = (float) $data['monto_minimo_consumo'];
         }
         if (isset($data['dias_semana'])) {
-            $updateData['dias_semana'] = '{'.implode(',', array_map('intval', $data['dias_semana'])).'}';
+            $updateData['dias_semana'] = json_encode(array_values(array_map('intval', $data['dias_semana'])));
         }
         if (array_key_exists('hora_inicio', $data)) {
             $updateData['hora_inicio'] = $data['hora_inicio'];
@@ -572,9 +573,9 @@ class PromocionService
             ->where('promocion_id', $id)
             ->where('estado', 'emitido')
             ->selectRaw('
-                COUNT(id)::int as usos,
-                COALESCE(SUM(total + descuento), 0)::numeric(12,2) as ventas,
-                COALESCE(SUM(descuento), 0)::numeric(12,2) as descuentos
+                COUNT(id) as usos,
+                COALESCE(SUM(total + descuento), 0) as ventas,
+                COALESCE(SUM(descuento), 0) as descuentos
             ')
             ->first();
 
@@ -590,13 +591,13 @@ class PromocionService
             ->limit(100)
             ->selectRaw("
                 c.id,
-                c.serie || '-' || LPAD(c.correlativo::text, 6, '0') as numero_comprobante,
+                CONCAT(c.serie, '-', LPAD(c.correlativo, 6, '0')) as numero_comprobante,
                 c.fecha as fecha_hora,
-                COALESCE(m.numero::text, 'Barra') as mesa_numero,
+                COALESCE(m.numero, 'Barra') as mesa_numero,
                 COALESCE(u.nombre, 'Caja Principal') as cajero_nombre,
-                c.subtotal_consumo::numeric(10,2) as subtotal,
-                c.descuento::numeric(10,2) as descuento,
-                c.total::numeric(10,2) as total
+                c.subtotal_consumo as subtotal,
+                c.descuento as descuento,
+                c.total as total
             ")
             ->get()
             ->map(fn ($c) => [
@@ -861,7 +862,7 @@ class PromocionService
             return $diasSemana === [] ? [1, 2, 3, 4, 5, 6, 7] : array_map('intval', $diasSemana);
         }
 
-        $crudo = trim((string) $diasSemana, '{}');
+        $crudo = trim((string) $diasSemana, '{}[] ');
 
         return $crudo === '' ? [1, 2, 3, 4, 5, 6, 7] : array_map('intval', explode(',', $crudo));
     }

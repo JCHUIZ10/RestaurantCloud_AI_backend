@@ -185,6 +185,7 @@ class CajaCoreOperativoTest extends TestCase
         DB::table('comprobante')->insert([
             'id' => (string) Str::uuid(),
             'caja_id' => $cajaId,
+            'local_id' => DB::table('caja')->where('id', $cajaId)->value('local_id'),
             'tipo' => 'boleta',
             'serie' => $serie,
             'correlativo' => $corr,
@@ -205,6 +206,7 @@ class CajaCoreOperativoTest extends TestCase
         DB::table('comprobante')->insert([
             'id' => (string) Str::uuid(),
             'caja_id' => $cajaId,
+            'local_id' => DB::table('caja')->where('id', $cajaId)->value('local_id'),
             'tipo' => 'factura',
             'serie' => 'F001',
             'correlativo' => rand(10000, 99999),

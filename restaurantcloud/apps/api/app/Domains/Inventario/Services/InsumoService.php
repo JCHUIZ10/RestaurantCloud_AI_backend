@@ -3,6 +3,7 @@
 namespace App\Domains\Inventario\Services;
 
 use App\Domains\Carta\Services\CartaPublicaService;
+use App\Support\FuncionesBd;
 use App\Support\Identificador;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -23,10 +24,10 @@ class InsumoService
         // KPIs consolidados de la sede
         $kpis = DB::table('insumo')
             ->where('local_id', $localId)
-            ->selectRaw("COUNT(*) FILTER (WHERE estado = 'activo')::int as total_activos")
-            ->selectRaw("COUNT(*) FILTER (WHERE estado = 'agotado')::int as total_agotados")
-            ->selectRaw("COUNT(*) FILTER (WHERE estado = 'inactivo')::int as total_inactivos")
-            ->selectRaw('COALESCE(SUM(stock_actual * costo_unitario), 0)::numeric as valorizacion_total')
+            ->selectRaw("COUNT(CASE WHEN estado = 'activo' THEN 1 END) as total_activos")
+            ->selectRaw("COUNT(CASE WHEN estado = 'agotado' THEN 1 END) as total_agotados")
+            ->selectRaw("COUNT(CASE WHEN estado = 'inactivo' THEN 1 END) as total_inactivos")
+            ->selectRaw('COALESCE(SUM(stock_actual * costo_unitario), 0) as valorizacion_total')
             ->first();
 
         // Consulta base con join opcional a proveedor
@@ -163,16 +164,7 @@ class InsumoService
         $motivo = $data['motivo'];
         $notas = $data['notas'] ?? null;
 
-        $resultado = DB::selectOne(
-            'SELECT fn_inventario_ajustar_stock(?, ?, ?, ?, ?, ?) as payload',
-            [$id, $localId, $usuarioId, $stockFisico, $motivo, $notas]
-        );
-
-        if (! $resultado || empty($resultado->payload)) {
-            throw new \RuntimeException('No se pudo procesar el ajuste de inventario.');
-        }
-
-        $payload = json_decode($resultado->payload, true);
+        $payload = FuncionesBd::ajustarStock($id, $localId, $usuarioId, $stockFisico, $motivo, $notas);
         CartaPublicaService::invalidarTrasInventario($localId, $payload ?: []);
 
         return $payload;
@@ -316,7 +308,7 @@ class InsumoService
 
     private function convertirErrorUnico(QueryException $exception, string $nombre): void
     {
-        if ($exception->getCode() === '23505') {
+        if (($exception->errorInfo[1] ?? null) === 1062) {
             throw new \DomainException("Ya existe un insumo con el nombre \"{$nombre}\" en esta sede.");
         }
     }

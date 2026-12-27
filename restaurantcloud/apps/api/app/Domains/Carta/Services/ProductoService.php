@@ -21,9 +21,9 @@ class ProductoService
         $kpis = DB::table('producto as p')
             ->where('p.local_id', $localId)
             ->where('p.activo', true)
-            ->selectRaw('COUNT(*)::int as total_productos')
-            ->selectRaw("COUNT(*) FILTER (WHERE p.disponibilidad = 'disponible')::int as disponibles")
-            ->selectRaw("COUNT(*) FILTER (WHERE p.disponibilidad = 'agotado')::int as agotados")
+            ->selectRaw('COUNT(*) as total_productos')
+            ->selectRaw("COUNT(CASE WHEN p.disponibilidad = 'disponible' THEN 1 END) as disponibles")
+            ->selectRaw("COUNT(CASE WHEN p.disponibilidad = 'agotado' THEN 1 END) as agotados")
             ->selectRaw(
                 'COALESCE(AVG(CASE WHEN p.precio > 0 THEN ((p.precio - p.costo_estandar) / p.precio) * 100 ELSE 0 END), 0) as margen_promedio',
             )
@@ -447,9 +447,9 @@ class ProductoService
                 'p.foto_url', 'p.disponibilidad', 'p.motivo_agotado',
                 'p.requiere_preparacion', 'p.activo', 'p.created_at', 'p.updated_at', 'c.orden as categoria_orden',
             ])
-            ->selectRaw('(SELECT COUNT(*)::int FROM producto_insumo pi WHERE pi.producto_id = p.id) as total_ingredientes')
-            ->selectRaw('(SELECT COUNT(*)::int FROM producto_insumo pi JOIN insumo i ON i.id = pi.insumo_id WHERE pi.producto_id = p.id AND (i.stock_actual <= 0 OR i.estado = \'agotado\')) as insumos_en_quiebre')
-            ->selectRaw('COALESCE((SELECT SUM(pi.cantidad_descuenta * i.costo_unitario)::numeric FROM producto_insumo pi JOIN insumo i ON i.id = pi.insumo_id WHERE pi.producto_id = p.id), p.costo_estandar) as costo_teorico');
+            ->selectRaw('(SELECT COUNT(*) FROM producto_insumo pi WHERE pi.producto_id = p.id) as total_ingredientes')
+            ->selectRaw('(SELECT COUNT(*) FROM producto_insumo pi JOIN insumo i ON i.id = pi.insumo_id WHERE pi.producto_id = p.id AND (i.stock_actual <= 0 OR i.estado = \'agotado\')) as insumos_en_quiebre')
+            ->selectRaw('COALESCE((SELECT SUM(pi.cantidad_descuenta * i.costo_unitario) FROM producto_insumo pi JOIN insumo i ON i.id = pi.insumo_id WHERE pi.producto_id = p.id), p.costo_estandar) as costo_teorico');
     }
 
     private function mapearProducto(object $producto): array
@@ -512,7 +512,7 @@ class ProductoService
 
     private function convertirErrorUnico(QueryException $exception, string $nombre): void
     {
-        if ($exception->getCode() === '23505') {
+        if (($exception->errorInfo[1] ?? null) === 1062) {
             throw new \DomainException("Ya existe un producto con el nombre \"{$nombre}\" en esta sede.");
         }
     }

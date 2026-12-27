@@ -101,7 +101,7 @@ class ExportarCarta extends Command
      */
     private function diasDeSemana(?string $arreglo): array
     {
-        $contenido = trim((string) $arreglo, '{}');
+        $contenido = trim((string) $arreglo, '{}[] ');
 
         return $contenido === '' ? [] : array_map('intval', explode(',', $contenido));
     }

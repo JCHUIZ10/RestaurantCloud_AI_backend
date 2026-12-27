@@ -25,9 +25,6 @@ class LimitesPorLocalTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        DB::select("SELECT set_config('app.current_user_role', 'admin_saas', true)");
-        DB::select("SELECT set_config('app.current_local_id', '', true)");
-        DB::select("SELECT set_config('app.current_empresa_id', '', true)");
 
         $plan = (array) DB::table('plan')->first();
         $this->planId = (int) DB::table('plan')->max('id') + 1;

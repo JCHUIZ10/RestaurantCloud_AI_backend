@@ -116,10 +116,9 @@ class PausaDeDestinos
 
         DB::update(<<<SQL
             UPDATE outbox_entrega oe
-               SET proximo_intento_en = ev.created_at
-              FROM outbox_event ev
-             WHERE ev.id = oe.evento_id
-               AND oe.destino = ?
+               JOIN outbox_event ev ON ev.id = oe.evento_id
+               SET oe.proximo_intento_en = ev.created_at
+               WHERE oe.destino = ?
                AND oe.estado = 'pendiente'
                AND oe.intentos > 0
                AND oe.motivo_fallo IN ({$transitorios})

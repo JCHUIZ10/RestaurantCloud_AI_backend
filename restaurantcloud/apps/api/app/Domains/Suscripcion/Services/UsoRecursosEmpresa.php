@@ -105,6 +105,6 @@ class UsoRecursosEmpresa
      */
     private function agrupado(Builder $consulta): array
     {
-        return $consulta->groupBy('local_id')->selectRaw('local_id, COUNT(*)::int AS total')->pluck('total', 'local_id')->all();
+        return $consulta->groupBy('local_id')->selectRaw('local_id, COUNT(*) AS total')->pluck('total', 'local_id')->all();
     }
 }

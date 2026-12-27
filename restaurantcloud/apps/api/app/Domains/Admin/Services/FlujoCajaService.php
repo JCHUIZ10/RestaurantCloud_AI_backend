@@ -157,9 +157,6 @@ class FlujoCajaService
     private function curvaDiaria(string $localId, array $rango): array
     {
         // La zona viene de la configuración de la app (no de la petición); se incrusta como literal porque
-        // Postgres no reconoce una expresión parametrizada del SELECT como la misma del GROUP BY.
-        $zona = DB::getPdo()->quote((string) config('app.timezone'));
-
         $ingresos = DB::table('comprobante')
             ->where('local_id', $localId)
             ->where('estado', 'emitido')
@@ -167,7 +164,7 @@ class FlujoCajaService
             ->where('fecha', '>=', $rango['inicio'])
             ->where('fecha', '<', $rango['fin'])
             ->groupBy('dia')
-            ->selectRaw("(fecha AT TIME ZONE {$zona})::date as dia, SUM(total) as total")
+            ->selectRaw('DATE(fecha) as dia, SUM(total) as total')
             ->pluck('total', 'dia');
 
         $compras = $this->comprasPagadas($localId, $rango['desde'], $rango['hasta'])

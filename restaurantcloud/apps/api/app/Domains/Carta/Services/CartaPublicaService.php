@@ -179,7 +179,7 @@ class CartaPublicaService
      */
     private function diasDePromocion(?string $diasSemana): array
     {
-        $crudo = trim((string) $diasSemana, '{}');
+        $crudo = trim((string) $diasSemana, '{}[] ');
 
         return $crudo === '' ? [1, 2, 3, 4, 5, 6, 7] : array_map('intval', explode(',', $crudo));
     }

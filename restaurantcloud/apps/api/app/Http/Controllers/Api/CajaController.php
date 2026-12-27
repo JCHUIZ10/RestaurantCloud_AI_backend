@@ -16,6 +16,7 @@ use App\Domains\Eventos\Services\EventosNucleo;
 use App\Domains\Promociones\Services\PromocionService;
 use App\Http\Controllers\Controller;
 use App\Support\ApiResponse;
+use App\Support\FuncionesBd;
 use App\Support\Identificador;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Filesystem\AwsS3V3Adapter;
@@ -1192,11 +1193,7 @@ class CajaController extends Controller
                     );
                 }
 
-                $siguienteSerie = DB::selectOne(
-                    'SELECT fn_obtener_siguiente_correlativo(CAST(? AS uuid), ?, ?) AS correlativo',
-                    [$localId, $validated['tipo_comprobante'], $serie],
-                );
-                $correlativo = (int) $siguienteSerie->correlativo;
+                $correlativo = FuncionesBd::siguienteCorrelativo($localId, $validated['tipo_comprobante'], $serie);
 
                 $comprobanteId = Identificador::ordenado();
                 $tokenQr = Identificador::aleatorio(); // va en la URL pública /c/{token}: no debe poder adivinarse
@@ -1792,11 +1789,7 @@ class CajaController extends Controller
                 ]
             );
 
-            $siguiente = DB::selectOne(
-                'SELECT fn_obtener_siguiente_correlativo(CAST(? AS uuid), ?, ?) AS correlativo',
-                [$localId, 'nota_credito', $serieNC]
-            );
-            $correlativoNC = (int) $siguiente->correlativo;
+            $correlativoNC = FuncionesBd::siguienteCorrelativo($localId, 'nota_credito', $serieNC);
 
             $ncId = Identificador::ordenado();
             $tokenQr = Identificador::aleatorio(); // va en la URL pública /c/{token}: no debe poder adivinarse
@@ -1890,11 +1883,8 @@ class CajaController extends Controller
                         ->value('pedido_item_id') ?? $itemId;
 
                     if ($pedidoItemId) {
-                        $reingreso = DB::selectOne(
-                            'SELECT fn_inventario_reingresar_item_sellado(CAST(? AS uuid), CAST(? AS uuid), ?) AS res',
-                            [$pedidoItemId, $user->id, "Restitución por NC {$serieNC}-".str_pad((string) $correlativoNC, 8, '0', STR_PAD_LEFT)]
-                        );
-                        CartaPublicaService::invalidarTrasInventario($localId, json_decode($reingreso->res ?? '{}', true) ?: []);
+                        $reingreso = FuncionesBd::reingresarItemSellado($pedidoItemId, $user->id, "Restitución por NC {$serieNC}-".str_pad((string) $correlativoNC, 8, '0', STR_PAD_LEFT));
+                        CartaPublicaService::invalidarTrasInventario($localId, $reingreso);
                     }
                 }
             }

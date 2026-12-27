@@ -21,12 +21,12 @@ class EstadoDeEventos extends Command
             ->groupBy('oe.destino')
             ->selectRaw(<<<'SQL'
                 oe.destino,
-                count(*) FILTER (WHERE oe.estado = 'pendiente') AS pendientes,
-                count(*) FILTER (WHERE oe.estado = 'pendiente' AND oe.intentos > 0) AS reintentando,
-                count(*) FILTER (WHERE oe.estado = 'fallido') AS fallidos,
-                count(*) FILTER (WHERE oe.estado = 'fallido' AND oe.motivo_fallo = 'rechazado') AS rechazados,
-                min(ev.created_at) FILTER (WHERE oe.estado = 'pendiente') AS pendiente_mas_antigua,
-                min(ev.created_at) FILTER (WHERE oe.estado = 'fallido') AS fallido_mas_antigua
+                count(CASE WHEN oe.estado = 'pendiente' THEN 1 END) AS pendientes,
+                count(CASE WHEN oe.estado = 'pendiente' AND oe.intentos > 0 THEN 1 END) AS reintentando,
+                count(CASE WHEN oe.estado = 'fallido' THEN 1 END) AS fallidos,
+                count(CASE WHEN oe.estado = 'fallido' AND oe.motivo_fallo = 'rechazado' THEN 1 END) AS rechazados,
+                min(CASE WHEN oe.estado = 'pendiente' THEN ev.created_at END) AS pendiente_mas_antigua,
+                min(CASE WHEN oe.estado = 'fallido' THEN ev.created_at END) AS fallido_mas_antigua
             SQL)
             ->get()
             ->keyBy('destino');
