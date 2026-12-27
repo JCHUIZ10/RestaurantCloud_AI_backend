@@ -1,0 +1,51 @@
+{$SITIO} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# Kong: avisos del navegador (JWT) y eventos de Laravel (firma HMAC).
+	@kong path /api/v1/notificaciones /api/v1/notificaciones/* /interno/eventos
+	handle @kong {
+		reverse_proxy kong:8000 {
+			# SSE: entregar cada aviso al instante.
+			flush_interval -1
+			header_up X-Forwarded-For {remote_host}
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	# MinIO: solo el bucket del hosting. Se conserva el Host, que forma parte de la firma de cada petición.
+	@archivos path /aurea-hosting /aurea-hosting/*
+	handle @archivos {
+		reverse_proxy minio:9000
+	}
+
+	handle /terminal* {
+		basic_auth {
+			docente {$DOCENTE_HASH}
+		}
+		reverse_proxy unix//run/rc-terminal/ttyd.sock
+	}
+	handle /contenedores* {
+		basic_auth {
+			docente {$DOCENTE_HASH}
+		}
+		reverse_proxy dozzle:8080 {
+			flush_interval -1
+		}
+	}
+
+	@inicio path / /login /carta
+	handle @inicio {
+		redir {$HOSTING_URL}{uri}
+	}
+	handle {
+		respond "No encontrado" 404
+	}
+}

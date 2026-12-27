@@ -1,0 +1,7 @@
+[Unit]
+Description=Reintentos del outbox de Laravel en el hosting (no tiene cron)
+
+[Service]
+Type=oneshot
+# tareas.curl (solo root) contiene la dirección y la cabecera X-Tareas-Token.
+ExecStart=/usr/bin/curl -fsS -o /dev/null --max-time 50 -X POST -K /opt/aurea-hosting/tareas.curl

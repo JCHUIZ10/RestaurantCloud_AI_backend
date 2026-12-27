@@ -1,0 +1,166 @@
+# Servicios de apoyo del hosting (grupo04) en la VM: gateway, avisos y archivos. Laravel y analítica están en el hosting
+# y pronóstico en Cloud Run. Se instala en /opt/aurea-hosting; ver README.md de esta carpeta.
+name: aurea-hosting
+
+x-base: &base
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3", labels: "com.docker.compose.service" }
+
+x-mongo: &mongo-servicio
+  MONGODB_URI: mongodb://mongo:27017
+  MONGODB_DB: notificaciones_hosting
+
+services:
+  caddy:
+    <<: *base
+    image: ${REGISTRO}/web:v3.0.2-1c3d2ba
+    mem_limit: 128m
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      SITIO: ${SITIO}
+      HOSTING_URL: ${HOSTING_URL}
+      DOCENTE_HASH: ${DOCENTE_HASH}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # El certificado HTTPS que ya había emitido la réplica.
+      - restaurantcloud_caddy_data:/data
+      - restaurantcloud_caddy_config:/config
+      - /var/lib/rc-terminal:/run/rc-terminal
+    healthcheck:
+      test: ["CMD", "caddy", "validate", "--config", "/etc/caddy/Caddyfile"]
+      interval: 60s
+
+  kong:
+    <<: *base
+    image: kong:3.9.1
+    mem_limit: 512m
+    entrypoint: ["/bin/sh", "/kong-config/arrancar.sh"]
+    environment:
+      KONG_DATABASE: "off"
+      KONG_PROXY_LISTEN: 0.0.0.0:8000
+      KONG_ADMIN_LISTEN: "off"
+      KONG_STATUS_LISTEN: 127.0.0.1:8100
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+      KONG_NGINX_WORKER_PROCESSES: "1"
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
+      KONG_CORS_ORIGENES: ${HOSTING_ORIGEN}
+    volumes:
+      - ./kong:/kong-config:ro
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 15s
+      timeout: 10s
+      retries: 6
+
+  mongo:
+    <<: *base
+    image: mongo:7
+    mem_limit: 512m
+    command: ["mongod", "--wiredTigerCacheSizeGB", "0.25"]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ADMIN_CLAVE}
+      MONGO_INITDB_DATABASE: notificaciones_hosting
+      NOTIFICACIONES_MONGO_APP_USER: notificaciones_app
+      NOTIFICACIONES_MONGO_APP_PASSWORD: ${MONGO_APP_CLAVE}
+    volumes:
+      - mongo_data:/data/db
+      - ./mongo:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  notificaciones-esquema:
+    <<: *base
+    image: ${REGISTRO}/notificaciones:v3.0.0-ed8ff77
+    restart: "no"
+    mem_limit: 256m
+    command: ["node", "dist/esquema.js"]
+    environment:
+      <<: *mongo-servicio
+      MONGODB_USUARIO: admin
+      MONGODB_CLAVE: ${MONGO_ADMIN_CLAVE}
+      MONGODB_AUTH_SOURCE: admin
+    depends_on:
+      mongo: { condition: service_healthy }
+
+  notificaciones:
+    <<: *base
+    image: ${REGISTRO}/notificaciones:v3.0.0-ed8ff77
+    mem_limit: 256m
+    environment:
+      <<: *mongo-servicio
+      PORT: 8003
+      MONGODB_USUARIO: notificaciones_app
+      MONGODB_CLAVE: ${MONGO_APP_CLAVE}
+      SECRETO_INTERNO: ${NOTIFICACIONES_SECRETO}
+      DIAS_RETENCION: 30
+      ZONA_HORARIA: America/Lima
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
+    depends_on:
+      notificaciones-esquema: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8003/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  minio:
+    <<: *base
+    image: cgr.dev/chainguard/minio@sha256:dc455cdd4db6e390b1b26514f15ff37681a777bf8dab41aac445a0259f751e56
+    mem_limit: 384m
+    command: ["server", "/data"]
+    environment:
+      MINIO_ROOT_USER: admin
+      MINIO_ROOT_PASSWORD: ${MINIO_ADMIN_CLAVE}
+    volumes:
+      - minio_data:/data
+
+  # Crea el bucket, publica solo catalogo/ y da a Laravel un usuario limitado a este bucket.
+  minio-preparar:
+    <<: *base
+    image: cgr.dev/chainguard/minio@sha256:dc455cdd4db6e390b1b26514f15ff37681a777bf8dab41aac445a0259f751e56
+    restart: "no"
+    mem_limit: 256m
+    entrypoint: ["/bin/sh", "/preparar-minio.sh"]
+    environment:
+      MINIO_ADMIN_CLAVE: ${MINIO_ADMIN_CLAVE}
+      MINIO_APP_CLAVE: ${MINIO_APP_CLAVE}
+    volumes:
+      - ./preparar-minio.sh:/preparar-minio.sh:ro
+    depends_on: [minio]
+
+  # Dozzle no toca el socket de Docker: pasa por un intermediario que solo admite consultas.
+  socket-proxy:
+    <<: *base
+    image: tecnativa/docker-socket-proxy:latest
+    mem_limit: 64m
+    environment: { CONTAINERS: "1", EVENTS: "1", INFO: "1", POST: "0" }
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks: [docker_api]
+
+  dozzle:
+    <<: *base
+    image: amir20/dozzle:latest
+    mem_limit: 128m
+    environment:
+      DOZZLE_REMOTE_HOST: tcp://socket-proxy:2375
+      DOZZLE_BASE: /contenedores
+      DOZZLE_NO_ANALYTICS: "true"
+    networks: [docker_api, default]
+
+networks:
+  docker_api:
+    internal: true
+
+volumes:
+  mongo_data:
+  minio_data:
+  restaurantcloud_caddy_data: { external: true }
+  restaurantcloud_caddy_config: { external: true }
