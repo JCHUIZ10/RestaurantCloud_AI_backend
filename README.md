@@ -20,21 +20,46 @@ El proyecto está diseñado bajo una arquitectura desacoplada y moderna:
 
 ```text
 RestaurantCloud_AI_backend/
-├── context/                     # Especificaciones funcionales, modelo de datos y reglas de negocio
-├── implementacion/              # Guías técnicas, contratos de rutas y diseño responsive
-├── restaurantcloud/             # Raíz de la plataforma ejecutable
+├── restaurantcloud/             # Plataforma ejecutable
 │   ├── apps/
-│   │   ├── api/                 # Backend Laravel modular (Domains, Http, Database)
-│   │   └── web/                 # Frontend SPA React + Vite + TypeScript (¡Aquí se ejecuta el frontend!)
-│   ├── infra/
-│   │   ├── docker/              # Dockerfile de la API (FrankenPHP) y scripts de arranque
-│   │   └── sql/                 # Scripts de inicialización DDL, RLS, funciones y seeds
-│   ├── scripts/                 # Scripts de aprovisionamiento de storage MinIO
+│   │   ├── api/                 # Backend Laravel modular
+│   │   └── web/                 # Frontend React + Vite + TypeScript (aquí se ejecuta el frontend)
 │   ├── services/
-│   │   └── ai/                  # Servicio opcional de IA (FastAPI / RAG)
-│   └── docker-compose.yml       # Orquestador de contenedores (DB, Redis, MinIO, API, Queue, Scheduler)
-└── README.md                    # Esta guía de instalación y uso
+│   │   ├── analitica/           # Reportes (Python, FastAPI)
+│   │   ├── notificaciones/      # Avisos en vivo (Node.js, MongoDB)
+│   │   └── pronostico/          # Pronóstico de demanda (Python, FastAPI)
+│   ├── infra/                   # Despliegue
+│   │   ├── docker/, mysql/, mongo/, kong/      # Entorno local
+│   │   ├── hosting/             # Hosting compartido y su VM de apoyo
+│   │   └── aws/, vm/, caddy/, registro/, k8s/, monitoring/, postgres/   # Despliegue en AWS y GCP
+│   ├── scripts/                 # Preparación del entorno y pruebas
+│   ├── docs/                    # Guías de operación
+│   └── docker-compose.yml       # Entorno local completo
+├── model-ia/                    # Datos, cuadernos y contrato del modelo de pronóstico
+├── entregables-u3/              # Entregables de la Unidad III (informe, despliegue, manuales, sustentación)
+├── doc-informe-u2/              # Sustento del informe de la Unidad II
+├── doc-2u/                      # Arquitectura de microservicios y fichas de servicio
+├── context/                     # Casos de uso y planes de trabajo
+├── implementacion/              # Guías técnicas y diseño de interfaz
+├── wireframe/                   # Prototipos por rol
+├── presentacion-comercial/      # Presentación comercial
+├── formato-qr/                  # Formato del código QR de mesa
+└── README.md                    # Esta guía
 ```
+
+---
+
+## ☁️ Despliegue en el Hosting
+
+La rama `hosting` usa MySQL/MariaDB y está publicada en https://aplicacionesenlanube.solucionesinformaticas.pe/nube/grupo04/
+
+| Componente | Dónde se ejecuta |
+| :--- | :--- |
+| Web, API de Laravel, analítica y bases de datos | Hosting compartido, carpeta `grupo04` |
+| Pronóstico de demanda | Google Cloud Run |
+| Avisos en vivo, gateway Kong, archivos (MinIO) y tareas por minuto | VM de Google Cloud |
+
+Instalación, estructura y variables: [restaurantcloud/infra/hosting/README.md](restaurantcloud/infra/hosting/README.md).
 
 ---
 

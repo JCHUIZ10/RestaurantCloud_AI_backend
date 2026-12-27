@@ -10,7 +10,7 @@ DirectoryIndex index.html
   RewriteEngine On
 
   # Nunca se sirven el código, las claves ni los documentos privados.
-  RewriteRule ^(laravel|servicios)(/|$) - [F,L]
+  RewriteRule ^servicios(/|$) - [F,L]
   RewriteRule (^|/)(error_log|[^/]*\.log)$ - [F,L]
   RewriteRule ^archivos/(?!catalogo/) - [F,L]
   RewriteRule (^|/)\. - [F,L]
