@@ -2,7 +2,7 @@
 
 Pronóstico de demanda por plato (componente de IA). No entrena: usa el modelo que publica `model-ia`.
 
-Stack: Python 3.12 · FastAPI · SQLAlchemy 2 · Alembic · PostgreSQL propio · `rc_pronostico` (paquete de `model-ia`)
+Stack: Python 3.12 · FastAPI · SQLAlchemy 2 · Alembic · base MySQL propia (`aurea_pronostico`) · `rc_pronostico` (paquete de `model-ia`)
 
 **Estado:** etapa 5B.2. `POST` y `GET /interno/pronosticos` funcionan de punta a punta con el baseline (ms-analítica real, base y firma HMAC). El modelo publicado por `model-ia` se carga, se verifica y se usa (5B.3); `GET /interno/modelos/vigente` dice cuál.
 
@@ -26,14 +26,9 @@ Las reglas de dependencias las comprueba `tests/test_arquitectura.py`; están en
 
 ## Base de datos y permisos
 
-Dos usuarios: el administrador (`PRONOSTICO_DB_USER`) aplica las migraciones y el de la aplicación (`PRONOSTICO_DB_APP_USER`) es el que usa el servicio. La migración `0002` le concede **solo** lo que necesita: leer e insertar en `ejecucion`, `prediccion` y `modelo_version`, y cambiar el estado de un modelo. No puede modificar ni borrar lo ya guardado: lo hace cumplir la base, no solo el código.
+Dos usuarios: el administrador de MySQL crea las tablas y `pronostico_app` es el que usa el servicio. La migración `0002` le concede **solo** lo que necesita: leer e insertar en `ejecucion`, `prediccion` y `modelo_version`, y cambiar el estado de un modelo. No puede modificar ni borrar lo ya guardado: lo hace cumplir la base, no solo el código.
 
-`infra/postgres/pronostico/01-usuarios.sh` crea el usuario y la base de pruebas. PostgreSQL lo ejecuta solo al inicializar un volumen vacío; sobre uno existente:
-
-```bash
-# En Git Bash, MSYS_NO_PATHCONV=1 evita que convierta la ruta del contenedor en una de Windows.
-MSYS_NO_PATHCONV=1 docker compose exec db-pronostico sh /docker-entrypoint-initdb.d/01-usuarios.sh
-```
+En local, las tablas, el usuario y sus permisos los crea `aurea-mysql.sql` la primera vez que arranca el contenedor `db`. En una base vacía, `uv run alembic upgrade head` crea las mismas tablas; usa `MIGRATIONS_DATABASE_URL` y `APP_DB_USER`, y ese usuario ya debe existir en MySQL.
 
 ### Base sin conexiones externas (hosting)
 
@@ -41,14 +36,18 @@ Si MySQL solo acepta conexiones locales, se define `RESULTADOS_URL` y `RESULTADO
 
 ## Cómo se ejecuta
 
-Con Docker (desde `restaurantcloud/`): `docker compose up -d pronostico` aplica las migraciones y levanta el servicio en el puerto 8002. La imagen toma `rc_pronostico` de `model-ia/` como contexto adicional de construcción y monta `model-ia/repositorio/` de solo lectura.
+Con Docker (desde `restaurantcloud/`): `docker compose up -d pronostico` levanta MySQL y el servicio en el puerto 8002. La imagen toma `rc_pronostico` de `model-ia/` como contexto adicional de construcción y monta `model-ia/repositorio/` de solo lectura.
 
-Pruebas (necesitan `db-pronostico` arriba; variables en `.env.example`):
+Pruebas (necesitan el contenedor `db` arriba; variables en `.env.example`). La base de pruebas se crea una sola vez, desde `restaurantcloud/`; las propias pruebas crean sus tablas y permisos:
+
+```bash
+docker compose exec db mysql -uroot -proot_local -e "CREATE DATABASE aurea_pronostico_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_ci"
+```
 
 ```bash
 cd restaurantcloud/services/pronostico
-export TEST_DATABASE_URL=postgresql+psycopg://pronostico_admin:dev_pronostico_123@localhost:5434/pronostico_db_test
-export TEST_APP_DATABASE_URL=postgresql+psycopg://pronostico_app:cambiar_en_local@localhost:5434/pronostico_db_test
+export TEST_DATABASE_URL=mysql+pymysql://root:root_local@localhost:3306/aurea_pronostico_test
+export TEST_APP_DATABASE_URL=mysql+pymysql://pronostico_app:cambiar_en_local@localhost:3306/aurea_pronostico_test
 uv run pytest
 ```
 

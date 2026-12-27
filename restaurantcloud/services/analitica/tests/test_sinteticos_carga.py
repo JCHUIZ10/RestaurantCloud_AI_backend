@@ -1,4 +1,4 @@
-"""Carga y purga de ventas sintéticas contra PostgreSQL real."""
+"""Carga y purga de ventas sintéticas contra MySQL real."""
 
 import csv
 import json

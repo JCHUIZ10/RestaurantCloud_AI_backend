@@ -1,8 +1,8 @@
-"""Pruebas contra PostgreSQL real.
+"""Pruebas contra MySQL real.
 
-Requieren `db-analitica` arriba y estas variables (ver .env.example):
-  TEST_DATABASE_URL      usuario administrador sobre analitica_db_test (migraciones y limpieza)
-  TEST_APP_DATABASE_URL  usuario de la aplicación sobre analitica_db_test (el que usa el servicio)
+Requieren el contenedor `db` arriba y estas variables (ver .env.example):
+  TEST_DATABASE_URL      usuario administrador sobre aurea_analitica_test (migraciones y limpieza)
+  TEST_APP_DATABASE_URL  usuario de la aplicación sobre aurea_analitica_test (el que usa el servicio)
 """
 
 import os

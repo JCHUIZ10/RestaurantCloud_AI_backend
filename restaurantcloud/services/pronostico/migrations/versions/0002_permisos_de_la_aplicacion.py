@@ -21,21 +21,25 @@ down_revision = "0001"
 branch_labels = None
 depends_on = None
 
+TABLAS = ("ejecucion", "prediccion", "modelo_version")
+
 
 def _usuario() -> str:
     nombre = os.environ.get("APP_DB_USER", "")
     if not re.fullmatch(r"[a-z_][a-z0-9_]{0,62}", nombre):
         raise RuntimeError("Falta APP_DB_USER (usuario de la aplicación) o no es un nombre válido.")
-    return f'"{nombre}"'
+    return f"'{nombre}'@'%'"
 
 
 def upgrade() -> None:
     usuario = _usuario()
-    op.execute(f"GRANT SELECT, INSERT ON ejecucion, prediccion TO {usuario}")
-    op.execute(f"GRANT SELECT, INSERT ON modelo_version TO {usuario}")
+    for tabla in TABLAS:
+        op.execute(f"GRANT SELECT, INSERT ON {tabla} TO {usuario}")
     op.execute(f"GRANT UPDATE (estado, retirado_en) ON modelo_version TO {usuario}")
 
 
 def downgrade() -> None:
     usuario = _usuario()
-    op.execute(f"REVOKE ALL ON ejecucion, prediccion, modelo_version FROM {usuario}")
+    op.execute(f"REVOKE UPDATE (estado, retirado_en) ON modelo_version FROM {usuario}")
+    for tabla in TABLAS:
+        op.execute(f"REVOKE SELECT, INSERT ON {tabla} FROM {usuario}")

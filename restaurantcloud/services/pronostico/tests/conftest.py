@@ -1,9 +1,9 @@
-"""Pruebas contra PostgreSQL real.
+"""Pruebas contra MySQL real.
 
-Requieren `db-pronostico` arriba, con el usuario de la aplicación creado (infra/postgres/pronostico/01-usuarios.sh),
+Requieren el contenedor `db` arriba, que ya trae creado el usuario de la aplicación (aurea-mysql.sql),
 y estas variables (ver .env.example):
-  TEST_DATABASE_URL      usuario administrador sobre pronostico_db_test (migraciones y limpieza)
-  TEST_APP_DATABASE_URL  usuario de la aplicación sobre pronostico_db_test (el que usa el servicio)
+  TEST_DATABASE_URL      usuario administrador sobre aurea_pronostico_test (migraciones y limpieza)
+  TEST_APP_DATABASE_URL  usuario de la aplicación sobre aurea_pronostico_test (el que usa el servicio)
 """
 
 import os

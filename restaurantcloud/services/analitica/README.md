@@ -2,7 +2,7 @@
 
 Recibe los eventos de ventas del núcleo Laravel, mantiene la serie diaria de unidades por producto y la entrega a ms-pronóstico, y sirve al navegador los reportes de ventas y desempeño (CU-ADMIN-13). Contrato: `doc-2u/servicios/ms-analitica.md` y `eventos.md` (raíz del repositorio). Este servicio no importa código de otros servicios.
 
-**Stack:** Python 3.12 · FastAPI · SQLAlchemy 2 (Core) · Alembic · PyJWT · PostgreSQL propio · uv.
+**Stack:** Python 3.12 · FastAPI · SQLAlchemy 2 (Core) · Alembic · PyJWT · base MySQL propia (`aurea_analitica`) · uv.
 
 **Estado:** recibe los tres eventos (`POST /interno/eventos`), entrega la serie (`GET /interno/series/ventas-diarias`) y expone los cuatro reportes de CU-ADMIN-13 bajo `/api/v1/analitica` (`ventas/resumen`, `ventas/por-hora`, `productos/ranking` y `personal/desempeno`), protegidos con el JWT del núcleo (etapa 6). Sin `JWT_PUBLIC_KEY`, los reportes responden 503 y el resto sigue igual.
 
@@ -16,7 +16,7 @@ app/
   soporte/   piezas transversales sin reglas de negocio: respuestas, firma, JWT y sede, X-Request-Id, logs
   config.py  variables de entorno
 migrations/  Alembic (las 7 tablas del diseño)
-tests/       pytest contra PostgreSQL real
+tests/       pytest contra MySQL real
 ```
 
 Regla de dependencias: `api → dominio → datos`; cualquiera puede usar `soporte`, y `soporte` no importa de las demás capas.
@@ -26,15 +26,19 @@ Regla de dependencias: `api → dominio → datos`; cualquiera puede usar `sopor
 Con Docker Compose desde `restaurantcloud/`:
 
 ```bash
-docker compose up -d --build analitica     # levanta db-analitica, aplica migraciones y arranca el servicio
+docker compose up -d --build analitica     # levanta MySQL (db) y arranca el servicio
 curl http://localhost:8001/health
 ```
 
-`analitica-migraciones` aplica `alembic upgrade head` con el usuario administrador; `analitica` se conecta con `analitica_app`, que no puede crear ni borrar tablas.
+Las tablas las crea `aurea-mysql.sql` la primera vez que arranca `db`, y las deja marcadas con la versión actual de Alembic. En una base vacía, `uv run alembic upgrade head` crea las mismas tablas con el usuario de `MIGRATIONS_DATABASE_URL`. El servicio se conecta con `analitica_app`, que no puede crear ni borrar tablas.
 
 ## Pruebas y desarrollo local
 
-Con `db-analitica` arriba (puerto 5433) y las variables de `.env.example` exportadas (las pruebas usan `TEST_DATABASE_URL` y `TEST_APP_DATABASE_URL`):
+Con el contenedor `db` arriba (puerto 3306) y las variables de `.env.example` exportadas (las pruebas usan `TEST_DATABASE_URL` y `TEST_APP_DATABASE_URL`). La base de pruebas se crea una sola vez, desde `restaurantcloud/`:
+
+```bash
+docker compose exec db mysql -uroot -proot_local -e "CREATE DATABASE aurea_analitica_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_ci; GRANT SELECT, INSERT, UPDATE, DELETE ON aurea_analitica_test.* TO 'analitica_app'@'%'"
+```
 
 ```bash
 uv sync
@@ -81,4 +85,4 @@ docker exec restaurantcloudIA_analitica python -m app.sinteticos purgar \
   --empresa <empresa_id> --local <local_id> --hasta 2026-11-17 [--confirmar]
 ```
 
-Un perfil nuevo es un archivo JSON más en `app/sinteticos/perfiles/`: no se edita uno ya usado, para que un conjunto de datos siga siendo reproducible. Las pruebas de carga corren contra PostgreSQL y tardan casi dos minutos.
+Un perfil nuevo es un archivo JSON más en `app/sinteticos/perfiles/`: no se edita uno ya usado, para que un conjunto de datos siga siendo reproducible. Las pruebas de carga corren contra MySQL y tardan varios minutos.

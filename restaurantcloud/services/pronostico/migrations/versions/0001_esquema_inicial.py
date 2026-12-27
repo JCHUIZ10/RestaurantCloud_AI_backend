@@ -11,35 +11,39 @@ down_revision = None
 branch_labels = None
 depends_on = None
 
+# Los identificadores se guardan como texto, igual que en aurea-mysql.sql.
+UUID = "CHAR(36) CHARACTER SET ascii COLLATE ascii_general_ci"
+OPCIONES = "ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_as_ci"
+
 TABLAS = [
-    """
+    f"""
     CREATE TABLE modelo_version (
-        id                uuid PRIMARY KEY,
-        empresa_id        uuid NOT NULL,
-        local_id          uuid NOT NULL,
+        id                {UUID} PRIMARY KEY,
+        empresa_id        {UUID} NOT NULL,
+        local_id          {UUID} NOT NULL,
         algoritmo         varchar(80) NOT NULL,
         version_variables varchar(10) NOT NULL,
         datos_desde       date NOT NULL,
         datos_hasta       date NOT NULL,
-        metricas          jsonb NOT NULL DEFAULT '{}',
-        ficha             jsonb NOT NULL,
+        metricas          JSON NOT NULL DEFAULT (JSON_OBJECT()),
+        ficha             JSON NOT NULL,
         artefacto_uri     text NOT NULL,
         artefacto_sha256  char(64) NOT NULL,
         estado            varchar(10) NOT NULL CHECK (estado IN ('vigente','retirado')),
-        publicado_en      timestamptz NOT NULL,
-        registrado_en     timestamptz NOT NULL DEFAULT now(),
-        retirado_en       timestamptz
-    )
+        publicado_en      TIMESTAMP(6) NOT NULL,
+        registrado_en     TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+        retirado_en       TIMESTAMP(6) NULL,
+        UNIQUE KEY uq_modelo_vigente ((IF(estado = 'vigente', local_id, NULL)))
+    ) {OPCIONES}
     """,
-    "CREATE UNIQUE INDEX uq_modelo_vigente ON modelo_version (local_id) WHERE estado = 'vigente'",
-    """
+    f"""
     CREATE TABLE ejecucion (
-        id                       uuid PRIMARY KEY,
-        solicitud_id             uuid NOT NULL,
-        empresa_id               uuid NOT NULL,
-        local_id                 uuid NOT NULL,
-        solicitada_por           uuid NOT NULL,
-        modelo_version_id        uuid REFERENCES modelo_version (id),
+        id                       {UUID} PRIMARY KEY,
+        solicitud_id             {UUID} NOT NULL,
+        empresa_id               {UUID} NOT NULL,
+        local_id                 {UUID} NOT NULL,
+        solicitada_por           {UUID} NOT NULL,
+        modelo_version_id        {UUID},
         version_rc_pronostico    varchar(20) NOT NULL,
         jornada_actual           date NOT NULL,
         fecha_inicio             date NOT NULL,
@@ -47,33 +51,34 @@ TABLAS = [
         datos_desde              date,
         datos_hasta              date,
         huella_datos             char(64),
-        calendario               jsonb NOT NULL DEFAULT '{}',
-        datos_actualizados_hasta timestamptz,
+        calendario               JSON NOT NULL DEFAULT (JSON_OBJECT()),
+        datos_actualizados_hasta TIMESTAMP(6) NULL,
         estado                   varchar(12) NOT NULL CHECK (estado IN ('completada','fallida')),
         error                    varchar(40),
         duracion_ms              integer,
-        creada_en                timestamptz NOT NULL DEFAULT now()
-    )
+        creada_en                TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+        KEY ix_ejecucion_local (local_id, creada_en DESC),
+        UNIQUE KEY uq_ejecucion_solicitud ((IF(estado = 'completada', solicitud_id, NULL))),
+        FOREIGN KEY (modelo_version_id) REFERENCES modelo_version(id)
+    ) {OPCIONES}
     """,
-    "CREATE INDEX ix_ejecucion_local ON ejecucion (local_id, creada_en DESC)",
-    "CREATE UNIQUE INDEX uq_ejecucion_solicitud ON ejecucion (solicitud_id) WHERE estado = 'completada'",
-    """
+    f"""
     CREATE TABLE prediccion (
-        ejecucion_id    uuid NOT NULL REFERENCES ejecucion (id) ON DELETE CASCADE,
-        producto_id     uuid NOT NULL,
+        ejecucion_id    {UUID} NOT NULL,
+        producto_id     {UUID} NOT NULL,
         fecha           date NOT NULL,
         producto_nombre varchar(150) NOT NULL,
-        unidades_p50    numeric(10,2) NOT NULL CHECK (unidades_p50 >= 0),
-        unidades_p90    numeric(10,2) NOT NULL,
-        metodo          varchar(14) NOT NULL
-                        CHECK (metodo IN ('modelo','baseline','cerrado','sin_historial')),
+        unidades_p50    DECIMAL(10,2) NOT NULL CHECK (unidades_p50 >= 0),
+        unidades_p90    DECIMAL(10,2) NOT NULL,
+        metodo          varchar(14) NOT NULL CHECK (metodo IN ('modelo','baseline','cerrado','sin_historial')),
         motivo          varchar(40)
                         CHECK (motivo IN ('historial_minimo','modelo_no_disponible',
                                           'producto_no_visto','historial_reciente_insuficiente')),
         PRIMARY KEY (ejecucion_id, producto_id, fecha),
         CHECK (unidades_p90 >= unidades_p50),
-        CHECK ((metodo = 'baseline') = (motivo IS NOT NULL))
-    )
+        CHECK ((metodo = 'baseline') = (motivo IS NOT NULL)),
+        FOREIGN KEY (ejecucion_id) REFERENCES ejecucion(id) ON DELETE CASCADE
+    ) {OPCIONES}
     """,
 ]
 

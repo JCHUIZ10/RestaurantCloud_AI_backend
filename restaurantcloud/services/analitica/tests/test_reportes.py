@@ -1,4 +1,4 @@
-"""Reportes de CU-ADMIN-13 contra PostgreSQL real (etapa 6.3).
+"""Reportes de CU-ADMIN-13 contra MySQL real (etapa 6.3).
 
 Las ventas entran por `POST /interno/eventos`, igual que en producción; los reportes se piden con un
 JWT como el del núcleo. Los números de cada prueba se pueden seguir a mano.

@@ -1,6 +1,6 @@
 """Una venta y su anulación pueden llegar casi a la vez (por ejemplo, al reanudarse un destino caído).
 
-El servicio serializa los eventos de un mismo comprobante con un bloqueo de PostgreSQL. Estas pruebas
+El servicio serializa los eventos de un mismo comprobante con un bloqueo de MySQL. Estas pruebas
 fuerzan la carrera: la venta queda a medias (sin confirmar) mientras llega su anulación.
 """
 
