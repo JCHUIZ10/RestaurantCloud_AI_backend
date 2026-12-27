@@ -49,7 +49,7 @@ Los archivos `.env` no están en el repositorio. Además de las habituales:
 
 | Lugar | Variables |
 |---|---|
-| Laravel | `CACHE_STORE=file`, `SESSION_DRIVER=file`, `QUEUE_CONNECTION=deferred` (el hosting no tiene Redis), `TAREAS_TOKEN`, `PRONOSTICO_DB_DATABASE`, `PRONOSTICO_BD_SECRETO`, `PRONOSTICO_TIMEOUT_SEGUNDOS=55` |
+| Laravel | `CACHE_STORE=file`, `SESSION_DRIVER=file`, `QUEUE_CONNECTION=deferred` (el hosting no tiene Redis), `TAREAS_TOKEN`, `PRONOSTICO_DB_DATABASE`, `PRONOSTICO_BD_SECRETO`, `PRONOSTICO_TIMEOUT_SEGUNDOS=55`, `MAIL_*` (SMTP), `STRIPE_KEY` y `STRIPE_SECRET_KEY` (modo de prueba) |
 | Analítica | `DATABASE_URL`, `SECRETO_INTERNO`, `ZONA_HORARIA`, `JWT_PUBLIC_KEY` |
 | Pronóstico | `RESULTADOS_URL`, `RESULTADOS_SECRETO`, `ANALITICA_URL`, `ANALITICA_SECRETO`, `SECRETO_INTERNO`, `MODELOS_REPOSITORIO` |
 

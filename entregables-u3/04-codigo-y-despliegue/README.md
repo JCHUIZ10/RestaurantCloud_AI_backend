@@ -4,7 +4,7 @@ RestaurantCloud AI (Aurea). Curso Aplicaciones en la Nube, Unidad III.
 
 ## 1. Código fuente
 
-- Repositorio: https://github.com/JCHUIZ10/RestaurantCloud_AI_backend (rama `betta`).
+- Repositorio: https://github.com/JCHUIZ10/RestaurantCloud_AI_backend (rama `hosting`).
 - Copia incluida: [codigo/restaurantcloud-0381d0b.zip](codigo/restaurantcloud-0381d0b.zip), commit `0381d0b`. Corresponde a la versión de AWS y GCP.
 - Adaptación al hosting (MySQL/MariaDB, sin Redis): rama `hosting`. No está en la copia comprimida.
 - Aplicación: núcleo Laravel en `apps/api`, interfaz React en `apps/web` y microservicios en `services/`.
@@ -76,5 +76,5 @@ Las carpetas `despliegue` y `codigo` son de consulta. Para ejecutar el sistema s
 - El modelo de pronóstico (unos 32 MB) no está en el repositorio. En una copia limpia, el pronóstico usa el método de respaldo.
 - En el hosting, el historial del 27/08/2026 al 26/12/2026 es simulado: alimenta los reportes y el pronóstico, pero no tiene comprobantes en el sistema.
 - El primer pronóstico tras un periodo sin uso puede tardar unos 30 segundos, porque Cloud Run arranca bajo demanda.
-- En el hosting no se envían correos y la consulta de DNI y RUC es simulada.
+- En el hosting, Stripe funciona en modo de prueba (sin cobros reales) y la consulta de DNI y RUC es simulada.
 - Para desplegar se necesitan cuentas propias de GCP, AWS y Stripe de prueba, y generar las variables con `generar-env`.
