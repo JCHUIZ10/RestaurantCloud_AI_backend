@@ -17,7 +17,7 @@ Ahí están las cuentas de prueba de cada rol.
 
 La aplicación principal y sus bases de datos están en el hosting, dentro de
 la carpeta grupo04. Lo que el hosting no puede ejecutar está en servicios
-externos (VPS).
+externos: el pronóstico en Google Cloud Run y los demás en una VPS.
 
 HOSTING (carpeta grupo04)
 
@@ -29,10 +29,14 @@ HOSTING (carpeta grupo04)
   Bases de datos  MariaDB. Una base por servicio: sistema principal,
                   analítica y pronóstico.
 
-SERVICIOS EXTERNOS (VPS)
+GOOGLE CLOUD RUN
 
   Pronóstico      Estima la demanda de cada plato y ayuda a preparar las
-                  compras. FastAPI (Python 3.12).
+                  compras. FastAPI (Python 3.12). Se enciende cuando se usa,
+                  por eso la primera consulta puede tardar medio minuto.
+
+VPS
+
   Notificaciones  Avisos en vivo, por ejemplo "Pedido listo". Node.js.
   MongoDB         Base de datos de las notificaciones.
   Kong            Puerta de entrada de los avisos: valida la sesión y
@@ -51,7 +55,7 @@ SERVICIOS EXTERNOS (VPS)
      |-- Web y API principal (hosting) ---- base principal
      |        |
      |        |-- envía las ventas -------> Analítica (hosting)
-     |        |-- solicita el pronóstico -> Pronóstico (VPS)
+     |        |-- solicita el pronóstico -> Pronóstico (Cloud Run)
      |        |-- publica los avisos -----> Notificaciones (VPS)
      |        |-- guarda los archivos ----> MinIO (VPS)
      |
@@ -100,7 +104,7 @@ SERVICIOS EXTERNOS (VPS)
   |   |   |-- hosting/          Archivos de instalación
   |   |       |-- web/          Entrada de la API y reglas de acceso
   |   |       |-- analitica/    Arranque de analítica
-  |   |       |-- vm/           Servicios externos (VPS)
+  |   |       |-- vm/           Servicios de la VPS
   |   |-- scripts/              Preparación del entorno y pruebas
   |   |-- docs/                 Guías de operación
   |-- model-ia/                 Datos y entrenamiento del modelo
